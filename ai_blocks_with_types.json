@@ -7,22 +7,41 @@
                     "schema": {
                         "dateTime": "timestamp",
                         "commitMessage": "string",
-                        "diff": {
-                            "fileName": "string",
-                            "lineNumber": "int",
-                            "replaced": {
-                                "original": "string",
-                                "new": "string"
+                        "diff": [
+                            {
+                                "fileName": "string",
+                                "lineNumber": "int",
+                                "replaced": {
+                                    "original": "string",
+                                    "new": "string"
+                                }
                             }
-                        },
+                        ],
                         "content": "string"
                     },
                     "examples": [
                         {
                             "dateTime": "2025-02-06T15:00:00.000Z",
-                            "url": "stackoverflow.com/q/how-to-do-bfs",
-                            "description": "How do you do BFS in Python?",
-                            "content": "<html><body><p>How do you do BFS in Python?</p><p>Use a stack bro.</p></body></html>"
+                            "commitMessage": "Fixed bug",
+                            "diff": [
+                                {
+                                    "fileName": "main.py",
+                                    "lineNumber": 23,
+                                    "replaced": {
+                                        "original": "a = 123\nb=345\nprint(a + b)",
+                                        "new": "a = 7"
+                                    }
+                                },
+                                {
+                                    "fileName": "main.py",
+                                    "lineNumber": 54,
+                                    "replaced": {
+                                        "original": "\n",
+                                        "new": ""
+                                    }
+                                }
+                            ],
+                            "content": "Fixed a bug in the main.py file"
                         }
                     ]
                 },
@@ -113,7 +132,7 @@
                 }
             ],
             "finalOutputIds": [
-                "block-1-ouptput-1"
+                "block-1-output-1"
             ]
         },
         {
@@ -207,7 +226,7 @@
                 }
             ],
             "finalOutputIds": [
-                "block-1-ouptput-1"
+                "block-1-output-1"
             ]
         },
         {
@@ -343,7 +362,7 @@
                 }
             ],
             "finalOutputIds": [
-                "block-1-ouptput-1"
+                "block-1-output-1"
             ]
         }        
     ]

@@ -1,4 +1,5 @@
 Things to biuld
 
-- Meta AI workflow builder
+- Iterative AI Workflow Deconstructor
+- AI workflow builder
 - AI workflow runner
