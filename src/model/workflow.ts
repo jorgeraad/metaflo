@@ -11,6 +11,42 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
     this.valueStore = new Map();
   }
 
+  private validateInputs(inputs: TWorkflowInputs): void {
+    // Check that we have all required inputs based on input mappings
+    if (inputs.length !== this.inputMappings.length) {
+      throw new Error(`Expected ${this.inputMappings.length} inputs but got ${inputs.length}`);
+    }
+
+    const providedValueIds = new Set<string>();
+
+    // First, collect all provided input value IDs
+    inputs.forEach((input, index) => {
+      const mapping = this.inputMappings[index];
+      if (!mapping) {
+        throw new Error(`No mapping found for workflow input at index ${index}`);
+      }
+      providedValueIds.add(mapping.valueId);
+    });
+
+    // Then check that all tasks will have their required inputs
+    for (const task of this.tasks) {
+      for (const inputMapping of task.inputParameterMappings) {
+        // If this input isn't provided directly and isn't produced by a dependency
+        // then it's missing
+        const isProvidedAsInput = providedValueIds.has(inputMapping.valueId);
+        const isProducedByDependency = task.dependsOn.some(dep =>
+          dep.outputParameterMappings.some(out => out.valueId === inputMapping.valueId)
+        );
+
+        if (!isProvidedAsInput && !isProducedByDependency) {
+          throw new Error(
+            `Task ${task.id} requires input "${inputMapping.valueId}" but it is not provided as a workflow input and not produced by any dependency`
+          );
+        }
+      }
+    }
+  }
+
   detectCycle(): boolean {
     const visited = new Set<string>();
     const visiting = new Set<string>();
@@ -32,8 +68,11 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
   }
 
   async evaluate(inputs: TWorkflowInputs): Promise<TWorkflowOutputs> {
+    // Validate all required inputs are available before starting
+    this.validateInputs(inputs);
+
     if (this.detectCycle()) {
-      throw new Error("Cycle detected in task dependencies!");
+      throw new Error("Cycle detected in task dependencies");
     }
 
     // Initialize value store with workflow inputs, mapping them to their global IDs
@@ -50,17 +89,6 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
         value: input.value
       });
     });
-
-    // Find tasks with no dependencies first and ensure they have their inputs
-    const initialTasks = this.tasks.filter(task => task.dependsOn.length === 0);
-    for (const task of initialTasks) {
-      // Verify that all required inputs for initial tasks are provided in workflow inputs
-      for (const inputMapping of task.inputParameterMappings) {
-        if (!this.valueStore.has(inputMapping.valueId)) {
-          throw new Error(`Initial task ${task.id} requires input ${inputMapping.valueId} but it was not provided in workflow inputs`);
-        }
-      }
-    }
 
     // Execute each task, passing the shared value store
     for (const task of this.tasks) {
