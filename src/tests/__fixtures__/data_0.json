@@ -30,13 +30,18 @@
             "valueId": "blog.refinement-query",
             "parameterName": "refinementPrompt",
             "description": "Instructions for post refinement"
+        },
+        {
+            "valueId": "blog.markdown-prompt",
+            "parameterName": "markdownPrompt",
+            "description": "Instructions for markdown conversion"
         }
     ],
     "outputs": [
         {
-            "valueId": "blog.final",
-            "parameterName": "blogPost",
-            "description": "Final blog post"
+            "valueId": "blog.markdown",
+            "parameterName": "markdownPost",
+            "description": "Final blog post in markdown format"
         }
     ],
     "tasks": [
@@ -185,6 +190,32 @@
                     "valueId": "blog.final",
                     "parameterName": "generatedContent",
                     "description": "Final refined blog post"
+                }
+            ]
+        },
+        {
+            "id": "markdown-conversion",
+            "type": "LLM",
+            "dependsOn": [
+                "post-refinement"
+            ],
+            "inputs": [
+                {
+                    "valueId": "blog.markdown-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for converting the blog post to markdown"
+                },
+                {
+                    "valueId": "blog.final",
+                    "parameterName": "contextBlogPost",
+                    "description": "Final blog post to convert to markdown"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "blog.markdown",
+                    "parameterName": "generatedContent",
+                    "description": "Markdown version of the blog post"
                 }
             ]
         }
