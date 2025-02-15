@@ -1,5 +1,5 @@
 export interface ValueMetadata {
-  id: string;
+  id: string;  // Globally unique ID that represents this value throughout the workflow
   description: string;
 }
 
@@ -8,34 +8,121 @@ export interface Value<T = any> {
   value: T;
 }
 
+export interface TaskInputs {
+  [parameterName: string]: Value;  // Map of parameter name to value
+}
+
+export interface TaskOutputs {
+  [parameterName: string]: Value;  // Map of parameter name to value
+}
+
+// Maps global value IDs to task-specific parameter names, including metadata
+export interface ParameterMapping {
+  parameterName: string;   // Name of the parameter in the task's input/output type
+  valueId: string;        // Global ID of the value to use
+  description: string;    // Description of what this parameter represents
+}
+
+export type InputParameterMapping = ParameterMapping;
+export type OutputParameterMapping = ParameterMapping;
+
 export enum TaskType {
   LLM,
   SEARCH,
 }
 
-export abstract class Task<TInputs extends Value[] = Value[], TOutputs extends Value[] = Value[]> {
-  id: string;
-  dependsOn: Task<any, any>[];
-  outputMetdata: ValueMetadata[];
-
+export abstract class Task<TInputs extends TaskInputs = TaskInputs, TOutputs extends TaskOutputs = TaskOutputs> {
   constructor(
-    id: string,
-    dependsOn: Task<any, any>[] = [],
-    inputMetdata: ValueMetadata[],
-    outputMetdata: ValueMetadata[]
+    readonly id: string,
+    readonly dependsOn: Task<any, any>[] = [],
+    readonly inputParameterMappings: InputParameterMapping[],
+    readonly outputParameterMappings: OutputParameterMapping[]
   ) {
-    this.id = id;
     this.dependsOn = dependsOn;
-    this.outputMetdata = outputMetdata;
+    this.validateMappings();
   }
 
-  abstract run(...inputs: TInputs): Promise<TOutputs>;
+  protected abstract getRequiredInputParameters(): string[];
+  protected abstract getRequiredOutputParameters(): string[];
 
-  async execute(): Promise<TOutputs> {
-    const inputPromises = this.dependsOn.map((task) => task.execute());
-    const resolvedInputs = await Promise.all(inputPromises);
-    const flattenedInputs = resolvedInputs.flat() as TInputs;
+  private validateMappings() {
+    // Validate input mappings
+    const uniqueInputValueIds = new Set(this.inputParameterMappings.map(m => m.valueId));
+    if (uniqueInputValueIds.size !== this.inputParameterMappings.length) {
+      throw new Error(`Duplicate value IDs in input parameter mappings for task ${this.id}`);
+    }
 
-    return await this.run(...flattenedInputs);
+    // Validate output mappings
+    const uniqueOutputValueIds = new Set(this.outputParameterMappings.map(m => m.valueId));
+    if (uniqueOutputValueIds.size !== this.outputParameterMappings.length) {
+      throw new Error(`Duplicate value IDs in output parameter mappings for task ${this.id}`);
+    }
+
+    // Validate input parameters
+    const requiredInputs = this.getRequiredInputParameters();
+    const mappedInputs = new Set(this.inputParameterMappings.map(m => m.parameterName));
+    for (const required of requiredInputs) {
+      if (!mappedInputs.has(required)) {
+        throw new Error(`Missing required input parameter mapping for "${required}" in task ${this.id}`);
+      }
+    }
+
+    // Validate output parameters
+    const requiredOutputs = this.getRequiredOutputParameters();
+    const mappedOutputs = new Set(this.outputParameterMappings.map(m => m.parameterName));
+    for (const required of requiredOutputs) {
+      if (!mappedOutputs.has(required)) {
+        throw new Error(`Missing required output parameter mapping for "${required}" in task ${this.id}`);
+      }
+    }
+
+    // Check for unknown parameters
+    for (const mapping of this.inputParameterMappings) {
+      if (!requiredInputs.includes(mapping.parameterName)) {
+        throw new Error(`Unknown input parameter "${mapping.parameterName}" mapped in task ${this.id}`);
+      }
+    }
+
+    for (const mapping of this.outputParameterMappings) {
+      if (!requiredOutputs.includes(mapping.parameterName)) {
+        throw new Error(`Unknown output parameter "${mapping.parameterName}" mapped in task ${this.id}`);
+      }
+    }
+  }
+
+  abstract run(inputs: TInputs): Promise<TOutputs>;
+
+  async execute(availableValues: Map<string, Value>): Promise<Value[]> {
+    // Execute dependencies
+    await Promise.all(
+      this.dependsOn.map(async (task) => {
+        const result = await task.execute(availableValues);
+        result.forEach(value => {
+          availableValues.set(value.metadata.id, value);
+        });
+      })
+    );
+
+    // Map inputs using parameter mappings
+    const inputs = this.inputParameterMappings.reduce((acc, mapping) => {
+      const value = availableValues.get(mapping.valueId);
+      if (!value) {
+        throw new Error(`No value found for required input ${mapping.valueId} in task ${this.id}`);
+      }
+      acc[mapping.parameterName] = value;
+      return acc;
+    }, {} as TaskInputs);
+
+    // Run the task
+    const outputs = await this.run(inputs as TInputs);
+
+    // Convert outputs back to array form using the output mappings
+    return this.outputParameterMappings.map(mapping => ({
+      metadata: {
+        id: mapping.valueId,
+        description: mapping.description
+      },
+      value: outputs[mapping.parameterName].value
+    }));
   }
 }

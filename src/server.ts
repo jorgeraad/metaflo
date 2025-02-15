@@ -1,7 +1,5 @@
 import express from "express";
-import { WorkflowValue } from "./model/workflow";
-import { AiWorkflow } from "./model/ai_workflow";
-import { LlmBlock, LlmPromptValue } from "./tasks/llm_task";
+import { WorkflowFactory } from "./workflow_factory";
 
 const app = express();
 const port = 3000;
@@ -25,95 +23,95 @@ app.listen(port, () => {
 });
 
 async function runExample() {
-  const pagesVisited = ["Home", "About", "Contact"];
-  const codeChanges = ["Added contact form", "Updated footer"];
-  const initialPrompt =
-    "Write an article about the pages you visited and the code changes you made.";
-  const outlinePrompt =
-    "Write an outline for the article about the pages you visited and the code changes you made.";
-  const editorPrompt =
-    "You are an editor for a tech blog. Your employee has submitted an article about the pages they visited and the code changes they made. Edit the article for clarity and conciseness.";
+  const factory = new WorkflowFactory();
+  const workflow = factory.buildComplexBlogWorkflow();
 
-  const pagesVisitedValue: WorkflowValue = {
-    id: "pagesVisited",
-    description: "Pages visited",
-    value: Promise.resolve(pagesVisited),
-  };
+  // Create sample input values for the workflow
+  const inputs = [
+    {
+      metadata: {
+        id: "input.code-changes",
+        description: "Sample code changes"
+      },
+      value: {
+        changes: [
+          {
+            dateTime: "2025-02-06T15:00:00.000Z",
+            commitMessage: "Added new AI feature",
+            diff: [
+              {
+                fileName: "ai.ts",
+                lineNumber: 23,
+                replaced: {
+                  original: "// TODO: Implement AI",
+                  new: "const ai = new AI();"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      metadata: {
+        id: "input.web-pages",
+        description: "Sample web pages visited"
+      },
+      value: {
+        webPages: [
+          {
+            dateTime: "2025-02-06T15:00:00.000Z",
+            url: "https://docs.openai.com",
+            description: "OpenAI documentation",
+            content: "OpenAI provides powerful AI models..."
+          }
+        ]
+      }
+    },
+    {
+      metadata: {
+        id: "outline.query",
+        description: "Instructions for outline generation"
+      },
+      value: {
+        query: "Generate an outline for a technical blog post about implementing AI features"
+      }
+    },
+    {
+      metadata: {
+        id: "search.query-prompt",
+        description: "Instructions for search query generation"
+      },
+      value: {
+        query: "Generate a search query to find relevant technical documentation about AI implementation"
+      }
+    },
+    {
+      metadata: {
+        id: "blog.draft-query",
+        description: "Instructions for draft generation"
+      },
+      value: {
+        query: "Write a draft blog post following the outline and incorporating the search results"
+      }
+    },
+    {
+      metadata: {
+        id: "blog.refinement-query",
+        description: "Instructions for post refinement"
+      },
+      value: {
+        query: "Refine the draft blog post to improve clarity and technical accuracy"
+      }
+    }
+  ];
 
-  const codeChangesValue: WorkflowValue = {
-    id: "codeChanges",
-    description: "Code changes",
-    value: Promise.resolve(codeChanges),
-  };
-
-  const initialPromptValue: LlmPromptValue = {
-    id: "initialPrompt",
-    description: "Initial prompt",
-    value: Promise.resolve({
-      prompt: initialPrompt,
-    }),
-  };
-
-  const outlinePromptValue: LlmPromptValue = {
-    id: "outlinePrompt",
-    description: "Outline prompt",
-    value: Promise.resolve({
-      prompt: outlinePrompt,
-    }),
-  };
-
-  const editorPromptValue: LlmPromptValue = {
-    id: "editorPrompt",
-    description: "Editor prompt",
-    value: Promise.resolve({
-      prompt: editorPrompt,
-    }),
-  };
-
-  const finalArticleValue: WorkflowValue = {
-    id: "finalArticle",
-    description: "Final article",
-    value: Promise.resolve({}),
-  };
-
-  const articleOutlineValue: WorkflowValue = {
-    id: "articleOutline",
-    description: "Article outline",
-    value: Promise.resolve({}),
-  };
-
-  const articleDraftValue: WorkflowValue = {
-    id: "articleDraft",
-    description: "Article draft",
-    value: Promise.resolve({}),
-  };
-
-  const workflow = new AiWorkflow(
-    [pagesVisitedValue, codeChangesValue, initialPromptValue],
-    [finalArticleValue],
-    [
-      new LlmBlock(
-        "outline-generation-llm-block",
-        outlinePromptValue,
-        [pagesVisitedValue, codeChangesValue],
-        [articleOutlineValue]
-      ),
-      new LlmBlock(
-        "article-draft-generation-llm-block",
-        initialPromptValue,
-        [pagesVisitedValue, codeChangesValue, articleOutlineValue],
-        [articleDraftValue]
-      ),
-      new LlmBlock(
-        "article-final-draft-generation-llm-block",
-        editorPromptValue,
-        [articleDraftValue],
-        [finalArticleValue]
-      ),
-    ]
-  );
-
-  await workflow.evaluate();
-
-  return await workflow.outputs[0].value;
+  // Run the workflow and return the result
+  try {
+    const result = await workflow.evaluate(inputs);
+    return result;
+  } catch (error) {
+    console.error('Error executing workflow:', error);
+    return { error: error instanceof Error ? error.message : 'An unknown error occurred' };
+  }
 }
