@@ -1,8 +1,19 @@
 import OpenAI from "openai";
-const openai = new OpenAI();
+import "dotenv/config";
+import { config } from "dotenv";
+
+config();
+
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+
+if (!OPENAI_API_KEY) {
+  throw new Error("OPENAI_API_KEY is not set");
+}
+
+const openai = new OpenAI({ apiKey: OPENAI_API_KEY });
 
 export interface LlmMessage {
-  message: string;
+  content: string;
   role: string;
 }
 
@@ -23,13 +34,20 @@ export class AiClient {
 
     const completion = await openai.chat.completions.create({
       model: this.model.toString(),
-      messages: this.chat,
+      messages: this.chat.map((message) => ({
+        role: "system",
+        content: message.content,
+      })),
       store: true,
     });
 
     const response = completion.choices[0].message;
 
-    this.chat.push(response);
+    if (!response || !response.content) {
+      throw new Error("No response from AI model");
+    }
+
+    this.chat.push(response as LlmMessage);
 
     return response.content;
   }

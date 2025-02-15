@@ -1,7 +1,7 @@
 import { Workflow } from "./model/workflow";
 
 class WorkflowFactory {
-  buildWorkflow(workflowObject): Workflow {
+  buildWorkflow(): Workflow {
     return {
       evaluate: () => {},
     };

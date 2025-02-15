@@ -1,34 +1,35 @@
-import { Workflow, WorkflowValue } from "../model/workflow";
+import { Task, Value, ValueMetadata } from "./task";
 import { AiClient, AiModelType, LlmMessage } from "../lib/ai_client";
 
-export interface LlmPromptValue extends WorkflowValue {
-  id: string;
-  description: string;
-  value: Promise<{
-    prompt: string;
-  }>;
-}
+export interface LlmQueryValue extends Value<{ query: string }> {}
 
-export class LlmBlock implements Workflow {
+type LlmInputs = [LlmQueryValue, ...Value[]];
+type LlmOutputs = Value[];
+
+export class LlmTask extends Task<LlmInputs, LlmOutputs> {
   aiClient: AiClient;
 
   constructor(
-    readonly id: string,
-    readonly prompt: LlmPromptValue,
-    readonly contextValues: WorkflowValue[],
-    readonly outputs: WorkflowValue[]
+    id: string,
+    dependsOn: Task<any, any>[] = [],
+    inputMetdata: ValueMetadata[],
+    outputMetdata: ValueMetadata[]
   ) {
+    super(id, dependsOn, inputMetdata, outputMetdata);
     this.aiClient = new AiClient(AiModelType.OPENAI_GPT_4O_MINI);
   }
 
-  async evaluate() {
-    const query = await this.prompt.value;
+  async run(query: LlmQueryValue, ...contextValues: Value[]): Promise<LlmOutputs> {
     const prompt: LlmMessage = {
       role: "system",
-      message: createPromptText(query.prompt, this.contextValues, this.outputs),
+      content: createPromptText(
+        query.value.query,
+        contextValues,
+        this.outputMetdata
+      ),
     };
 
-    console.log(`Prompt for LLM block ${this.id}: ${prompt}`);
+    console.log(`Prompt for LLM block ${this.id}: ${prompt.content}`);
 
     const response = await this.aiClient.getCompletion(prompt);
 
@@ -36,16 +37,19 @@ export class LlmBlock implements Workflow {
 
     const json = JSON.parse(response);
 
-    for (const output of this.outputs) {
-      output.value = json[output.id].value;
-    }
+    return [
+      ...this.outputMetdata.map((metadata) => ({
+        metadata,
+        value: json[metadata.id].value,
+      })),
+    ];
   }
 }
 
 function createPromptText(
   query: string,
-  contextValues: WorkflowValue[],
-  outputs: WorkflowValue[]
+  contextValues: Value[],
+  outputs: ValueMetadata[]
 ): string {
   return `
     ${query}
@@ -56,7 +60,7 @@ function createPromptText(
       .map(
         (contextValue) => `
             id: ${JSON.stringify(contextValue.value)}
-            description: ${JSON.stringify(contextValue.description)}
+            description: ${JSON.stringify(contextValue.metadata.description)}
             value: ${JSON.stringify(contextValue.value)}`
       )
       .join("\n")}
