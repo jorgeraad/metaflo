@@ -1,5 +1,6 @@
 import express from "express";
 import { WorkflowFactory } from "./workflow_factory";
+import * as path from "path";
 
 const app = express();
 const port = 3000;
@@ -8,13 +9,11 @@ app.use(express.json());
 
 app.get("/", async (req, res) => {
   const result = await runExample();
-
   res.send(result);
 });
 
 app.post("/process", (req, res) => {
   const data = req.body;
-
   res.json({ message: "Data processed successfully", data });
 });
 
@@ -23,8 +22,8 @@ app.listen(port, () => {
 });
 
 async function runExample() {
-  const factory = new WorkflowFactory();
-  const workflow = factory.buildComplexBlogWorkflow();
+  const workflowPath = path.join(__dirname, 'tests/__fixtures__/data_0.json');
+  const workflow = await WorkflowFactory.fromJson(workflowPath);
 
   // Create sample input values for the workflow
   const inputs = [
