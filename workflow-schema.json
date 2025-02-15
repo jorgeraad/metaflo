@@ -1,0 +1,107 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "required": [
+        "id",
+        "inputs",
+        "outputs",
+        "tasks"
+    ],
+    "properties": {
+        "id": {
+            "type": "string",
+            "description": "Unique identifier for the workflow"
+        },
+        "inputs": {
+            "type": "array",
+            "description": "List of input parameters required by the workflow",
+            "items": {
+                "$ref": "#/definitions/parameterMapping"
+            }
+        },
+        "outputs": {
+            "type": "array",
+            "description": "List of output values produced by the workflow",
+            "items": {
+                "$ref": "#/definitions/parameterMapping"
+            }
+        },
+        "tasks": {
+            "type": "array",
+            "description": "List of tasks that make up the workflow",
+            "items": {
+                "$ref": "#/definitions/task"
+            }
+        }
+    },
+    "definitions": {
+        "parameterMapping": {
+            "type": "object",
+            "required": [
+                "valueId",
+                "parameterName",
+                "description"
+            ],
+            "properties": {
+                "valueId": {
+                    "type": "string",
+                    "description": "Global unique identifier for this value throughout the workflow"
+                },
+                "parameterName": {
+                    "type": "string",
+                    "description": "Name of the parameter in the task's interface"
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Human-readable description of what this parameter represents"
+                }
+            }
+        },
+        "task": {
+            "type": "object",
+            "required": [
+                "id",
+                "type",
+                "dependsOn",
+                "inputs",
+                "outputs"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "description": "Unique identifier for the task within the workflow"
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "LLM",
+                        "SEARCH"
+                    ],
+                    "description": "The type of task to execute"
+                },
+                "dependsOn": {
+                    "type": "array",
+                    "description": "List of task IDs that must complete before this task can start",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "inputs": {
+                    "type": "array",
+                    "description": "List of input parameter mappings required by this task",
+                    "items": {
+                        "$ref": "#/definitions/parameterMapping"
+                    }
+                },
+                "outputs": {
+                    "type": "array",
+                    "description": "List of output values produced by this task",
+                    "items": {
+                        "$ref": "#/definitions/parameterMapping"
+                    }
+                }
+            }
+        }
+    },
+    "additionalProperties": false
+}
