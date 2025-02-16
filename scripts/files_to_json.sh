@@ -4,22 +4,67 @@
 print_usage() {
     echo "Usage: $0 [options] <directory> <output.json>"
     echo "Options:"
-    echo "  -h, --help    Show this help message"
+    echo "  -h, --help                Show this help message"
+    echo "  --ignore-patterns PATTERN Comma-separated list of regex patterns for files to ignore"
     echo
     echo "Arguments:"
     echo "  directory     The directory to process (required)"
     echo "  output.json   The output JSON file path (required)"
 }
 
-# Parse command line arguments
-if [ "$#" -lt 2 ]; then
+# Initialize variables
+ignore_patterns=""
+directory=""
+output_file=""
+args=()
+
+# First pass: collect options and their values
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -h|--help)
+            print_usage
+            exit 0
+            ;;
+        --ignore-patterns)
+            if [ -z "$2" ]; then
+                echo "Error: --ignore-patterns requires a value"
+                exit 1
+            fi
+            ignore_patterns="$2"
+            shift 2
+            ;;
+        *)
+            # Store remaining arguments for second pass
+            args+=("$1")
+            shift
+            ;;
+    esac
+done
+
+# Second pass: handle positional arguments
+if [ ${#args[@]} -eq 2 ]; then
+    directory="${args[0]}"
+    output_file="${args[1]}"
+else
+    echo "Error: Missing required arguments"
     print_usage
     exit 1
 fi
 
-if [ "$1" == "-h" ] || [ "$1" == "--help" ]; then
-    print_usage
-    exit 0
+# Validate regex patterns
+if [ ! -z "$ignore_patterns" ]; then
+    IFS=',' read -ra pattern_array <<< "$ignore_patterns"
+    for pattern in "${pattern_array[@]}"; do
+        if ! perl -e '
+            eval { qr/'$pattern'/; 1 } or do {
+                print STDERR "Error compiling pattern: $@";
+                exit 1;
+            };' 2>/dev/null
+        then
+            echo "Error: Invalid regex pattern '$pattern'"
+            exit 1
+        fi
+    done
 fi
 
 # Set up trap for cleanup
@@ -32,9 +77,6 @@ cleanup() {
 
 # Trap Ctrl+C (SIGINT) and call cleanup
 trap cleanup INT
-
-directory="$1"
-output_file="$2"
 
 if [ ! -d "$directory" ]; then
     echo "Error: Directory '$directory' does not exist"
@@ -83,6 +125,65 @@ get_ignored_patterns() {
     fi
 }
 
+# Function to check if a file matches any of the ignore patterns
+matches_ignore_pattern() {
+    local file="$1"
+    local patterns="$2"
+    local matched_pattern_var="$3"  # Name of variable to store the matched pattern
+    
+    if [ -z "$patterns" ]; then
+        return 1  # No patterns, don't ignore
+    fi
+    
+    # Split patterns into array
+    IFS=',' read -ra pattern_array <<< "$patterns"
+    
+    for pattern in "${pattern_array[@]}"; do
+        # Remove escaped forward slashes for directory comparison
+        local clean_pattern="${pattern//\\/}"
+        
+        # Handle directory patterns that end with '/'
+        if [[ "$clean_pattern" == *"/" ]]; then
+            # Remove trailing slash and check if file starts with this directory
+            dir_pattern="${clean_pattern%/}"
+            if [[ "$file" == "$dir_pattern"/* || "$file" == "$dir_pattern" ]]; then
+                eval $matched_pattern_var=\$pattern
+                return 0
+            fi
+            continue
+        fi
+        
+        # Handle directory patterns without trailing slash
+        if [[ "$clean_pattern" == *"/" ]]; then
+            dir_pattern="${clean_pattern%/}"
+            if [[ "$file" == "$dir_pattern"/* || "$file" == "$dir_pattern" ]]; then
+                eval $matched_pattern_var=\$pattern
+                return 0
+            fi
+            continue
+        fi
+        
+        # Use perl for regex matching with proper path handling
+        if perl -e '
+            $file = $ARGV[0];
+            $pattern = $ARGV[1];
+            # Add path boundary for directory patterns
+            if ($pattern =~ m{/$}) {
+                $pattern = quotemeta($pattern);
+                $pattern = "^" . $pattern . ".*";
+            }
+            # Ensure pattern is treated as full regex for file matches
+            $pattern = "^.*$pattern" unless $pattern =~ /^\^/;
+            exit(1) unless $file =~ /$pattern/;
+        ' "$file" "$pattern" 2>/dev/null; then
+            eval $matched_pattern_var=\$pattern
+            return 0  # Match found, ignore the file
+        fi
+    done
+    
+    return 1  # No matches found
+}
+
 # Build the find command with proper path handling
 echo "Finding files..."
 cd "$directory" || exit 1  # Change to target directory to handle paths better
@@ -113,8 +214,14 @@ while IFS= read -r file; do
     file="${file#./}"
     # Only include specific file types we care about
     if [[ $file =~ \.(ts|js|json|md|sh)$ ]]; then
-        files+=("$file")
-        echo "Found file: $file"
+        # Check if file matches any ignore pattern
+        matched_pattern=""
+        if ! matches_ignore_pattern "$file" "$ignore_patterns" matched_pattern; then
+            files+=("$file")
+            echo "Found file: $file"
+        else
+            echo "Ignoring file: $file (matches pattern: $matched_pattern)"
+        fi
     fi
 done < <(eval "$find_cmd")
 
@@ -131,6 +238,12 @@ for file in "${files[@]}"; do
     # Skip the output file itself
     if [ "$file" = "$(basename "$output_file")" ]; then
         echo "Skipping output file: $file"
+        continue
+    fi
+    
+    matched_pattern=""
+    if matches_ignore_pattern "$file" "$ignore_patterns" matched_pattern; then
+        echo "Ignoring file: $file (matches pattern: $matched_pattern)"
         continue
     fi
     
