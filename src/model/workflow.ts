@@ -9,6 +9,21 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
     readonly tasks: Task<any, any>[]
   ) {
     this.valueStore = new Map();
+    this.validateTaskDependencies();
+  }
+
+  private validateTaskDependencies(): void {
+    // Create a set of all task IDs in the workflow
+    const taskIds = new Set(this.tasks.map(t => t.id));
+
+    // Check each task's dependencies exist in the workflow
+    for (const task of this.tasks) {
+      for (const dep of task.dependsOn) {
+        if (!taskIds.has(dep.id)) {
+          throw new Error(`Task ${task.id} depends on non-existent task ${dep.id}`);
+        }
+      }
+    }
   }
 
   private validateInputs(inputs: TWorkflowInputs): void {
@@ -17,18 +32,20 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
       throw new Error(`Expected ${this.inputMappings.length} inputs but got ${inputs.length}`);
     }
 
-    const providedValueIds = new Set<string>();
-
-    // First, collect all provided input value IDs
+    // Validate that input values match their mappings
     inputs.forEach((input, index) => {
       const mapping = this.inputMappings[index];
       if (!mapping) {
         throw new Error(`No mapping found for workflow input at index ${index}`);
       }
-      providedValueIds.add(mapping.valueId);
+      if (input.metadata.id !== mapping.valueId) {
+        throw new Error(`No value found for required input ${mapping.valueId}`);
+      }
     });
 
-    // Then check that all tasks will have their required inputs
+    const providedValueIds = new Set<string>(inputs.map(input => input.metadata.id));
+
+    // Check that all tasks will have their required inputs
     for (const task of this.tasks) {
       for (const inputMapping of task.inputParameterMappings) {
         // If this input isn't provided directly and isn't produced by a dependency
