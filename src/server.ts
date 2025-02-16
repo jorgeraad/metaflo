@@ -32,7 +32,7 @@ async function runExample() {
         id: "input.code-changes",
         description: "Sample code changes"
       },
-      value: await processJsonFile(path.join(__dirname, '../data/commits.json'))
+      value: await processJsonFile(path.join(__dirname, '../data/filtered/commits.json'))
     },
     {
       metadata: {
@@ -143,7 +143,7 @@ Additionally:
         id: "input.repo-files",
         description: "Contents of all repository files"
       },
-      value: await processJsonFile(path.join(__dirname, '../data/repo_files.json'))
+      value: await processJsonFile(path.join(__dirname, '../data/filtered/repo_files.json'))
     }
   ];
 
