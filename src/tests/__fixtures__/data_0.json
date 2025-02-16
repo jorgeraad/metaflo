@@ -35,6 +35,11 @@
             "valueId": "blog.markdown-prompt",
             "parameterName": "markdownPrompt",
             "description": "Instructions for markdown conversion"
+        },
+        {
+            "valueId": "input.repo-files",
+            "parameterName": "repoFiles",
+            "description": "Contents of all repository files"
         }
     ],
     "outputs": [
@@ -64,6 +69,11 @@
                     "valueId": "input.web-pages",
                     "parameterName": "contextWebPages",
                     "description": "Web pages visited during coding"
+                },
+                {
+                    "valueId": "input.repo-files",
+                    "parameterName": "contextRepoFiles",
+                    "description": "Repository files for additional context"
                 }
             ],
             "outputs": [
@@ -93,6 +103,11 @@
                     "valueId": "input.web-pages",
                     "parameterName": "contextWebPages",
                     "description": "Web pages to consider for search context"
+                },
+                {
+                    "valueId": "input.repo-files",
+                    "parameterName": "contextRepoFiles",
+                    "description": "Repository files for search context"
                 }
             ],
             "outputs": [
@@ -151,6 +166,11 @@
                     "valueId": "search.results",
                     "parameterName": "contextSearchResults",
                     "description": "Search results for additional context"
+                },
+                {
+                    "valueId": "input.repo-files",
+                    "parameterName": "contextRepoFiles",
+                    "description": "Repository files for additional context"
                 }
             ],
             "outputs": [
@@ -183,6 +203,11 @@
                     "valueId": "search.results",
                     "parameterName": "contextSearchResults",
                     "description": "Search results for additional context"
+                },
+                {
+                    "valueId": "input.repo-files",
+                    "parameterName": "contextRepoFiles",
+                    "description": "Repository files for additional context"
                 }
             ],
             "outputs": [

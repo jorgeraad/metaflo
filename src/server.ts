@@ -102,6 +102,29 @@ async function runExample() {
       value: {
         query: "Refine the draft blog post to improve clarity and technical accuracy"
       }
+    },
+    {
+      metadata: {
+        id: "blog.markdown-prompt",
+        description: "Instructions for markdown conversion"
+      },
+      value: {
+        query: "Convert the blog post to markdown format, ensuring proper heading hierarchy and code block formatting"
+      }
+    },
+    {
+      metadata: {
+        id: "input.repo-files",
+        description: "Contents of all repository files"
+      },
+      value: {
+        files: [
+          {
+            path: "src/example.ts",
+            content: "// Sample repository file content"
+          }
+        ]
+      }
     }
   ];
 
