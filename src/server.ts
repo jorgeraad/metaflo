@@ -32,24 +32,7 @@ async function runExample() {
         id: "input.code-changes",
         description: "Sample code changes"
       },
-      value: {
-        changes: [
-          {
-            dateTime: "2025-02-06T15:00:00.000Z",
-            commitMessage: "Added new AI feature",
-            diff: [
-              {
-                fileName: "ai.ts",
-                lineNumber: 23,
-                replaced: {
-                  original: "// TODO: Implement AI",
-                  new: "const ai = new AI();"
-                }
-              }
-            ]
-          }
-        ]
-      }
+      value: await processJsonFile(path.join(__dirname, '../data/commits.json'))
     },
     {
       metadata: {
@@ -160,14 +143,7 @@ Additionally:
         id: "input.repo-files",
         description: "Contents of all repository files"
       },
-      value: {
-        files: [
-          {
-            path: "src/example.ts",
-            content: "// Sample repository file content"
-          }
-        ]
-      }
+      value: await processJsonFile(path.join(__dirname, '../data/repo_files.json'))
     }
   ];
 
@@ -178,5 +154,14 @@ Additionally:
   } catch (error) {
     console.error('Error executing workflow:', error);
     return { error: error instanceof Error ? error.message : 'An unknown error occurred' };
+  }
+}
+
+async function processJsonFile(filePath: string): Promise<object> {
+  try {
+    return require(filePath);
+  } catch (error) {
+    console.error('Error processing JSON file:', error);
+    throw error;
   }
 }
