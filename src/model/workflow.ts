@@ -109,10 +109,21 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
 
     // Execute each task, passing the shared value store
     for (const task of this.tasks) {
-      const result = await task.execute(this.valueStore);
-      result.forEach(value => {
-        this.valueStore.set(value.metadata.id, value);
-      });
+      try {
+        const result = await task.execute(this.valueStore);
+        result.forEach(value => {
+          this.valueStore.set(value.metadata.id, value);
+        });
+      } catch (error) {
+        // Enhance the error with task context
+        const enhancedError = new Error(
+          `Task execution failed for task "${task.id}": ${error instanceof Error ? error.message : String(error)}`
+        );
+        if (error instanceof Error) {
+          enhancedError.stack = error.stack;
+        }
+        throw enhancedError;
+      }
     }
 
     // Map final outputs using output mappings
