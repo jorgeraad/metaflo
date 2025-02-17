@@ -17,7 +17,7 @@ interface BlogPostInput {
   value: any;
 }
 
-const generateBlogPostInputs = async (): Promise<BlogPostInput[]> => {
+const generateBlogPostInputs = async (userQuery: string): Promise<BlogPostInput[]> => {
   return [
     {
       metadata: {
@@ -33,12 +33,6 @@ const generateBlogPostInputs = async (): Promise<BlogPostInput[]> => {
       },
       value: {
         webPages: [
-          {
-            dateTime: "2025-02-06T15:00:00.000Z",
-            url: "https://docs.openai.com",
-            description: "OpenAI documentation",
-            content: "OpenAI provides powerful AI models..."
-          }
         ]
       }
     },
@@ -48,6 +42,15 @@ const generateBlogPostInputs = async (): Promise<BlogPostInput[]> => {
         description: "Contents of all repository files"
       },
       value: await processJsonFile(path.join(__dirname, '../data/inputs/filtered/repo_files.json'))
+    },
+    {
+      metadata: {
+        id: "input.user-query",
+        description: "The user's request for what to write about"
+      },
+      value: {
+        query: userQuery
+      }
     }
   ];
 };
@@ -65,7 +68,7 @@ const handleBlogPostGeneration: RequestHandler = async (req: Request, res: Respo
 
     const workflowPath = path.join(__dirname, '../data/workflows/write_a_blog_post.json');
     const workflow = await WorkflowFactory.fromJson(workflowPath);
-    const inputs = await generateBlogPostInputs();
+    const inputs = await generateBlogPostInputs(userQuery);
 
     const result = await workflow.evaluate(inputs);
     res.json({
