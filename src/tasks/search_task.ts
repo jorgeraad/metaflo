@@ -1,19 +1,19 @@
 import { Task, Value, TaskInputs, TaskOutputs, InputParameterMapping, OutputParameterMapping } from "./task";
-import { AiClient } from "../lib/search_client";
+import { SearchClient } from "../lib/search_client";
 
 export interface SearchQueryValue extends Value<{ query: string }> { }
-export interface SearchResultValue extends Value<{ url: string; title: string; description: string; content: string }> { }
+export interface SearchResultsValue extends Value<Array<{ url: string; title: string; description: string; content: string }>> { }
 
 export interface SearchTaskInputs extends TaskInputs {
-  searchQuery: SearchQueryValue;  // Task-specific parameter name
+  searchQuery: SearchQueryValue;
 }
 
 export interface SearchTaskOutputs extends TaskOutputs {
-  searchResults: SearchResultValue;  // Task-specific parameter name
+  searchResults: SearchResultsValue;
 }
 
 export class SearchTask extends Task<SearchTaskInputs, SearchTaskOutputs> {
-  private searchClient: AiClient;
+  private searchClient: SearchClient;
 
   constructor(
     id: string,
@@ -22,7 +22,7 @@ export class SearchTask extends Task<SearchTaskInputs, SearchTaskOutputs> {
     outputParameterMappings: OutputParameterMapping[]
   ) {
     super(id, dependsOn, inputParameterMappings, outputParameterMappings);
-    this.searchClient = new AiClient();
+    this.searchClient = new SearchClient();
   }
 
   protected getRequiredInputParameters(): string[] {
@@ -42,7 +42,7 @@ export class SearchTask extends Task<SearchTaskInputs, SearchTaskOutputs> {
           id: this.outputParameterMappings[0].valueId,
           description: this.outputParameterMappings[0].description
         },
-        value: results[0] // Just take first result for simplicity
+        value: results // Now returning all results instead of just the first one
       }
     };
   }
