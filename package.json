@@ -1,4 +1,5 @@
 {
+  "name": "ai-workflow-engine",
   "scripts": {
     "build": "tsc",
     "start": "node dist/server.js",
