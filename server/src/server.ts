@@ -134,10 +134,6 @@ async function processJsonFile(filePath: string): Promise<object> {
 // Route handlers
 app.get("/generate-blog", handleBlogPostGeneration);
 app.get("/search", handleSearch);
-app.post("/process", (req: Request, res: Response) => {
-  const data = req.body;
-  res.json({ message: "Data processed successfully", data });
-});
 
 app.listen(port, () => {
   console.log(`Server is running at http://localhost:${port}`);

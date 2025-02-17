@@ -19,8 +19,11 @@ A powerful TypeScript-based workflow engine for orchestrating AI tasks, supporti
 git clone <repository-url>
 cd ai-workflow-engine
 
-# Install dependencies
+# Install dependencies for all workspaces
 npm install
+
+# Set up environment variables
+cp server/.env.example server/.env
 ```
 
 ### Dependencies
@@ -53,39 +56,42 @@ cp .env.example .env
 ## Project Structure
 
 ```
-├── config/
-│   └── workflow-schema.json     # JSON Schema for workflow validation
-├── data/
-│   ├── inputs/                  # Input data and configurations
-│   ├── outputs/                # Generated outputs
-│   └── workflows/              # Workflow definition files
-├── src/
-│   ├── lib/                    # Core library code
-│   │   ├── ai_client_factory.ts
-│   │   ├── ai_clients/        # AI provider implementations
-│   │   └── search_client.ts
-│   ├── model/                 # Data models and types
-│   ├── tasks/                 # Task implementations
-│   ├── server.ts             # Express server implementation
-│   └── workflow_factory.ts   # Workflow creation and validation
-└── tests/                    # Test suites
+├── server/                     # Backend server implementation
+│   ├── config/
+│   │   └── workflow-schema.json  # JSON Schema for workflow validation
+│   ├── data/
+│   │   ├── inputs/            # Input data and configurations
+│   │   ├── outputs/           # Generated outputs
+│   │   └── workflows/         # Workflow definition files
+│   ├── src/
+│   │   ├── lib/              # Core library code
+│   │   │   ├── ai_client_factory.ts
+│   │   │   ├── ai_clients/   # AI provider implementations
+│   │   │   └── search_client.ts
+│   │   ├── model/            # Data models and types
+│   │   ├── tasks/            # Task implementations
+│   │   ├── server.ts         # Express server implementation
+│   │   └── workflow_factory.ts # Workflow creation and validation
+│   └── tests/                # Test suites
+├── shared/                    # Shared types and constants
+└── package.json              # Root package.json for workspaces
 ```
 
 ## Quick Start
 
-1. Build the project:
+1. Build the server:
    ```bash
-   npm run build
+   npm run build:server
    ```
 
 2. Start the development server:
    ```bash
-   npm run dev
+   npm run dev:server
    ```
 
 3. Run tests:
    ```bash
-   npm test
+   npm run test:server
    ```
 
 ## Creating Workflows
@@ -149,7 +155,6 @@ Workflows are defined in JSON format and validated against a schema. Here's a ba
 
 - `GET /generate-blog`: Generate a blog post using AI workflow
 - `GET /search`: Execute search operations with AI assistance
-- `POST /process`: Process general workflow data
 
 ### Example Request
 ```bash
@@ -200,26 +205,6 @@ npm run build
 npm start
 ```
 
-## Project Roadmap
-
-1. **Short Term**
-   - Add more AI providers
-   - Implement parallel task execution
-   - Add workflow versioning
-
-2. **Long Term**
-   - Real-time workflow monitoring
-   - Visual workflow builder
-   - Workflow templates library
-
-## Contributing
-
-1. Fork and clone the repository
-2. Create a feature branch
-3. Follow TypeScript best practices
-4. Add tests for new features
-5. Submit a pull request
-
 ## Troubleshooting
 
 ### Common Issues
@@ -241,10 +226,31 @@ npm start
    - Monitor AI provider rate limits
    - Watch for memory usage with large workflows
 
-## License
+## Project Roadmap
 
-[Add your license here]
+### Implemented Features
+- ✅ Core workflow engine with type-safe task execution
+- ✅ OpenAI and Google AI (Gemini) integration
+- ✅ Google Custom Search integration
+- ✅ JSON Schema validation for workflow definitions
+- ✅ Basic RESTful API endpoints
+- ✅ Development environment setup
 
-## Contact
+- UI
+- more general API
+- logging throughout the process
+- updates along the process
+- deployment
+- AI workflow optimizer and builder
+- additional tasks (e.g., code execution)
+- backend persistence
 
-[Add contact information]
+### Next Steps
+- 📋 Workflow templating system for common AI patterns
+- 📋 Enhanced error handling and retry mechanisms
+- 📋 Support for parallel task execution
+- 📋 Task result caching layer
+- 📋 Additional AI providers (Claude, Cohere)
+- 📋 Web-based workflow designer interface
+- 📋 Workflow monitoring and analytics
+- 📋 Enhanced input/output validation
