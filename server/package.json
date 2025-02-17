@@ -1,5 +1,5 @@
 {
-  "name": "ai-workflow-engine",
+  "name": "metaflo-server",
   "scripts": {
     "build": "tsc",
     "start": "node dist/server.js",
