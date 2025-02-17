@@ -4,17 +4,24 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "dev": "nodemon src/server.ts",
-    "test": "jest"
+    "test": "jest",
+    "codegen": "graphql-codegen --config codegen.yml"
   },
   "dependencies": {
+    "@apollo/server": "^4.11.3",
     "@google/generative-ai": "^0.21.0",
     "@googleapis/customsearch": "^3.2.0",
+    "@types/graphql": "^14.2.3",
     "ajv": "^8.17.1",
     "dotenv": "^16.4.7",
     "googleapis": "^144.0.0",
+    "graphql": "^16.8.1",
     "openai": "^4.84.1"
   },
   "devDependencies": {
+    "@graphql-codegen/cli": "^5.0.2",
+    "@graphql-codegen/typescript": "^4.0.6",
+    "@graphql-codegen/typescript-resolvers": "^4.0.6",
     "@types/express": "^5.0.0",
     "@types/jest": "^29.5.12",
     "express": "^4.21.2",

@@ -146,8 +146,7 @@ Workflows are defined in JSON format and validated against a schema. Here's a ba
 - `OPENAI_GPT_4O_MINI` ("gpt-4o-mini")
 - `OPENAI_O1_PREVIEW` ("o1-preview")
 
-### Google AI (Gemini) Models
-- `GEMINI_PRO` ("gemini-pro")
+### Gemini Models
 - `GEMINI_2_FLASH` ("gemini-2.0-flash")
 - `GEMINI_2_FLASH_THINKING` ("gemini-2.0-flash-thinking-exp-01-21")
 
@@ -167,7 +166,7 @@ curl -X GET "http://localhost:3000/generate-blog?query=TypeScript%20Best%20Pract
 # OpenAI Configuration
 OPENAI_API_KEY=your_openai_key
 
-# Google AI (Gemini) Configuration
+# Gemini Configuration
 GEMINI_API_KEY=your_gemini_api_key
 
 # Search Configuration
@@ -230,7 +229,7 @@ npm start
 
 ### Implemented Features
 - ✅ Core workflow engine with type-safe task execution
-- ✅ OpenAI and Google AI (Gemini) integration
+- ✅ OpenAI and Gemini integration
 - ✅ Google Custom Search integration
 - ✅ JSON Schema validation for workflow definitions
 - ✅ Basic RESTful API endpoints

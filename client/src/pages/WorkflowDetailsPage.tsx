@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import PageLayout from '../components/PageLayout';
 import Button from '../components/Button';
 import Card from '../components/Card';
+import { workflowService } from '../services/workflowService';
 
 type WorkflowDetailsParams = {
     [key: string]: string | undefined;
@@ -13,9 +14,19 @@ type WorkflowDetailsParams = {
 const WorkflowDetailsPage: FC = () => {
     const { workflowId } = useParams() as WorkflowDetailsParams;
 
+    const handleRun = async () => {
+        try {
+            await workflowService.runWorkflow(workflowId);
+            // Handle success or navigation
+        } catch (error) {
+            // Handle error
+            console.error('Failed to run workflow:', error);
+        }
+    };
+
     const actions = (
         <>
-            <Button variant="primary">Run Workflow</Button>
+            <Button variant="primary" onClick={handleRun}>Run Workflow</Button>
             <Button variant="secondary">Edit</Button>
             <Button variant="ghost">View Runs</Button>
         </>
@@ -31,10 +42,6 @@ const WorkflowDetailsPage: FC = () => {
                 <Card variant="default">
                     <div className="stats-grid">
                         <div className="stat-item">
-                            <label>Status</label>
-                            <span className="stat-value">Ready</span>
-                        </div>
-                        <div className="stat-item">
                             <label>Last Run</label>
                             <span className="stat-value">Never</span>
                         </div>
@@ -45,6 +52,10 @@ const WorkflowDetailsPage: FC = () => {
                         <div className="stat-item">
                             <label>Average Duration</label>
                             <span className="stat-value">N/A</span>
+                        </div>
+                        <div className="stat-item">
+                            <label>Total Runs</label>
+                            <span className="stat-value">0</span>
                         </div>
                     </div>
                 </Card>

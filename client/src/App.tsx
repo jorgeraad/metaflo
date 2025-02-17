@@ -2,6 +2,7 @@ import { FC } from 'react';
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
+import { ApolloProvider } from '@apollo/client';
 import './App.css';
 import './components/components.css';
 
@@ -18,6 +19,9 @@ import WorkflowDetailsPage from './pages/WorkflowDetailsPage';
 import EditWorkflowPage from './pages/EditWorkflowPage';
 import WorkflowRunsPage from './pages/WorkflowRunsPage';
 import RunDetailsPage from './pages/RunDetailsPage';
+
+// Import Apollo client
+import { client } from './services/workflowService';
 
 const NavLink: FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => {
     const location = useLocation();
@@ -78,33 +82,35 @@ const AppRoutes: FC = () => {
 
 const App: FC = () => {
     return (
-        <Router>
-            <div className="App">
-                <ParticleBackground />
-                <nav className="main-nav">
-                    <div className="nav-brand">
-                        <Link to="/" className="brand-link">
-                            <span className="gradient-text">Metaflo</span>
-                        </Link>
-                    </div>
-                    <div className="nav-links">
-                        <NavLink to="/workflows">Workflows</NavLink>
-                        <NavLink to="/workflows/create">Create Workflow</NavLink>
-                    </div>
-                    <div className="nav-actions">
-                        <Button variant="ghost" size="small">
-                            Documentation
-                        </Button>
-                    </div>
-                </nav>
+        <ApolloProvider client={client}>
+            <Router>
+                <div className="App">
+                    <ParticleBackground />
+                    <nav className="main-nav">
+                        <div className="nav-brand">
+                            <Link to="/" className="brand-link">
+                                <span className="gradient-text">Metaflo</span>
+                            </Link>
+                        </div>
+                        <div className="nav-links">
+                            <NavLink to="/workflows">Workflows</NavLink>
+                            <NavLink to="/workflows/create">Create Workflow</NavLink>
+                        </div>
+                        <div className="nav-actions">
+                            <Button variant="ghost" size="small">
+                                Documentation
+                            </Button>
+                        </div>
+                    </nav>
 
-                <main className="main-content">
-                    <ErrorBoundary>
-                        <AppRoutes />
-                    </ErrorBoundary>
-                </main>
-            </div>
-        </Router>
+                    <main className="main-content">
+                        <ErrorBoundary>
+                            <AppRoutes />
+                        </ErrorBoundary>
+                    </main>
+                </div>
+            </Router>
+        </ApolloProvider>
     );
 }
 

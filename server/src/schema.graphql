@@ -1,0 +1,103 @@
+type Query {
+  workflows: [Workflow!]!
+  workflow(id: ID!): Workflow
+  workflowRuns(workflowId: ID!, status: RunStatus, startDate: String, endDate: String): [WorkflowRun!]!
+  workflowRun(workflowId: ID!, runId: ID!): WorkflowRun
+}
+
+type Mutation {
+  createWorkflow(input: CreateWorkflowInput!): Workflow!
+  updateWorkflow(id: ID!, input: UpdateWorkflowInput!): Workflow!
+  deleteWorkflow(id: ID!): Boolean!
+  runWorkflow(id: ID!): WorkflowRun!
+
+# two test endpoints to be removed once the actual endpoints are implemented
+  generateBlog(query: String!): WorkflowRun!
+  search(query: String!): WorkflowRun!
+}
+
+type Workflow {
+  id: ID!
+  name: String!
+  description: String!
+  lastRun: String
+  tasks: [Task!]!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type Task {
+  id: ID!
+  type: TaskType!
+  name: String!
+  config: JSON!
+  dependsOn: [ID!]!
+}
+
+type WorkflowRun {
+  id: ID!
+  workflowId: ID!
+  status: RunStatus!
+  startedAt: String!
+  completedAt: String
+  duration: String
+  tasks: [TaskRun!]!
+}
+
+type TaskRun {
+  id: ID!
+  taskId: ID!
+  status: TaskStatus!
+  startedAt: String
+  completedAt: String
+  output: JSON
+  error: String
+}
+
+enum TaskType {
+  LLM
+  SEARCH
+  CUSTOM
+}
+
+enum RunStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum TaskStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+scalar JSON
+
+input CreateWorkflowInput {
+  name: String!
+  description: String!
+  tasks: [CreateTaskInput!]!
+}
+
+input CreateTaskInput {
+  type: TaskType!
+  name: String!
+  config: JSON!
+  dependsOn: [ID!]!
+}
+
+input UpdateWorkflowInput {
+  name: String
+  description: String
+  tasks: [UpdateTaskInput!]
+}
+
+input UpdateTaskInput {
+  id: ID!
+  type: TaskType
+  name: String
+  config: JSON
+  dependsOn: [ID!]
+}

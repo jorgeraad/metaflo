@@ -1,86 +1,103 @@
-import { Workflow, WorkflowRun, ApiResponse } from '../types';
+import { ApolloClient, InMemoryCache, gql } from '@apollo/client';
+import { Workflow, WorkflowRun } from '../types';
+import {
+    GET_WORKFLOWS,
+    GET_WORKFLOW,
+    GET_WORKFLOW_RUNS,
+    GET_WORKFLOW_RUN,
+    CREATE_WORKFLOW,
+    UPDATE_WORKFLOW,
+    DELETE_WORKFLOW,
+    RUN_WORKFLOW,
+    GENERATE_BLOG,
+    SEARCH
+} from './graphql';
 
-const API_BASE_URL = 'http://localhost:3000';
-
-class ApiError extends Error {
-    constructor(
-        message: string,
-        public statusCode?: number,
-        public details?: any
-    ) {
-        super(message);
-        this.name = 'ApiError';
-    }
-}
-
-async function handleResponse<T>(response: Response): Promise<T> {
-    const data: ApiResponse<T> = await response.json();
-
-    if (!response.ok) {
-        throw new ApiError(
-            data.error || 'An error occurred',
-            response.status,
-            data
-        );
-    }
-
-    return data.data as T;
-}
+export const client = new ApolloClient({
+    uri: 'http://localhost:3000/graphql',
+    cache: new InMemoryCache()
+});
 
 export const workflowService = {
     async list(): Promise<Workflow[]> {
-        const response = await fetch(`${API_BASE_URL}/workflows`);
-        return handleResponse<Workflow[]>(response);
+        const { data } = await client.query({
+            query: GET_WORKFLOWS
+        });
+        return data.workflows;
     },
 
     async get(id: string): Promise<Workflow> {
-        const response = await fetch(`${API_BASE_URL}/workflows/${id}`);
-        return handleResponse<Workflow>(response);
+        const { data } = await client.query({
+            query: GET_WORKFLOW,
+            variables: { id }
+        });
+        return data.workflow;
     },
 
     async create(workflow: Omit<Workflow, 'id'>): Promise<Workflow> {
-        const response = await fetch(`${API_BASE_URL}/workflows`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(workflow),
+        const { data } = await client.mutate({
+            mutation: CREATE_WORKFLOW,
+            variables: { input: workflow }
         });
-        return handleResponse<Workflow>(response);
+        return data.createWorkflow;
     },
 
     async update(id: string, workflow: Partial<Workflow>): Promise<Workflow> {
-        const response = await fetch(`${API_BASE_URL}/workflows/${id}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(workflow),
+        const { data } = await client.mutate({
+            mutation: UPDATE_WORKFLOW,
+            variables: { id, input: workflow }
         });
-        return handleResponse<Workflow>(response);
+        return data.updateWorkflow;
     },
 
     async delete(id: string): Promise<void> {
-        const response = await fetch(`${API_BASE_URL}/workflows/${id}`, {
-            method: 'DELETE',
+        await client.mutate({
+            mutation: DELETE_WORKFLOW,
+            variables: { id }
         });
-        return handleResponse<void>(response);
     },
 
-    async getRuns(workflowId: string): Promise<WorkflowRun[]> {
-        const response = await fetch(`${API_BASE_URL}/workflows/${workflowId}/runs`);
-        return handleResponse<WorkflowRun[]>(response);
+    async getRuns(workflowId: string, options?: {
+        status?: string;
+        startDate?: string;
+        endDate?: string;
+    }): Promise<WorkflowRun[]> {
+        const { data } = await client.query({
+            query: GET_WORKFLOW_RUNS,
+            variables: { workflowId, ...options }
+        });
+        return data.workflowRuns;
     },
 
     async getRun(workflowId: string, runId: string): Promise<WorkflowRun> {
-        const response = await fetch(`${API_BASE_URL}/workflows/${workflowId}/runs/${runId}`);
-        return handleResponse<WorkflowRun>(response);
+        const { data } = await client.query({
+            query: GET_WORKFLOW_RUN,
+            variables: { workflowId, runId }
+        });
+        return data.workflowRun;
     },
 
-    async executeWorkflow(workflowId: string): Promise<WorkflowRun> {
-        const response = await fetch(`${API_BASE_URL}/workflows/${workflowId}/execute`, {
-            method: 'POST',
+    async runWorkflow(workflowId: string): Promise<WorkflowRun> {
+        const { data } = await client.mutate({
+            mutation: RUN_WORKFLOW,
+            variables: { id: workflowId }
         });
-        return handleResponse<WorkflowRun>(response);
+        return data.runWorkflow;
+    },
+
+    async generateBlog(query: string): Promise<{ content: string; metadata: any }> {
+        const { data } = await client.query({
+            query: GENERATE_BLOG,
+            variables: { query }
+        });
+        return data.generateBlog;
+    },
+
+    async search(query: string): Promise<{ summary: string; metadata: any }> {
+        const { data } = await client.query({
+            query: SEARCH,
+            variables: { query }
+        });
+        return data.search;
     }
 };

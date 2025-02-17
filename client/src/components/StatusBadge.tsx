@@ -1,9 +1,9 @@
 import { FC } from 'react';
 import React from 'react';
-import { TaskStatus, WorkflowStatus } from '../types';
+import { TaskStatus, RunStatus } from '../types';
 
 interface StatusBadgeProps {
-    status: TaskStatus | WorkflowStatus;
+    status: TaskStatus | RunStatus;
     size?: 'small' | 'medium' | 'large';
 }
 
@@ -18,8 +18,6 @@ const StatusBadge: FC<StatusBadgeProps> = ({ status, size = 'medium' }) => {
                 return 'running';
             case 'pending':
                 return 'pending';
-            case 'ready':
-                return 'ready';
             default:
                 return 'default';
         }

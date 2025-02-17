@@ -6,7 +6,6 @@ export interface Workflow {
     name: string;
     description: string;
     lastRun?: string;
-    status: WorkflowStatus;
     tasks: WorkflowTask[];
     createdAt: string;
     updatedAt: string;
@@ -47,7 +46,6 @@ export type ThemeSize = 'small' | 'medium' | 'large';
 export type ComponentVariant = 'default' | 'feature' | 'workflow';
 
 // Status Types
-export type WorkflowStatus = 'ready' | 'running' | 'failed' | 'completed';
 export type RunStatus = 'running' | 'completed' | 'failed';
 export type TaskStatus = 'pending' | 'running' | 'completed' | 'failed';
 
