@@ -1,0 +1,107 @@
+import { ButtonProps, FormFieldProps } from '../types';
+
+export const formAnimations = {
+    input: {
+        focus: {
+            scale: 1.02,
+            y: -2,
+            transition: { duration: 0.2 }
+        },
+        error: {
+            x: [-2, 2, -2, 2, 0],
+            transition: { duration: 0.4 }
+        }
+    },
+    button: {
+        tap: {
+            scale: 0.98,
+            transition: { duration: 0.1 }
+        },
+        hover: {
+            y: -2,
+            transition: { duration: 0.2 }
+        },
+        loading: {
+            scale: [1, 0.98, 1],
+            transition: {
+                duration: 1,
+                repeat: Infinity
+            }
+        }
+    },
+    card: {
+        hover: {
+            y: -4,
+            transition: { duration: 0.2 }
+        },
+        tap: {
+            scale: 0.98,
+            transition: { duration: 0.1 }
+        }
+    }
+};
+
+// Common validation patterns
+export const validators = {
+    required: (value: any) => {
+        if (value === undefined || value === null || value === '') {
+            return 'This field is required';
+        }
+    },
+    minLength: (min: number) => (value: string) => {
+        if (value && value.length < min) {
+            return `Must be at least ${min} characters`;
+        }
+    },
+    maxLength: (max: number) => (value: string) => {
+        if (value && value.length > max) {
+            return `Must be no more than ${max} characters`;
+        }
+    },
+    pattern: (regex: RegExp, message: string) => (value: string) => {
+        if (value && !regex.test(value)) {
+            return message;
+        }
+    },
+    email: (value: string) => {
+        const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
+        if (value && !emailRegex.test(value)) {
+            return 'Invalid email address';
+        }
+    },
+    workflowName: (value: string) => {
+        if (!/^[a-zA-Z0-9-_\s]{3,50}$/.test(value)) {
+            return 'Workflow name must be 3-50 characters and can only contain letters, numbers, spaces, hyphens, and underscores';
+        }
+    }
+};
+
+// Helper to combine multiple validators
+export const combineValidators = (...validators: ((value: any) => string | undefined)[]) =>
+    (value: any) => {
+        for (const validator of validators) {
+            const error = validator(value);
+            if (error) return error;
+        }
+    };
+
+// Common form field configurations
+export const fieldConfigs = {
+    workflowName: {
+        label: 'Workflow Name',
+        placeholder: 'Enter workflow name',
+        validation: combineValidators(
+            validators.required,
+            validators.workflowName
+        )
+    },
+    description: {
+        label: 'Description',
+        placeholder: 'Describe what your workflow does',
+        validation: combineValidators(
+            validators.required,
+            validators.minLength(10),
+            validators.maxLength(500)
+        )
+    }
+};
