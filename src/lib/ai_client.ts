@@ -20,6 +20,7 @@ export interface LlmMessage {
 export enum AiModelType {
   OPENAI_GPT_4O = "gpt-4o",
   OPENAI_GPT_4O_MINI = "gpt-4o-mini",
+  OPENAI_O1_PREVIEW = "o1-preview",
 }
 
 export class AiClient {
