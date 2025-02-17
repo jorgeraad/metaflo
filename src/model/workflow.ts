@@ -48,6 +48,11 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
     // Check that all tasks will have their required inputs
     for (const task of this.tasks) {
       for (const inputMapping of task.inputParameterMappings) {
+        // Skip validation if this input has a static value defined
+        if ('value' in inputMapping && inputMapping.value !== undefined) {
+          continue;
+        }
+
         // If this input isn't provided directly and isn't produced by a dependency
         // then it's missing
         const isProvidedAsInput = providedValueIds.has(inputMapping.valueId);
@@ -57,7 +62,7 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
 
         if (!isProvidedAsInput && !isProducedByDependency) {
           throw new Error(
-            `Task ${task.id} requires input "${inputMapping.valueId}" but it is not provided as a workflow input and not produced by any dependency`
+            `Task ${task.id} requires input "${inputMapping.valueId}" but it is not provided as a workflow input, not produced by any dependency, and has no static value`
           );
         }
       }
@@ -106,6 +111,21 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
         value: input.value
       });
     });
+
+    // Also initialize any static values from the task input mappings
+    for (const task of this.tasks) {
+      for (const mapping of task.inputParameterMappings) {
+        if ('value' in mapping && mapping.value !== undefined && !this.valueStore.has(mapping.valueId)) {
+          this.valueStore.set(mapping.valueId, {
+            metadata: {
+              id: mapping.valueId,
+              description: mapping.description
+            },
+            value: mapping.value
+          });
+        }
+      }
+    }
 
     // Execute each task, passing the shared value store
     for (const task of this.tasks) {

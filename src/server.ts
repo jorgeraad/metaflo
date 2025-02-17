@@ -1,21 +1,59 @@
-import express from "express";
+import express, { Request, Response, RequestHandler } from "express";
 import { WorkflowFactory } from "./workflow_factory";
 import * as path from "path";
+import { ParamsDictionary } from "express-serve-static-core";
+import { ParsedQs } from "qs";
 
 const app = express();
 const port = 3000;
 
 app.use(express.json());
 
-app.get("/", async (req, res) => {
+app.get("/", async (req: Request, res: Response) => {
   const result = await runExample();
   res.send(result);
 });
 
-app.post("/process", (req, res) => {
+app.post("/process", (req: Request, res: Response) => {
   const data = req.body;
   res.json({ message: "Data processed successfully", data });
 });
+
+const handleSearch: RequestHandler = async (req, res) => {
+  const query = req.query.q;
+
+  if (!query || typeof query !== 'string') {
+    res.status(400).json({ error: "Query parameter 'q' is required" });
+    return;
+  }
+
+  try {
+    const workflowPath = path.join(__dirname, '../data/workflows/summarize_search_results.json');
+    const workflow = await WorkflowFactory.fromJson(workflowPath);
+
+    const inputs = [
+      {
+        metadata: {
+          id: "search.user-query",
+          description: "User's search query"
+        },
+        value: {
+          query: query
+        }
+      }
+    ];
+
+    const results = await workflow.evaluate(inputs);
+    res.json(results[0]); // Return the first (and only) output value
+  } catch (error) {
+    console.error('Error executing search workflow:', error);
+    res.status(500).json({
+      error: error instanceof Error ? error.message : 'An unknown error occurred'
+    });
+  }
+};
+
+app.get("/search", handleSearch);
 
 app.listen(port, () => {
   console.log(`Server is running at http://localhost:${port}`);

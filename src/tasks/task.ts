@@ -21,6 +21,7 @@ export interface ParameterMapping {
   parameterName: string;   // Name of the parameter in the task's input/output type
   valueId: string;        // Global ID of the value to use
   description: string;    // Description of what this parameter represents
+  value?: any;           // Optional static value that can be provided directly in the workflow definition
 }
 
 export type InputParameterMapping = ParameterMapping;
@@ -40,6 +41,7 @@ export abstract class Task<TInputs extends TaskInputs = TaskInputs, TOutputs ext
   ) {
     this.dependsOn = dependsOn;
     this.validateMappings();
+    this.validateDependencies();
   }
 
   protected abstract getRequiredInputParameters(): string[];
@@ -86,6 +88,29 @@ export abstract class Task<TInputs extends TaskInputs = TaskInputs, TOutputs ext
     for (const mapping of this.outputParameterMappings) {
       if (!requiredOutputs.includes(mapping.parameterName)) {
         throw new Error(`Unknown output parameter "${mapping.parameterName}" mapped in task ${this.id}`);
+      }
+    }
+  }
+
+  private validateDependencies() {
+    // Check that dependencies are actually needed
+    for (const dependency of this.dependsOn) {
+      const usesAnyDependencyOutputs = this.inputParameterMappings.some(input => {
+        // If input has static value, it doesn't need a dependency
+        if ('value' in input && input.value !== undefined) {
+          return false;
+        }
+
+        // Check if this input comes from the dependency
+        return dependency.outputParameterMappings.some(
+          output => output.valueId === input.valueId
+        );
+      });
+
+      if (!usesAnyDependencyOutputs) {
+        throw new Error(
+          `Task "${this.id}" declares dependency on task "${dependency.id}" but doesn't use any of its outputs or only uses statically defined values`
+        );
       }
     }
   }
