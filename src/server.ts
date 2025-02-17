@@ -19,15 +19,18 @@ app.post("/process", (req: Request, res: Response) => {
   res.json({ message: "Data processed successfully", data });
 });
 
-const handleSearch: RequestHandler = async (req, res) => {
-  const query = req.query.q;
-
-  if (!query || typeof query !== 'string') {
-    res.status(400).json({ error: "Query parameter 'q' is required" });
-    return;
-  }
-
+const handleSearch: RequestHandler = async (req: Request, res: Response): Promise<void> => {
   try {
+    const query = req.query.q;
+
+    if (!query || typeof query !== 'string') {
+      res.status(400).json({
+        error: "Invalid request",
+        details: "Query parameter 'q' is required and must be a string"
+      });
+      return;
+    }
+
     const workflowPath = path.join(__dirname, '../data/workflows/summarize_search_results.json');
     const workflow = await WorkflowFactory.fromJson(workflowPath);
 
@@ -44,7 +47,7 @@ const handleSearch: RequestHandler = async (req, res) => {
     ];
 
     const results = await workflow.evaluate(inputs);
-    res.json(results[0]); // Return the first (and only) output value
+    res.json(results[0]);
   } catch (error) {
     console.error('Error executing search workflow:', error);
     res.status(500).json({
