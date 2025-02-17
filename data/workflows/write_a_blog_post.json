@@ -12,31 +12,6 @@
             "description": "Input web pages"
         },
         {
-            "valueId": "outline.query",
-            "parameterName": "outlinePrompt",
-            "description": "Instructions for outline generation"
-        },
-        {
-            "valueId": "search.query-prompt",
-            "parameterName": "searchQueryPrompt",
-            "description": "Instructions for search query generation"
-        },
-        {
-            "valueId": "blog.draft-query",
-            "parameterName": "draftPrompt",
-            "description": "Instructions for draft generation"
-        },
-        {
-            "valueId": "blog.refinement-query",
-            "parameterName": "refinementPrompt",
-            "description": "Instructions for post refinement"
-        },
-        {
-            "valueId": "blog.markdown-prompt",
-            "parameterName": "markdownPrompt",
-            "description": "Instructions for markdown conversion"
-        },
-        {
             "valueId": "input.repo-files",
             "parameterName": "repoFiles",
             "description": "Contents of all repository files"
@@ -58,7 +33,10 @@
                 {
                     "valueId": "outline.query",
                     "parameterName": "mainQuery",
-                    "description": "Instructions for generating the blog post outline"
+                    "description": "Instructions for generating the blog post outline",
+                    "value": {
+                        "query": "Based on the provided code changes and web pages visited, create a detailed outline for a technical blog post. The outline should:\n1. Focus on the technical implementation details and decisions\n2. Include sections for background/context, implementation approach, challenges faced, and lessons learned\n3. Structure the content to flow from high-level concepts to specific technical details\n4. Identify areas where code examples would be beneficial\n5. Consider the target audience of technical developers\n\nFormat the outline with clear hierarchical sections using numbers and bullets."
+                    }
                 },
                 {
                     "valueId": "input.code-changes",
@@ -92,7 +70,10 @@
                 {
                     "valueId": "search.query-prompt",
                     "parameterName": "mainQuery",
-                    "description": "Instructions for generating the search query"
+                    "description": "Instructions for generating the search query",
+                    "value": {
+                        "query": "Analyze the code changes and web pages to generate targeted search queries that will help enhance the blog post. Focus on:\n1. Technical concepts and frameworks mentioned in the code\n2. Best practices and patterns related to the implementation\n3. Common challenges and solutions in similar implementations\n4. Documentation and reference materials for the technologies used\n\nGenerate 3-5 specific search queries that would yield relevant technical documentation, examples, and discussions."
+                    }
                 },
                 {
                     "valueId": "input.code-changes",
@@ -150,7 +131,10 @@
                 {
                     "valueId": "blog.draft-query",
                     "parameterName": "mainQuery",
-                    "description": "Instructions for writing the draft blog post"
+                    "description": "Instructions for writing the draft blog post",
+                    "value": {
+                        "query": "Write a technical blog post draft that follows the provided outline and incorporates insights from the search results. The draft should:\n1. Begin with a clear introduction that sets context and explains the technical problem being solved\n2. Include relevant code snippets from the provided changes, properly explained\n3. Discuss technical decisions and trade-offs made during implementation\n4. Reference specific findings from the search results to support technical points\n5. Maintain a technical tone while being accessible to other developers\n6. Conclude with key takeaways and potential future improvements\n\nFocus on technical accuracy and providing actionable insights for readers."
+                    }
                 },
                 {
                     "valueId": "input.code-changes",
@@ -192,7 +176,10 @@
                 {
                     "valueId": "blog.refinement-query",
                     "parameterName": "mainQuery",
-                    "description": "Instructions for refining the blog post"
+                    "description": "Instructions for refining the blog post",
+                    "value": {
+                        "query": "Refine the draft blog post to enhance its technical quality and readability. Focus on:\n1. Technical accuracy and precision in explanations\n2. Proper use of technical terminology\n3. Logical flow between sections\n4. Clear connections between concepts\n5. Effective integration of code examples\n6. Consistency in technical depth throughout the post\n\nAdditionally:\n- Ensure all technical claims are supported by the search results or code\n- Verify that code examples are properly contextualized\n- Check that technical concepts build upon each other naturally\n- Maintain the appropriate technical depth for the target audience"
+                    }
                 },
                 {
                     "valueId": "blog.draft",
@@ -228,7 +215,10 @@
                 {
                     "valueId": "blog.markdown-prompt",
                     "parameterName": "mainQuery",
-                    "description": "Instructions for converting the blog post to markdown"
+                    "description": "Instructions for converting the blog post to markdown",
+                    "value": {
+                        "query": "Convert the refined blog post to properly formatted markdown, ensuring:\n1. Correct heading hierarchy (h1 for title, h2 for major sections, h3 for subsections)\n2. Proper code block formatting with language-specific syntax highlighting\n3. Appropriate use of markdown features for:\n   - Technical term emphasis\n   - Code snippets (inline and block)\n   - Lists and nested lists\n   - Links to references\n   - Block quotes for important notes\n4. Consistent formatting throughout the document\n5. Clear visual hierarchy that enhances readability"
+                    }
                 },
                 {
                     "valueId": "blog.final",
