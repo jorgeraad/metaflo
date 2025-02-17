@@ -34,6 +34,10 @@ export class SearchTask extends Task<SearchTaskInputs, SearchTaskOutputs> {
   }
 
   async run(inputs: SearchTaskInputs): Promise<SearchTaskOutputs> {
+    if (!inputs.searchQuery?.value?.query || typeof inputs.searchQuery.value.query !== 'string') {
+      throw new Error(`Invalid search query format for task ${this.id}. Expected { value: { query: string } } but got ${JSON.stringify(inputs.searchQuery)}`);
+    }
+
     const results = await this.searchClient.search(inputs.searchQuery.value.query);
 
     return {

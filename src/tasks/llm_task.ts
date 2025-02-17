@@ -171,13 +171,7 @@ function createPromptText(
       .join(",\n")}
     }
     
-    Example of valid response:
-    {
-        "search-results": {
-            "description": "Search results",
-            "value": "Here is my newly generated content..."
-        }
-    }
+    where YOUR_NEW_GENERATED_CONTENT_HERE can be a string, number, boolean, array, or JSON object, depending on the task requirements.
 
     Remember: Your response should contain new generated content, not mirror back the input data.`;
 }
