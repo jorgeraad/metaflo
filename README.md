@@ -236,16 +236,17 @@ npm start
 - ✅ Basic RESTful API endpoints
 - ✅ Development environment setup
 
-- UI
-- more general API
-- logging throughout the process
-- updates along the process
-- deployment
-- AI workflow optimizer and builder
-- additional tasks (e.g., code execution)
-- backend persistence
-
 ### Next Steps
+- ⚙️ UI
+- ⚙️ more general API that takes in workflow as param
+- ⚙️ logging throughout the process
+- ⚙️ Streaming updates
+- ⚙️ deployment
+- ⚙️ AI workflow optimizer and builder
+- ⚙️ additional tasks (e.g., code execution)
+- ⚙️ backend persistence
+
+### Down the Line
 - 📋 Workflow templating system for common AI patterns
 - 📋 Enhanced error handling and retry mechanisms
 - 📋 Support for parallel task execution
