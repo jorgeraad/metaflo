@@ -1,4 +1,4 @@
-# AI Workflow Engine: Type-Safe AI Task Orchestration
+# Metaflo: AI Workflow Engine
 
 A powerful TypeScript-based workflow engine for orchestrating AI tasks, supporting multiple LLM providers and search operations with strong type safety.
 
