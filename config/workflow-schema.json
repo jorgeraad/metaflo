@@ -54,6 +54,9 @@
                 "description": {
                     "type": "string",
                     "description": "Human-readable description of what this parameter represents"
+                },
+                "value": {
+                    "description": "Optional static value that can be provided directly in the workflow definition"
                 }
             }
         },
