@@ -1,39 +1,28 @@
 import OpenAI from "openai";
 import "dotenv/config";
 import { config } from "dotenv";
+import { AiClient, AiModelType, LlmMessage } from "./ai_client";
 
 config();
 
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+export class OpenAiClient extends AiClient {
+  private openai: OpenAI;
 
-if (!OPENAI_API_KEY) {
-  throw new Error("OPENAI_API_KEY is not set");
-}
+  constructor(model: AiModelType, chat: LlmMessage[] = []) {
+    super(model, chat);
 
-const openai = new OpenAI({ apiKey: OPENAI_API_KEY });
+    const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+    if (!OPENAI_API_KEY) {
+      throw new Error("OPENAI_API_KEY is not set");
+    }
 
-export interface LlmMessage {
-  content: string;
-  role: string;
-}
-
-export enum AiModelType {
-  OPENAI_GPT_4O = "gpt-4o",
-  OPENAI_GPT_4O_MINI = "gpt-4o-mini",
-  OPENAI_O1_PREVIEW = "o1-preview",
-}
-
-export class AiClient {
-  chat: LlmMessage[];
-
-  constructor(readonly model: AiModelType, chat: LlmMessage[] = []) {
-    this.chat = chat;
+    this.openai = new OpenAI({ apiKey: OPENAI_API_KEY });
   }
 
   async getCompletion(message: LlmMessage): Promise<string> {
     this.chat.push(message);
 
-    const completion = await openai.chat.completions.create({
+    const completion = await this.openai.chat.completions.create({
       model: this.model.toString(),
       messages: this.chat.map((message) => ({
         role: "system",

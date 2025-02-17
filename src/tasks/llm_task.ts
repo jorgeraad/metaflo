@@ -1,5 +1,5 @@
 import { Task, Value, TaskInputs, TaskOutputs, InputParameterMapping, OutputParameterMapping } from "./task";
-import { AiClient, AiModelType, LlmMessage } from "../lib/ai_client";
+import { AiClient, AiModelType, LlmMessage, createAiClient } from "../lib/ai_client_factory";
 
 export interface LlmQueryValue extends Value<{ query: string }> { }
 
@@ -19,10 +19,11 @@ export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
     id: string,
     dependsOn: Task<any, any>[] = [],
     inputParameterMappings: InputParameterMapping[],
-    outputParameterMappings: OutputParameterMapping[]
+    outputParameterMappings: OutputParameterMapping[],
+    model: AiModelType = AiModelType.GEMINI_2_FLASH_THINKING
   ) {
     super(id, dependsOn, inputParameterMappings, outputParameterMappings);
-    this.aiClient = new AiClient(AiModelType.OPENAI_GPT_4O_MINI);
+    this.aiClient = createAiClient(model);
   }
 
   protected getRequiredInputParameters(): string[] {
