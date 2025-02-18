@@ -19,6 +19,7 @@ import WorkflowDetailsPage from './pages/WorkflowDetailsPage';
 import EditWorkflowPage from './pages/EditWorkflowPage';
 import WorkflowRunsPage from './pages/WorkflowRunsPage';
 import RunDetailsPage from './pages/RunDetailsPage';
+import RunWorkflowPage from './pages/RunWorkflowPage';
 
 // Import Apollo client
 import { client } from './services/workflowService';
@@ -68,6 +69,11 @@ const AppRoutes: FC = () => {
                 <Route path="/workflows/:workflowId/runs" element={
                     <ErrorBoundary>
                         <WorkflowRunsPage />
+                    </ErrorBoundary>
+                } />
+                <Route path="/workflows/:workflowId/run" element={
+                    <ErrorBoundary>
+                        <RunWorkflowPage />
                     </ErrorBoundary>
                 } />
                 <Route path="/workflows/:workflowId/runs/:runId" element={

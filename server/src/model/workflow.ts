@@ -1,4 +1,5 @@
 import { Value, ParameterMapping, Task } from '../tasks/task';
+import { WorkflowValidationError } from '../errors';
 
 export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutputs extends Value[] = Value[]> {
   private valueStore: Map<string, Value>;
@@ -32,17 +33,17 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
   private validateInputs(inputs: TWorkflowInputs): void {
     // Check that we have all required inputs based on input mappings
     if (inputs.length !== this.inputMappings.length) {
-      throw new Error(`Expected ${this.inputMappings.length} inputs but got ${inputs.length}`);
+      throw new WorkflowValidationError(`Expected ${this.inputMappings.length} inputs but got ${inputs.length}`);
     }
 
     // Validate that input values match their mappings
     inputs.forEach((input, index) => {
       const mapping = this.inputMappings[index];
       if (!mapping) {
-        throw new Error(`No mapping found for workflow input at index ${index}`);
+        throw new WorkflowValidationError(`No mapping found for workflow input at index ${index}`);
       }
       if (input.metadata.id !== mapping.valueId) {
-        throw new Error(`No value found for required input ${mapping.valueId}`);
+        throw new WorkflowValidationError(`No value found for required input ${mapping.valueId}`);
       }
     });
 
@@ -64,7 +65,7 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
         );
 
         if (!isProvidedAsInput && !isProducedByDependency) {
-          throw new Error(
+          throw new WorkflowValidationError(
             `Task ${task.id} requires input "${inputMapping.valueId}" but it is not provided as a workflow input, not produced by any dependency, and has no static value`
           );
         }

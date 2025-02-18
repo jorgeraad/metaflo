@@ -184,12 +184,22 @@ export const DELETE_WORKFLOW = gql`
 `;
 
 export const RUN_WORKFLOW = gql`
-  mutation RunWorkflow($id: ID!) {
-    runWorkflow(id: $id) {
+  mutation RunWorkflow($id: ID!, $inputs: [WorkflowValueInput!]!) {
+    runWorkflow(id: $id, inputs: $inputs) {
       id
       workflowId
       status
       startedAt
+      completedAt
+      tasks {
+        id
+        taskId
+        status
+        startedAt
+        completedAt
+        output
+        error
+      }
     }
   }
 `;

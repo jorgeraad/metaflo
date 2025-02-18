@@ -1,6 +1,6 @@
 import { FC } from 'react';
 import React from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import PageLayout from '../components/PageLayout';
 import Button from '../components/Button';
@@ -16,25 +16,24 @@ type WorkflowDetailsParams = {
 
 const WorkflowDetailsPage: FC = () => {
     const { workflowId } = useParams() as WorkflowDetailsParams;
+    const navigate = useNavigate();
     const { loading, error, data } = useQuery(GET_WORKFLOW, {
         variables: { id: workflowId }
     });
 
-    const handleRun = async () => {
-        try {
-            await workflowService.runWorkflow(workflowId);
-            // Handle success or navigation
-        } catch (error) {
-            // Handle error
-            console.error('Failed to run workflow:', error);
-        }
+    const handleRun = () => {
+        navigate(`/workflows/${workflowId}/run`);
+    };
+
+    const handleViewRuns = () => {
+        navigate(`/workflows/${workflowId}/runs`);
     };
 
     const actions = (
         <>
             <Button variant="primary" onClick={handleRun}>Run Workflow</Button>
             <Button variant="secondary">Edit</Button>
-            <Button variant="ghost">View Runs</Button>
+            <Button variant="ghost" onClick={handleViewRuns}>View Runs</Button>
         </>
     );
 

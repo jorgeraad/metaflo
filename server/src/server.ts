@@ -3,8 +3,19 @@ import { startStandaloneServer } from '@apollo/server/standalone';
 import { readFileSync } from 'fs';
 import * as path from 'path';
 import { WorkflowFactory } from './workflow_factory';
-import { Workflow, WorkflowRun, TaskRun, TaskType, RunStatus, WorkflowJson } from '../../shared/types';
+import { WorkflowValidationError, WorkflowExecutionError } from './errors';
+import {
+  Workflow,
+  WorkflowRun,
+  TaskRun,
+  TaskType,
+  RunStatus,
+  WorkflowJson,
+  WorkflowValue,
+  ParameterMapping
+} from '../../shared/types';
 import { db } from './database';
+import * as crypto from 'crypto';
 
 const typeDefs = readFileSync(path.join(__dirname, 'schema.graphql'), 'utf-8');
 
@@ -56,7 +67,7 @@ interface MutationResolvers {
     }
   ) => Promise<Workflow>;
   deleteWorkflow: (_: unknown, args: { id: string }) => Promise<boolean>;
-  runWorkflow: (_: unknown, args: { id: string }) => Promise<WorkflowRun>;
+  runWorkflow: (_: unknown, args: { id: string, inputs?: WorkflowValue[] }) => Promise<WorkflowRun>;
 }
 
 async function generateBlogPostInputs(userQuery: string) {
@@ -184,15 +195,18 @@ const resolvers = {
         return false;
       }
     },
-    runWorkflow: async (_, { id }) => {
+    runWorkflow: async (_, { id, inputs = [] }) => {
       const workflowEntry = await db.getWorkflow(id);
       if (!workflowEntry) {
         throw new Error(`Workflow with ID ${id} not found`);
       }
 
+      const storedWorkflow = JSON.parse(workflowEntry.workflow) as Workflow;
       const runId = crypto.randomUUID();
       const startTime = new Date().toISOString();
-      const workflow = await WorkflowFactory.fromJsonString(workflowEntry.workflow);
+
+      // Use only the workflow definition part when creating the workflow instance
+      const workflow = await WorkflowFactory.fromJsonString(JSON.stringify(storedWorkflow.workflowJson));
 
       // Create initial workflow run entry
       const workflowRun: WorkflowRun = {
@@ -232,8 +246,6 @@ const resolvers = {
             taskRun.status = 'RUNNING';
             taskRun.startedAt = new Date().toISOString();
             await db.updateTaskRun(taskRun.id, taskRun);
-
-            // Update workflow run's tasks array
             workflowRun.tasks = taskRuns;
             await db.updateWorkflowRun(runId, workflowRun);
           }
@@ -246,8 +258,6 @@ const resolvers = {
             taskRun.completedAt = new Date().toISOString();
             taskRun.output = output;
             await db.updateTaskRun(taskRun.id, taskRun);
-
-            // Update workflow run's tasks array
             workflowRun.tasks = taskRuns;
             await db.updateWorkflowRun(runId, workflowRun);
           }
@@ -260,15 +270,13 @@ const resolvers = {
             taskRun.completedAt = new Date().toISOString();
             taskRun.error = error.message;
             await db.updateTaskRun(taskRun.id, taskRun);
-
-            // Update workflow run's tasks array
             workflowRun.tasks = taskRuns;
             await db.updateWorkflowRun(runId, workflowRun);
           }
         };
 
-        // Execute workflow
-        const result = await workflow.evaluate([]);
+        // Execute workflow with inputs - validation will happen inside evaluate()
+        const result = await workflow.evaluate(inputs);
 
         // Update workflow run status
         workflowRun.status = 'COMPLETED';
@@ -277,17 +285,22 @@ const resolvers = {
 
         await db.updateWorkflowRun(runId, workflowRun);
         return workflowRun;
-
       } catch (error) {
         console.error('Error running workflow:', error);
 
-        // Update workflow run with failure status
+        // Update workflow run with failure status and appropriate error message
         workflowRun.status = 'FAILED';
         workflowRun.completedAt = new Date().toISOString();
         workflowRun.duration = (new Date(workflowRun.completedAt).getTime() - new Date(startTime).getTime()).toString();
-
         await db.updateWorkflowRun(runId, workflowRun);
-        return workflowRun;
+
+        // Convert our internal error types to generic GraphQL errors with appropriate messages
+        if (error instanceof WorkflowValidationError) {
+          throw new Error(`Invalid workflow configuration: ${error.message}`);
+        }
+
+        // For execution errors or other unexpected errors, return a generic message
+        throw new Error('An error occurred while executing the workflow');
       }
     }
   } as MutationResolvers

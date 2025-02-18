@@ -9,8 +9,13 @@ import { workflowService } from '../services/workflowService';
 
 const CreateWorkflowPage: FC = () => {
     const navigate = useNavigate();
-    const [editorMode, setEditorMode] = useState<'visual' | 'json'>('visual');
-    const [jsonConfig, setJsonConfig] = useState('');
+    const [editorMode, setEditorMode] = useState<'visual' | 'json'>('json');
+    const [jsonConfig, setJsonConfig] = useState(JSON.stringify({
+        id: `workflow-${Date.now()}`,
+        inputs: [],
+        outputs: [],
+        tasks: []
+    }, null, 2));
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [saving, setSaving] = useState(false);

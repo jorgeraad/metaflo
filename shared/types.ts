@@ -58,3 +58,14 @@ export interface UpdateWorkflowInput {
     description?: string;
     workflowJson?: WorkflowJson;
 }
+export interface WorkflowValueMetadata {
+    id: string;
+    description: string;
+}
+
+export interface WorkflowValue<T = any> {
+    metadata: WorkflowValueMetadata;
+    value: T;
+}
+
+export type WorkflowInputs = Record<string, WorkflowValue>;

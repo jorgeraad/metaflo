@@ -9,7 +9,7 @@ type Mutation {
   createWorkflow(input: CreateWorkflowInput!): Workflow!
   updateWorkflow(id: ID!, input: UpdateWorkflowInput!): Workflow!
   deleteWorkflow(id: ID!): Boolean!
-  runWorkflow(id: ID!): WorkflowRun!
+  runWorkflow(id: ID!, inputs: [WorkflowValueInput!]): WorkflowRun!
 }
 
 type ParameterMapping {
@@ -111,4 +111,14 @@ input UpdateWorkflowInput {
   name: String
   description: String
   workflowJson: WorkflowJsonInput
+}
+
+input WorkflowValueMetadataInput {
+  id: String!
+  description: String!
+}
+
+input WorkflowValueInput {
+  metadata: WorkflowValueMetadataInput!
+  value: JSON!
 }
