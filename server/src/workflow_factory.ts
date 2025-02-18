@@ -28,10 +28,14 @@ export class WorkflowFactory {
     return JSON.parse(schemaContent);
   }
 
-  static async fromJson(filePath: string): Promise<Workflow> {
-    // Load and validate the workflow definition
+  static async fromJsonFile(filePath: string): Promise<Workflow> {
     const content = await fs.readFile(filePath, 'utf-8');
-    const definition = JSON.parse(content) as WorkflowDefinition;
+    return WorkflowFactory.fromJsonString(content);
+  }
+
+  static async fromJsonString(jsonString: string): Promise<Workflow> {
+    // Parse and validate the workflow definition
+    const definition = JSON.parse(jsonString) as WorkflowDefinition;
 
     const schema = await WorkflowFactory.loadSchema();
     const ajv = new Ajv();

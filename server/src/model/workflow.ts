@@ -2,6 +2,9 @@ import { Value, ParameterMapping, Task } from '../tasks/task';
 
 export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutputs extends Value[] = Value[]> {
   private valueStore: Map<string, Value>;
+  public onTaskStart?: (taskId: string) => Promise<void>;
+  public onTaskComplete?: (taskId: string, output: any) => Promise<void>;
+  public onTaskError?: (taskId: string, error: Error) => Promise<void>;
 
   constructor(
     readonly inputMappings: ParameterMapping[],
@@ -130,11 +133,26 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
     // Execute each task, passing the shared value store
     for (const task of this.tasks) {
       try {
+        // Notify task start
+        if (this.onTaskStart) {
+          await this.onTaskStart(task.id);
+        }
+
         const result = await task.execute(this.valueStore);
         result.forEach(value => {
           this.valueStore.set(value.metadata.id, value);
         });
+
+        // Notify task completion
+        if (this.onTaskComplete) {
+          await this.onTaskComplete(task.id, result);
+        }
       } catch (error) {
+        // Notify task error
+        if (this.onTaskError) {
+          await this.onTaskError(task.id, error as Error);
+        }
+
         // Enhance the error with task context
         const enhancedError = new Error(
           `Task execution failed for task "${task.id}": ${error instanceof Error ? error.message : String(error)}`

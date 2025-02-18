@@ -3,7 +3,8 @@ import { startStandaloneServer } from '@apollo/server/standalone';
 import { readFileSync } from 'fs';
 import * as path from 'path';
 import { WorkflowFactory } from './workflow_factory';
-import { Workflow, Task, WorkflowRun, TaskType, RunStatus } from '../../shared/types';
+import { Workflow, Task, WorkflowRun, TaskRun, TaskType, RunStatus } from '../../shared/types';
+import { db } from './database';
 
 const typeDefs = readFileSync(path.join(__dirname, 'schema.graphql'), 'utf-8');
 
@@ -113,12 +114,12 @@ async function processJsonFile(filePath: string): Promise<object> {
 const resolvers = {
   Query: {
     workflows: async () => {
-      // TODO: Implement workflow storage/retrieval
-      return [];
+      const entries = await db.listWorkflows();
+      return entries.map(entry => JSON.parse(entry.workflow));
     },
     workflow: async (_, { id }: { id: string }) => {
-      // TODO: Implement workflow retrieval by ID
-      return null;
+      const entry = await db.getWorkflow(id);
+      return entry ? JSON.parse(entry.workflow) : null;
     },
     workflowRuns: async (
       _,
@@ -129,73 +130,184 @@ const resolvers = {
         endDate?: string;
       }
     ) => {
-      // TODO: Implement run history storage/retrieval
-      return [];
+      const runs = await db.listWorkflowRuns(workflowId);
+      return runs
+        .filter(entry => {
+          if (status && entry.run.status !== status) return false;
+          if (startDate && entry.run.startedAt < startDate) return false;
+          if (endDate && entry.run.startedAt > endDate) return false;
+          return true;
+        })
+        .map(entry => entry.run);
     },
     workflowRun: async (
       _,
       { workflowId, runId }: { workflowId: string; runId: string }
     ) => {
-      // TODO: Implement run retrieval by ID
-      return null;
+      const entry = await db.getWorkflowRun(runId);
+      return entry?.run || null;
     },
   } as QueryResolvers,
 
   Mutation: {
     createWorkflow: async (_, { input }) => {
-      // TODO: Implement workflow creation
       const tasks: Task[] = input.tasks.map((task, index) => ({
         ...task,
         id: `task-${index + 1}`
       }));
 
-      return {
-        id: 'generated-id',
+      const workflow: Workflow = {
+        id: crypto.randomUUID(),
         name: input.name,
         description: input.description,
         tasks,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
+
+      await db.createWorkflow(workflow.id, JSON.stringify(workflow));
+      return workflow;
     },
     updateWorkflow: async (_, { id, input }) => {
-      // TODO: Implement workflow update
-      const tasks = input.tasks?.map(task => ({
-        ...task,
-        type: task.type || 'CUSTOM',
-        name: task.name || '',
-        config: task.config || {},
-        dependsOn: task.dependsOn || []
-      })) || [];
+      const entry = await db.getWorkflow(id);
+      if (!entry) {
+        throw new Error(`Workflow with ID ${id} not found`);
+      }
 
-      return {
-        id,
-        name: input.name || '',
-        description: input.description || '',
-        tasks,
-        createdAt: new Date().toISOString(),
+      const existingWorkflow = JSON.parse(entry.workflow) as Workflow;
+      const updatedWorkflow: Workflow = {
+        ...existingWorkflow,
+        name: input.name ?? existingWorkflow.name,
+        description: input.description ?? existingWorkflow.description,
+        tasks: input.tasks
+          ? input.tasks.map(task => ({
+            ...task,
+            type: task.type || 'CUSTOM',
+            name: task.name || '',
+            config: task.config || {},
+            dependsOn: task.dependsOn || []
+          }))
+          : existingWorkflow.tasks,
         updatedAt: new Date().toISOString()
       };
+
+      await db.updateWorkflow(id, JSON.stringify(updatedWorkflow));
+      return updatedWorkflow;
     },
     deleteWorkflow: async (_, { id }) => {
-      // TODO: Implement workflow deletion
-      return true;
+      try {
+        await db.deleteWorkflow(id);
+        return true;
+      } catch (error) {
+        console.error('Error deleting workflow:', error);
+        return false;
+      }
     },
     runWorkflow: async (_, { id }) => {
-      const workflowPath = path.join(__dirname, '../data/workflows/write_a_blog_post.json');
-      const workflow = await WorkflowFactory.fromJson(workflowPath);
+      const workflowEntry = await db.getWorkflow(id);
+      if (!workflowEntry) {
+        throw new Error(`Workflow with ID ${id} not found`);
+      }
 
-      // TODO: Replace with actual workflow retrieval and execution
-      const query = "Write a blog post about the latest code changes in the repository";
-      const result = await workflow.evaluate(await generateBlogPostInputs(query));
-      return {
-        id: 'generated-id',
+      const runId = crypto.randomUUID();
+      const startTime = new Date().toISOString();
+      const workflow = await WorkflowFactory.fromJsonString(workflowEntry.workflow);
+
+      // Create initial workflow run entry
+      const workflowRun: WorkflowRun = {
+        id: runId,
         workflowId: id,
-        status: 'COMPLETED' as RunStatus,
-        startedAt: new Date().toISOString(),
-        completedAt: new Date().toISOString(),
+        status: 'RUNNING',
+        startedAt: startTime,
         tasks: []
       };
+
+      await db.createWorkflowRun(runId, id, workflowRun);
+
+      try {
+        // Create task run entries for each task
+        const taskRuns: TaskRun[] = workflow.tasks.map(task => ({
+          id: crypto.randomUUID(),
+          taskId: task.id,
+          status: 'PENDING',
+          startedAt: undefined,
+          completedAt: undefined,
+          output: null
+        }));
+
+        // Add task runs to workflow run
+        workflowRun.tasks = taskRuns;
+        await db.updateWorkflowRun(runId, workflowRun);
+
+        // Create task run entries in database
+        for (const taskRun of taskRuns) {
+          await db.createTaskRun(taskRun.id, runId, taskRun.taskId, taskRun);
+        }
+
+        // Subscribe to task status changes
+        workflow.onTaskStart = async (taskId: string) => {
+          const taskRun = taskRuns.find(tr => tr.taskId === taskId);
+          if (taskRun) {
+            taskRun.status = 'RUNNING';
+            taskRun.startedAt = new Date().toISOString();
+            await db.updateTaskRun(taskRun.id, taskRun);
+
+            // Update workflow run's tasks array
+            workflowRun.tasks = taskRuns;
+            await db.updateWorkflowRun(runId, workflowRun);
+          }
+        };
+
+        workflow.onTaskComplete = async (taskId: string, output: any) => {
+          const taskRun = taskRuns.find(tr => tr.taskId === taskId);
+          if (taskRun) {
+            taskRun.status = 'COMPLETED';
+            taskRun.completedAt = new Date().toISOString();
+            taskRun.output = output;
+            await db.updateTaskRun(taskRun.id, taskRun);
+
+            // Update workflow run's tasks array
+            workflowRun.tasks = taskRuns;
+            await db.updateWorkflowRun(runId, workflowRun);
+          }
+        };
+
+        workflow.onTaskError = async (taskId: string, error: Error) => {
+          const taskRun = taskRuns.find(tr => tr.taskId === taskId);
+          if (taskRun) {
+            taskRun.status = 'FAILED';
+            taskRun.completedAt = new Date().toISOString();
+            taskRun.error = error.message;
+            await db.updateTaskRun(taskRun.id, taskRun);
+
+            // Update workflow run's tasks array
+            workflowRun.tasks = taskRuns;
+            await db.updateWorkflowRun(runId, workflowRun);
+          }
+        };
+
+        // Execute workflow
+        const result = await workflow.evaluate([]);
+
+        // Update workflow run status
+        workflowRun.status = 'COMPLETED';
+        workflowRun.completedAt = new Date().toISOString();
+        workflowRun.duration = (new Date(workflowRun.completedAt).getTime() - new Date(startTime).getTime()).toString();
+
+        await db.updateWorkflowRun(runId, workflowRun);
+        return workflowRun;
+
+      } catch (error) {
+        console.error('Error running workflow:', error);
+
+        // Update workflow run with failure status
+        workflowRun.status = 'FAILED';
+        workflowRun.completedAt = new Date().toISOString();
+        workflowRun.duration = (new Date(workflowRun.completedAt).getTime() - new Date(startTime).getTime()).toString();
+
+        await db.updateWorkflowRun(runId, workflowRun);
+        return workflowRun;
+      }
     }
   } as MutationResolvers
 };
