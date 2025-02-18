@@ -1,13 +1,15 @@
-import { FC } from 'react';
+import { FC, useEffect, useState } from 'react';
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
+import Prism from 'prismjs';
+import 'prismjs/themes/prism-tomorrow.css';
 import PageLayout from '../components/PageLayout';
 import Button from '../components/Button';
 import Card from '../components/Card';
 import LoadingState from '../components/LoadingState';
-import { workflowService } from '../services/workflowService';
 import { GET_WORKFLOW } from '../services/graphql';
+import './WorkflowDetailsPage.css';
 
 type WorkflowDetailsParams = {
     [key: string]: string | undefined;
@@ -17,9 +19,23 @@ type WorkflowDetailsParams = {
 const WorkflowDetailsPage: FC = () => {
     const { workflowId } = useParams() as WorkflowDetailsParams;
     const navigate = useNavigate();
+    const [copySuccess, setCopySuccess] = useState(false);
     const { loading, error, data } = useQuery(GET_WORKFLOW, {
         variables: { id: workflowId }
     });
+
+    useEffect(() => {
+        Prism.highlightAll();
+    }, [data]);
+
+    useEffect(() => {
+        if (copySuccess) {
+            const timer = setTimeout(() => {
+                setCopySuccess(false);
+            }, 2000);
+            return () => clearTimeout(timer);
+        }
+    }, [copySuccess]);
 
     const handleRun = () => {
         navigate(`/workflows/${workflowId}/run`);
@@ -40,12 +56,47 @@ const WorkflowDetailsPage: FC = () => {
     const renderConfiguration = () => {
         if (loading) return <LoadingState message="Loading workflow configuration..." />;
         if (error) return <p className="error-state">Error loading workflow configuration.</p>;
-        if (!data?.workflow) return <p>Workflow not found.</p>;
+        if (!data?.workflow?.workflowJson) return <p>No workflow configuration found.</p>;
+
+        const workflowJson = data.workflow.workflowJson;
+        const jsonString = JSON.stringify(workflowJson, null, 2);
+
+        const handleCopy = async () => {
+            try {
+                await navigator.clipboard.writeText(jsonString);
+                setCopySuccess(true);
+            } catch (err) {
+                console.error('Failed to copy:', err);
+            }
+        };
 
         return (
-            <pre className="workflow-json">
-                {JSON.stringify(data.workflow.workflowJson, null, 2)}
-            </pre>
+            <div className="workflow-json-container">
+                <Card variant="code">
+                    <div className="bg-gray-800 px-4 py-2 flex justify-between items-center border-b border-gray-700">
+                        <h3 className="text-gray-200">Workflow Configuration</h3>
+                        <Button
+                            variant="ghost"
+                            onClick={handleCopy}
+                            className="relative"
+                        >
+                            {copySuccess ? 'Copied!' : 'Copy JSON'}
+                            {copySuccess && (
+                                <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs py-1 px-2 rounded shadow-lg">
+                                    Copied!
+                                </div>
+                            )}
+                        </Button>
+                    </div>
+                    <div className="workflow-json">
+                        <pre className="m-0">
+                            <code className="language-json">
+                                {jsonString}
+                            </code>
+                        </pre>
+                    </div>
+                </Card>
+            </div>
         );
     };
 
@@ -78,12 +129,7 @@ const WorkflowDetailsPage: FC = () => {
                 </Card>
             </div>
 
-            <Card variant="default">
-                <h2 className="section-title">Configuration</h2>
-                <div className="workflow-configuration">
-                    {renderConfiguration()}
-                </div>
-            </Card>
+            {renderConfiguration()}
 
             <Card variant="default">
                 <h2 className="section-title">Recent Runs</h2>

@@ -5,10 +5,12 @@
     "dependencies": {
         "@apollo/client": "^3.13.1",
         "@types/node": "^16.18.0",
+        "@types/prismjs": "^1.26.5",
         "@types/react-router-dom": "^5.3.3",
         "axios": "^1.6.0",
         "framer-motion": "^12.4.3",
         "graphql": "^16.8.1",
+        "prismjs": "^1.29.0",
         "react": "^18.2.0",
         "react-dom": "^18.2.0",
         "react-router-dom": "^7.1.5",

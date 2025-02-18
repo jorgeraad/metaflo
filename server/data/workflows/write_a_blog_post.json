@@ -82,7 +82,7 @@
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating the search query",
                     "value": {
-                        "query": "Based on the provided code changes and web pages, generate a single, focused search query that will help enhance the blog post about this specific topic. Focus on:\n1. Technical concepts and frameworks mentioned in the code\n2. Best practices and patterns related to the implementation\n3. Common challenges and solutions\n4. Documentation and reference materials\n\nIMPORTANT: Your response must be in this exact format:\n{\n  \"search.query\": {\n    \"description\": \"Generated search query\",\n    \"value\": { \"query\": \"YOUR SEARCH QUERY HERE\" }\n  }\n}"
+                        "query": "Based on the provided code changes and web pages, generate a single, focused search query that will help enhance the blog post about this specific topic. Focus on:\n1. Technical concepts and frameworks mentioned in the code\n2. Best practices and patterns related to the implementation\n3. Common challenges and solutions\n4. Documentation and reference materials\n\nIMPORTANT: Your response must be in this exact format:\n{\n  \"search.query\": {\n    \"description\": \"Generated search query\",\n    \"value\": { \"searchQuery\": \"YOUR SEARCH QUERY HERE\" }\n  }\n}"
                     }
                 },
                 {

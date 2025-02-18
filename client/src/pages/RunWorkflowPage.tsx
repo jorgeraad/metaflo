@@ -17,8 +17,9 @@ type RunWorkflowParams = {
 const RunWorkflowPage: FC = () => {
     const { workflowId } = useParams<RunWorkflowParams>();
     const navigate = useNavigate();
-    const [inputValues, setInputValues] = useState<Record<string, any>>({});
+    const [rawInputs, setRawInputs] = useState<Record<string, string>>({});
     const [error, setError] = useState<string | null>(null);
+    const [isRunning, setIsRunning] = useState(false);
 
     const { loading, error: queryError, data } = useQuery(GET_WORKFLOW, {
         variables: { id: workflowId }
@@ -26,35 +27,45 @@ const RunWorkflowPage: FC = () => {
 
     const handleInputChange = (valueId: string, description: string, value: string) => {
         setError(null); // Clear any existing errors
-        try {
-            const parsedValue = value.trim().startsWith('{') || value.trim().startsWith('[')
-                ? JSON.parse(value)
-                : value;
+        setRawInputs(prev => ({
+            ...prev,
+            [valueId]: value
+        }));
+    };
 
-            setInputValues(prev => ({
-                ...prev,
-                [valueId]: parsedValue
-            }));
-        } catch (e) {
-            setInputValues(prev => ({
-                ...prev,
-                [valueId]: value
-            }));
-        }
+    const parseInputValues = () => {
+        const parsedValues: Record<string, any> = {};
+
+        Object.entries(rawInputs).forEach(([valueId, value]) => {
+            try {
+                const trimmedValue = value.trim();
+                if (trimmedValue.startsWith('{') || trimmedValue.startsWith('[')) {
+                    parsedValues[valueId] = JSON.parse(trimmedValue);
+                } else {
+                    parsedValues[valueId] = trimmedValue;
+                }
+            } catch (e) {
+                parsedValues[valueId] = value;
+            }
+        });
+
+        return parsedValues;
     };
 
     const handleSubmit = async () => {
         setError(null);
+        setIsRunning(true);
         try {
+            const parsedValues = parseInputValues();
             const workflowInputs = workflow.workflowJson.inputs
-                .filter((input: ParameterMapping) => inputValues[input.valueId] !== undefined)
+                .filter((input: ParameterMapping) => parsedValues[input.valueId] !== undefined)
                 .map((input: ParameterMapping) => ({
                     metadata: {
                         id: input.valueId,
                         description: input.description
                     },
                     value: {
-                        [input.parameterName]: inputValues[input.valueId]
+                        [input.parameterName]: parsedValues[input.valueId]
                     }
                 }));
 
@@ -69,6 +80,7 @@ const RunWorkflowPage: FC = () => {
                 setError('An error occurred while running the workflow. Please check the workflow run details for more information.');
             }
             console.error('Failed to run workflow:', err);
+            setIsRunning(false);
         }
     };
 
@@ -84,11 +96,24 @@ const RunWorkflowPage: FC = () => {
             title={`Run ${workflow.name}`}
             subtitle="Configure and execute workflow"
             actions={
-                <Button variant="primary" onClick={handleSubmit}>
-                    Start Workflow
+                <Button
+                    variant="primary"
+                    onClick={handleSubmit}
+                    disabled={isRunning}
+                >
+                    {isRunning ? 'Starting Workflow...' : 'Start Workflow'}
                 </Button>
             }
         >
+            {isRunning && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg p-8 flex flex-col items-center space-y-4">
+                        <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                        <h3 className="text-xl font-semibold text-gray-800">Starting Workflow</h3>
+                        <p className="text-gray-600">Please wait while we initialize your workflow...</p>
+                    </div>
+                </div>
+            )}
             <Card variant="default">
                 <h2 className="section-title">Input Parameters</h2>
                 {error && (
@@ -104,10 +129,11 @@ const RunWorkflowPage: FC = () => {
                             <div key={input.valueId} className="parameter-input">
                                 <TextArea
                                     label={input.parameterName}
-                                    value={inputValues[input.valueId] || ''}
+                                    value={rawInputs[input.valueId] || ''}
                                     onChange={(e) => handleInputChange(input.valueId, input.description, e.target.value)}
                                     placeholder="Enter value (JSON format if required)"
                                     rows={4}
+                                    disabled={isRunning}
                                 />
                                 {input.description && (
                                     <span className="parameter-description">
