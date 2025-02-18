@@ -84,20 +84,4 @@ export const workflowService = {
         });
         return data.runWorkflow;
     },
-
-    async generateBlog(query: string): Promise<{ content: string; metadata: any }> {
-        const { data } = await client.query({
-            query: GENERATE_BLOG,
-            variables: { query }
-        });
-        return data.generateBlog;
-    },
-
-    async search(query: string): Promise<{ summary: string; metadata: any }> {
-        const { data } = await client.query({
-            query: SEARCH,
-            variables: { query }
-        });
-        return data.search;
-    }
 };

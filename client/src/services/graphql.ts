@@ -68,24 +68,6 @@ export const GET_WORKFLOW_RUN = gql`
   }
 `;
 
-export const GENERATE_BLOG = gql`
-  query GenerateBlog($query: String!) {
-    generateBlog(query: $query) {
-      content
-      metadata
-    }
-  }
-`;
-
-export const SEARCH = gql`
-  query Search($query: String!) {
-    search(query: $query) {
-      summary
-      metadata
-    }
-  }
-`;
-
 export const CREATE_WORKFLOW = gql`
   mutation CreateWorkflow($input: CreateWorkflowInput!) {
     createWorkflow(input: $input) {

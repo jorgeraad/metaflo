@@ -1,53 +1,13 @@
 import { ReactNode } from 'react';
+import { Workflow, WorkflowRun, TaskRun, RunStatus, TaskStatus, Task } from '../../../shared/types';
 
-// Workflow Domain Types
-export interface Workflow {
-    id: string;
-    name: string;
-    description: string;
-    lastRun?: string;
-    tasks: WorkflowTask[];
-    createdAt: string;
-    updatedAt: string;
-}
-
-export interface WorkflowTask {
-    id: string;
-    type: 'llm' | 'search' | 'custom';
-    name: string;
-    config: Record<string, any>;
-    dependsOn: string[];
-}
-
-// Run Domain Types
-export interface WorkflowRun {
-    id: string;
-    workflowId: string;
-    status: RunStatus;
-    startedAt: string;
-    completedAt?: string;
-    duration?: string;
-    tasks: TaskRun[];
-}
-
-export interface TaskRun {
-    id: string;
-    taskId: string;
-    status: TaskStatus;
-    startedAt?: string;
-    completedAt?: string;
-    output?: any;
-    error?: string;
-}
+// Re-export shared types
+export type { Workflow, WorkflowRun, TaskRun, RunStatus, TaskStatus, Task };
 
 // Theme and Style Types
 export type ThemeVariant = 'primary' | 'secondary' | 'ghost';
 export type ThemeSize = 'small' | 'medium' | 'large';
 export type ComponentVariant = 'default' | 'feature' | 'workflow';
-
-// Status Types
-export type RunStatus = 'running' | 'completed' | 'failed';
-export type TaskStatus = 'pending' | 'running' | 'completed' | 'failed';
 
 // Component Props Types
 export interface CardProps {

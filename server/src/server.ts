@@ -3,7 +3,7 @@ import { startStandaloneServer } from '@apollo/server/standalone';
 import { readFileSync } from 'fs';
 import * as path from 'path';
 import { WorkflowFactory } from './workflow_factory';
-import { GraphQLWorkflow, GraphQLTask, WorkflowRun, TaskType, RunStatus } from './model/workflow';
+import { Workflow, Task, WorkflowRun, TaskType, RunStatus } from '../../shared/types';
 
 const typeDefs = readFileSync(path.join(__dirname, 'schema.graphql'), 'utf-8');
 
@@ -12,8 +12,8 @@ interface Context {
 }
 
 interface QueryResolvers {
-  workflows: () => Promise<GraphQLWorkflow[]>;
-  workflow: (_: unknown, args: { id: string }) => Promise<GraphQLWorkflow | null>;
+  workflows: () => Promise<Workflow[]>;
+  workflow: (_: unknown, args: { id: string }) => Promise<Workflow | null>;
   workflowRuns: (
     _: unknown,
     args: {
@@ -30,14 +30,6 @@ interface QueryResolvers {
       runId: string;
     }
   ) => Promise<WorkflowRun | null>;
-  generateBlog: (
-    _: unknown,
-    args: { query: string }
-  ) => Promise<{ content: string; metadata: Record<string, any> }>;
-  search: (
-    _: unknown,
-    args: { query: string }
-  ) => Promise<{ summary: string; metadata: Record<string, any> }>;
 }
 
 interface MutationResolvers {
@@ -47,10 +39,10 @@ interface MutationResolvers {
       input: {
         name: string;
         description: string;
-        tasks: Omit<GraphQLTask, 'id'>[];
+        tasks: Omit<Task, 'id'>[];
       };
     }
-  ) => Promise<GraphQLWorkflow>;
+  ) => Promise<Workflow>;
   updateWorkflow: (
     _: unknown,
     args: {
@@ -67,7 +59,7 @@ interface MutationResolvers {
         }[];
       };
     }
-  ) => Promise<GraphQLWorkflow>;
+  ) => Promise<Workflow>;
   deleteWorkflow: (_: unknown, args: { id: string }) => Promise<boolean>;
   runWorkflow: (_: unknown, args: { id: string }) => Promise<WorkflowRun>;
 }
@@ -147,58 +139,12 @@ const resolvers = {
       // TODO: Implement run retrieval by ID
       return null;
     },
-    generateBlog: async (_, { query }: { query: string }) => {
-      try {
-        const workflowPath = path.join(__dirname, '../data/workflows/write_a_blog_post.json');
-        const workflow = await WorkflowFactory.fromJson(workflowPath);
-        const inputs = await generateBlogPostInputs(query);
-        const result = await workflow.evaluate(inputs);
-
-        return {
-          content: result[0].value.content,
-          metadata: {
-            query,
-            timestamp: new Date().toISOString()
-          }
-        };
-      } catch (error) {
-        console.error('Error executing blog post workflow:', error);
-        throw error;
-      }
-    },
-    search: async (_, { query }: { query: string }) => {
-      try {
-        const workflowPath = path.join(__dirname, '../data/workflows/summarize_search_results.json');
-        const workflow = await WorkflowFactory.fromJson(workflowPath);
-        const inputs = [{
-          metadata: {
-            id: "search.user-query",
-            description: "User's search query"
-          },
-          value: {
-            query
-          }
-        }];
-
-        const results = await workflow.evaluate(inputs);
-        return {
-          summary: results[0].value.summary,
-          metadata: {
-            query,
-            timestamp: new Date().toISOString()
-          }
-        };
-      } catch (error) {
-        console.error('Error executing search workflow:', error);
-        throw error;
-      }
-    }
   } as QueryResolvers,
 
   Mutation: {
     createWorkflow: async (_, { input }) => {
       // TODO: Implement workflow creation
-      const tasks: GraphQLTask[] = input.tasks.map((task, index) => ({
+      const tasks: Task[] = input.tasks.map((task, index) => ({
         ...task,
         id: `task-${index + 1}`
       }));
@@ -216,7 +162,7 @@ const resolvers = {
       // TODO: Implement workflow update
       const tasks = input.tasks?.map(task => ({
         ...task,
-        type: task.type || TaskType.CUSTOM,
+        type: task.type || 'CUSTOM',
         name: task.name || '',
         config: task.config || {},
         dependsOn: task.dependsOn || []
@@ -227,6 +173,7 @@ const resolvers = {
         name: input.name || '',
         description: input.description || '',
         tasks,
+        createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
     },
@@ -239,7 +186,8 @@ const resolvers = {
       const workflow = await WorkflowFactory.fromJson(workflowPath);
 
       // TODO: Replace with actual workflow retrieval and execution
-      const result = await workflow.evaluate([]);
+      const query = "Write a blog post about the latest code changes in the repository";
+      const result = await workflow.evaluate(await generateBlogPostInputs(query));
       return {
         id: 'generated-id',
         workflowId: id,

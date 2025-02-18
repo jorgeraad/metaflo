@@ -10,10 +10,6 @@ type Mutation {
   updateWorkflow(id: ID!, input: UpdateWorkflowInput!): Workflow!
   deleteWorkflow(id: ID!): Boolean!
   runWorkflow(id: ID!): WorkflowRun!
-
-# two test endpoints to be removed once the actual endpoints are implemented
-  generateBlog(query: String!): WorkflowRun!
-  search(query: String!): WorkflowRun!
 }
 
 type Workflow {
