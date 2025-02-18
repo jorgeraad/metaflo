@@ -1,10 +1,13 @@
 import { FC } from 'react';
 import React from 'react';
 import { useParams } from 'react-router-dom';
+import { useQuery } from '@apollo/client';
 import PageLayout from '../components/PageLayout';
 import Button from '../components/Button';
 import Card from '../components/Card';
+import LoadingState from '../components/LoadingState';
 import { workflowService } from '../services/workflowService';
+import { GET_WORKFLOW } from '../services/graphql';
 
 type WorkflowDetailsParams = {
     [key: string]: string | undefined;
@@ -13,6 +16,9 @@ type WorkflowDetailsParams = {
 
 const WorkflowDetailsPage: FC = () => {
     const { workflowId } = useParams() as WorkflowDetailsParams;
+    const { loading, error, data } = useQuery(GET_WORKFLOW, {
+        variables: { id: workflowId }
+    });
 
     const handleRun = async () => {
         try {
@@ -32,9 +38,21 @@ const WorkflowDetailsPage: FC = () => {
         </>
     );
 
+    const renderConfiguration = () => {
+        if (loading) return <LoadingState message="Loading workflow configuration..." />;
+        if (error) return <p className="error-state">Error loading workflow configuration.</p>;
+        if (!data?.workflow) return <p>Workflow not found.</p>;
+
+        return (
+            <pre className="workflow-json">
+                {JSON.stringify(data.workflow.workflowJson, null, 2)}
+            </pre>
+        );
+    };
+
     return (
         <PageLayout
-            title={`Workflow #${workflowId}`}
+            title={data?.workflow?.name || `Workflow #${workflowId}`}
             subtitle="View and manage your workflow"
             actions={actions}
         >
@@ -64,7 +82,7 @@ const WorkflowDetailsPage: FC = () => {
             <Card variant="default">
                 <h2 className="section-title">Configuration</h2>
                 <div className="workflow-configuration">
-                    <p>Loading workflow configuration...</p>
+                    {renderConfiguration()}
                 </div>
             </Card>
 
