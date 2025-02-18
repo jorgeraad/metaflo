@@ -12,22 +12,36 @@ type Mutation {
   runWorkflow(id: ID!): WorkflowRun!
 }
 
+type ParameterMapping {
+  valueId: String!
+  parameterName: String!
+  description: String!
+  value: JSON
+}
+
+type WorkflowJsonTask {
+  id: String!
+  type: String!
+  dependsOn: [String!]!
+  inputs: [ParameterMapping!]!
+  outputs: [ParameterMapping!]!
+}
+
+type WorkflowJson {
+  id: String!
+  inputs: [ParameterMapping!]!
+  outputs: [ParameterMapping!]!
+  tasks: [WorkflowJsonTask!]!
+}
+
 type Workflow {
   id: ID!
   name: String!
   description: String!
+  workflowJson: WorkflowJson!
   lastRun: String
-  tasks: [Task!]!
   createdAt: String!
   updatedAt: String!
-}
-
-type Task {
-  id: ID!
-  type: TaskType!
-  name: String!
-  config: JSON!
-  dependsOn: [ID!]!
 }
 
 type WorkflowRun {
@@ -50,12 +64,6 @@ type TaskRun {
   error: String
 }
 
-enum TaskType {
-  LLM
-  SEARCH
-  CUSTOM
-}
-
 enum RunStatus {
   RUNNING
   COMPLETED
@@ -71,29 +79,36 @@ enum TaskStatus {
 
 scalar JSON
 
+input ParameterMappingInput {
+  valueId: String!
+  parameterName: String!
+  description: String!
+  value: JSON
+}
+
+input WorkflowJsonTaskInput {
+  id: String!
+  type: String!
+  dependsOn: [String!]!
+  inputs: [ParameterMappingInput!]!
+  outputs: [ParameterMappingInput!]!
+}
+
+input WorkflowJsonInput {
+  id: String!
+  inputs: [ParameterMappingInput!]!
+  outputs: [ParameterMappingInput!]!
+  tasks: [WorkflowJsonTaskInput!]!
+}
+
 input CreateWorkflowInput {
   name: String!
   description: String!
-  tasks: [CreateTaskInput!]!
-}
-
-input CreateTaskInput {
-  type: TaskType!
-  name: String!
-  config: JSON!
-  dependsOn: [ID!]!
+  workflowJson: WorkflowJsonInput!
 }
 
 input UpdateWorkflowInput {
   name: String
   description: String
-  tasks: [UpdateTaskInput!]
-}
-
-input UpdateTaskInput {
-  id: ID!
-  type: TaskType
-  name: String
-  config: JSON
-  dependsOn: [ID!]
+  workflowJson: WorkflowJsonInput
 }

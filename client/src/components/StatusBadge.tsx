@@ -10,13 +10,13 @@ interface StatusBadgeProps {
 const StatusBadge: FC<StatusBadgeProps> = ({ status, size = 'medium' }) => {
     const getStatusColor = () => {
         switch (status) {
-            case 'completed':
+            case 'COMPLETED':
                 return 'success';
-            case 'failed':
+            case 'FAILED':
                 return 'error';
-            case 'running':
+            case 'RUNNING':
                 return 'running';
-            case 'pending':
+            case 'PENDING':
                 return 'pending';
             default:
                 return 'default';
@@ -25,7 +25,7 @@ const StatusBadge: FC<StatusBadgeProps> = ({ status, size = 'medium' }) => {
 
     return (
         <span className={`status-badge status-${getStatusColor()} status-${size}`}>
-            {status.charAt(0).toUpperCase() + status.slice(1)}
+            {status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()}
         </span>
     );
 };

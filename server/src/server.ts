@@ -3,7 +3,7 @@ import { startStandaloneServer } from '@apollo/server/standalone';
 import { readFileSync } from 'fs';
 import * as path from 'path';
 import { WorkflowFactory } from './workflow_factory';
-import { Workflow, Task, WorkflowRun, TaskRun, TaskType, RunStatus } from '../../shared/types';
+import { Workflow, WorkflowRun, TaskRun, TaskType, RunStatus, WorkflowJson } from '../../shared/types';
 import { db } from './database';
 
 const typeDefs = readFileSync(path.join(__dirname, 'schema.graphql'), 'utf-8');
@@ -40,7 +40,7 @@ interface MutationResolvers {
       input: {
         name: string;
         description: string;
-        tasks: Omit<Task, 'id'>[];
+        workflowJson: WorkflowJson;
       };
     }
   ) => Promise<Workflow>;
@@ -51,13 +51,7 @@ interface MutationResolvers {
       input: {
         name?: string;
         description?: string;
-        tasks?: {
-          id: string;
-          type?: TaskType;
-          name?: string;
-          config?: Record<string, any>;
-          dependsOn?: string[];
-        }[];
+        workflowJson?: WorkflowJson;
       };
     }
   ) => Promise<Workflow>;
@@ -151,16 +145,11 @@ const resolvers = {
 
   Mutation: {
     createWorkflow: async (_, { input }) => {
-      const tasks: Task[] = input.tasks.map((task, index) => ({
-        ...task,
-        id: `task-${index + 1}`
-      }));
-
       const workflow: Workflow = {
         id: crypto.randomUUID(),
         name: input.name,
         description: input.description,
-        tasks,
+        workflowJson: input.workflowJson,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -179,15 +168,7 @@ const resolvers = {
         ...existingWorkflow,
         name: input.name ?? existingWorkflow.name,
         description: input.description ?? existingWorkflow.description,
-        tasks: input.tasks
-          ? input.tasks.map(task => ({
-            ...task,
-            type: task.type || 'CUSTOM',
-            name: task.name || '',
-            config: task.config || {},
-            dependsOn: task.dependsOn || []
-          }))
-          : existingWorkflow.tasks,
+        workflowJson: input.workflowJson ?? existingWorkflow.workflowJson,
         updatedAt: new Date().toISOString()
       };
 
@@ -316,6 +297,12 @@ async function startServer() {
   const server = new ApolloServer<Context>({
     typeDefs,
     resolvers,
+    plugins: [{
+      async requestDidStart({ request, operationName }) {
+        const timestamp = new Date().toISOString();
+        console.log(`[${timestamp}] ${request.operationName || 'query'} - ${operationName || 'anonymous'}`);
+      }
+    }]
   });
 
   const { url } = await startStandaloneServer(server, {

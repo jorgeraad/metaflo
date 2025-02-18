@@ -1,24 +1,23 @@
 import { FC } from 'react';
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@apollo/client';
+import { GET_WORKFLOWS } from '../services/graphql';
 import PageLayout from '../components/PageLayout';
 import Button from '../components/Button';
 import Card from '../components/Card';
 import { Input } from '../components/FormControls';
+import LoadingState from '../components/LoadingState';
 
 const WorkflowListPage: FC = () => {
-    // This would come from your data layer in a real app
-    const mockWorkflows = [
-        { id: '1', name: 'Blog Post Generator', description: 'Generates blog posts from various inputs', lastRun: '2 hours ago' },
-        { id: '2', name: 'Code Analyzer', description: 'Analyzes code and provides suggestions', lastRun: '1 day ago' },
-    ];
+    const { loading, error, data } = useQuery(GET_WORKFLOWS);
 
-    const renderWorkflowCard = (workflow: typeof mockWorkflows[0]) => (
+    const renderWorkflowCard = (workflow: { id: string; name: string; description: string; lastRun: string }) => (
         <Link to={`/workflows/${workflow.id}`} key={workflow.id} style={{ textDecoration: 'none' }}>
             <Card
                 variant="workflow"
                 title={workflow.name}
-                subtitle={`Last run: ${workflow.lastRun}`}
+                subtitle={`Last run: ${workflow.lastRun || 'Never'}`}
             >
                 <p>{workflow.description}</p>
             </Card>
@@ -42,8 +41,14 @@ const WorkflowListPage: FC = () => {
                 />
             </div>
             <div className="workflow-grid">
-                {mockWorkflows.length > 0 ? (
-                    mockWorkflows.map(renderWorkflowCard)
+                {loading ? (
+                    <LoadingState message="Loading workflows..." />
+                ) : error ? (
+                    <Card variant="default">
+                        <p className="error-state">Error loading workflows. Please try again later.</p>
+                    </Card>
+                ) : data?.workflows?.length > 0 ? (
+                    data.workflows.map(renderWorkflowCard)
                 ) : (
                     <Card variant="default">
                         <p className="empty-state">No workflows found. Create one to get started!</p>

@@ -19,14 +19,39 @@ export const GET_WORKFLOW = gql`
       id
       name
       description
-      lastRun
-      tasks {
+      workflowJson {
         id
-        type
-        name
-        config
-        dependsOn
+        inputs {
+          valueId
+          parameterName
+          description
+          value
+        }
+        outputs {
+          valueId
+          parameterName
+          description
+          value
+        }
+        tasks {
+          id
+          type
+          dependsOn
+          inputs {
+            valueId
+            parameterName
+            description
+            value
+          }
+          outputs {
+            valueId
+            parameterName
+            description
+            value
+          }
+        }
       }
+      lastRun
       createdAt
       updatedAt
     }
@@ -74,12 +99,37 @@ export const CREATE_WORKFLOW = gql`
       id
       name
       description
-      tasks {
+      workflowJson {
         id
-        type
-        name
-        config
-        dependsOn
+        inputs {
+          valueId
+          parameterName
+          description
+          value
+        }
+        outputs {
+          valueId
+          parameterName
+          description
+          value
+        }
+        tasks {
+          id
+          type
+          dependsOn
+          inputs {
+            valueId
+            parameterName
+            description
+            value
+          }
+          outputs {
+            valueId
+            parameterName
+            description
+            value
+          }
+        }
       }
     }
   }
@@ -91,12 +141,37 @@ export const UPDATE_WORKFLOW = gql`
       id
       name
       description
-      tasks {
+      workflowJson {
         id
-        type
-        name
-        config
-        dependsOn
+        inputs {
+          valueId
+          parameterName
+          description
+          value
+        }
+        outputs {
+          valueId
+          parameterName
+          description
+          value
+        }
+        tasks {
+          id
+          type
+          dependsOn
+          inputs {
+            valueId
+            parameterName
+            description
+            value
+          }
+          outputs {
+            valueId
+            parameterName
+            description
+            value
+          }
+        }
       }
     }
   }

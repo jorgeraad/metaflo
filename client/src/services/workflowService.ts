@@ -1,4 +1,4 @@
-import { ApolloClient, InMemoryCache, gql } from '@apollo/client';
+import { ApolloClient, InMemoryCache } from '@apollo/client';
 import { Workflow, WorkflowRun } from '../types';
 import {
     GET_WORKFLOWS,
@@ -8,9 +8,7 @@ import {
     CREATE_WORKFLOW,
     UPDATE_WORKFLOW,
     DELETE_WORKFLOW,
-    RUN_WORKFLOW,
-    GENERATE_BLOG,
-    SEARCH
+    RUN_WORKFLOW
 } from './graphql';
 
 export const client = new ApolloClient({
@@ -34,7 +32,7 @@ export const workflowService = {
         return data.workflow;
     },
 
-    async create(workflow: Omit<Workflow, 'id'>): Promise<Workflow> {
+    async create(workflow: Omit<Workflow, 'id' | 'createdAt' | 'updatedAt'>): Promise<Workflow> {
         const { data } = await client.mutate({
             mutation: CREATE_WORKFLOW,
             variables: { input: workflow }

@@ -3,22 +3,34 @@ export type TaskType = 'LLM' | 'SEARCH' | 'CUSTOM';
 export type RunStatus = 'RUNNING' | 'COMPLETED' | 'FAILED';
 export type TaskStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
 
+export interface ParameterMapping {
+    valueId: string;
+    parameterName: string;
+    description: string;
+    value?: any;
+}
+
+export interface WorkflowJson {
+    id: string;
+    inputs: ParameterMapping[];
+    outputs: ParameterMapping[];
+    tasks: Array<{
+        id: string;
+        type: 'LLM' | 'SEARCH';
+        dependsOn: string[];
+        inputs: ParameterMapping[];
+        outputs: ParameterMapping[];
+    }>;
+}
+
 export interface Workflow {
     id: string;
     name: string;
     description: string;
+    workflowJson: WorkflowJson;
     lastRun?: string;
-    tasks: Task[];
     createdAt: string;
     updatedAt: string;
-}
-
-export interface Task {
-    id: string;
-    type: TaskType;
-    name: string;
-    config: Record<string, any>;
-    dependsOn: string[];
 }
 
 export interface WorkflowRun {
@@ -44,13 +56,5 @@ export interface TaskRun {
 export interface UpdateWorkflowInput {
     name?: string;
     description?: string;
-    tasks?: UpdateTaskInput[];
-}
-
-export interface UpdateTaskInput {
-    id: string;
-    type?: TaskType;
-    name?: string;
-    config?: Record<string, any>;
-    dependsOn?: string[];
+    workflowJson?: WorkflowJson;
 }
