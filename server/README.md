@@ -1,6 +1,84 @@
 # Metaflo Server
-
 The server component of the Metaflo AI Workflow Engine, providing GraphQL APIs for workflow management and execution.
+
+## Features
+- 🚀 **GraphQL API**: Type-safe API with code generation
+- 🤖 **AI Integration**: OpenAI and Gemini support
+- 🔍 **Search Tasks**: Google Custom Search integration
+- ⚡ **Task Engine**: Robust task execution and dependency management
+- 📊 **Run Management**: Comprehensive run history and status tracking
+
+## Technical Stack
+- Node.js with TypeScript
+- GraphQL with type generation
+- Jest for testing
+- JSON Schema validation
+
+## Project Structure
+```
+server/
+├── src/
+│   ├── lib/           # AI clients and core functionality
+│   ├── model/         # Data models and interfaces
+│   ├── tasks/         # Task implementations
+│   └── tests/         # Test suites
+├── config/            # Configuration schemas
+└── data/             # Sample data and workflows
+```
+
+## Prerequisites
+- Node.js >= 14
+- TypeScript
+- API keys for OpenAI, Gemini, and Google Search
+
+## Environment Setup
+Copy `.env.example` to `.env` and configure:
+```env
+OPENAI_API_KEY=your_openai_key
+GEMINI_API_KEY=your_gemini_key
+GOOGLE_SEARCH_API_KEY=your_search_key
+GOOGLE_SEARCH_ENGINE_ID=your_search_engine_id
+```
+
+## Development
+```bash
+# Install dependencies
+npm install
+
+# Generate types from GraphQL schema
+npm run codegen
+
+# Start development server
+npm run dev
+
+# Run tests
+npm test
+
+# Build for production
+npm run build
+```
+
+## Current Status
+
+### Implemented
+- ✅ Core workflow execution engine
+- ✅ GraphQL API and schema
+- ✅ AI provider integration
+- ✅ Search task implementation
+- ✅ Basic error handling
+- ✅ Test infrastructure
+
+### In Progress
+- ⚙️ Task result streaming
+- ⚙️ Enhanced error recovery
+- ⚙️ Workflow persistence
+- ⚙️ Performance optimization
+
+### Planned
+- 📋 Custom task type framework
+- 📋 Advanced monitoring
+- 📋 Caching layer
+- 📋 Rate limiting and quotas
 
 ## GraphQL Schema
 
@@ -203,43 +281,3 @@ input UpdateWorkflowInput {
   description: String
   tasks: [UpdateTaskInput!]
 }
-```
-
-## Development
-
-### Prerequisites
-- Node.js >= 14
-- TypeScript
-- API keys for:
-  - OpenAI
-  - Google (Gemini)
-  - Google Custom Search
-
-### Environment Setup
-Copy `.env.example` to `.env` and configure:
-```env
-OPENAI_API_KEY=your_openai_key
-GEMINI_API_KEY=your_gemini_key
-GOOGLE_SEARCH_API_KEY=your_search_key
-GOOGLE_SEARCH_ENGINE_ID=your_search_engine_id
-```
-
-### Running the Server
-```bash
-# Install dependencies
-npm install
-
-# Generate TypeScript types from GraphQL schema
-npm run codegen
-
-# Start development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
-
-# Run tests
-npm test
