@@ -1,205 +1,303 @@
-# Building a Type-Safe AI Workflow Engine with TypeScript
+# Building a TypeScript-Based AI Workflow Engine
 
-In the dynamic field of **Artificial Intelligence**, the orchestration of intricate workflows involving **Large Language Models (LLMs)** and search systems is paramount. Manual management of these workflows quickly becomes inefficient, error-prone, and unsustainable. This blog post provides a deep dive into the technical architecture and implementation of a robust and flexible AI workflow engine built with **TypeScript**. Our engine is specifically designed to automate and streamline complex, AI-driven processes with a focus on type safety and modularity.
+## 1. Introduction
 
-## The Imperative for AI Workflow Automation
+In the rapidly evolving landscape of Artificial Intelligence, the demand for sophisticated, AI-driven applications is surging. Developers are increasingly tasked with creating complex workflows that orchestrate Large Language Models (LLMs), search engines, and other AI services. However, building and managing these workflows can be challenging, often involving intricate dependencies, data transformations, and error handling. Existing solutions may lack the flexibility, type safety, and developer experience needed for efficient and robust AI application development.
 
-Modern AI applications are characterized by increasingly sophisticated workflows, often comprising a sequence of interdependent operations. Consider the process of generating a blog post: it might involve ideation, content drafting using LLMs, enriching content with information retrieved via search engines, and finally, editorial refinement. Executing and managing each of these steps manually, particularly when dependencies exist, presents significant challenges in practice:
+This blog post delves into the construction of a TypeScript-based AI workflow engine designed to address these challenges. We'll explore the technical intricacies of building a system that not only orchestrates LLM and search tasks but also emphasizes flexibility, scalability, and developer-friendliness through TypeScript's powerful type system and modern architectural patterns. We will cover the core architecture, workflow definition and validation, REST API exposure, practical examples, technical challenges overcome, and potential future enhancements.
 
-*   **Complexity Management:** Defining, maintaining, and visualizing the order of operations and data flow paths becomes exceedingly complex as workflows grow.
-*   **Scalability Bottlenecks:** Manual execution is inherently unscalable. As workflow complexity and processing volume increase, manual approaches become a significant bottleneck.
-*   **Risk of Human Error:** Manual processes are susceptible to human errors, leading to inconsistent, unreliable, and potentially flawed outputs.
+## 2. Core Architecture: Designing for Flexibility and Scalability
 
-**Workflow engines** emerge as a critical solution by automating the execution of these multi-step processes. By codifying workflows, we achieve automation, enhance repeatability, and ensure scalability. For AI-centric applications, a workflow engine must be:
+### 2.1. Separation of Concerns: Tasks, Workflows, and Workflow Factory
 
-*   **Adaptable:**  Capable of accommodating a wide range of tasks, from interactions with LLMs to complex search operations and data transformations.
-*   **Type-Safe:** Built with strong typing to guarantee data integrity across workflow stages and minimize runtime errors. TypeScript’s static typing system is crucial here.
-*   **Declaratively Validatable:** Workflow definitions should be validatable against a predefined schema, ensuring correctness, consistency, and predictability before execution.
+To build a maintainable and scalable system, we adopted a clear separation of concerns, organizing our engine into three primary components: **Tasks**, **Workflows**, and the **Workflow Factory**.
 
-## Architectural Blueprint: TypeScript-Powered Core Components
+**Tasks** are the fundamental building blocks, representing reusable and independent units of work. In our context, these include `LlmTask` for interacting with Language Models and `SearchTask` for executing search queries. Each task is designed to be self-contained, defining its inputs, outputs, and execution logic.
 
-Our AI workflow engine adopts a **modular architecture**, structured around three primary components, all implemented in TypeScript:
+```typescript
+interface TaskInputs {
+  [parameterName: string]: Value;
+}
 
-### Decoupled Modules: Tasks, Workflows, and the Workflow Factory
+interface TaskOutputs {
+  [parameterName: string]: Value;
+}
 
-*   **Tasks:** Represent the fundamental units of work within a workflow – atomic operations performing specific actions. These operations can range from invoking LLMs and executing search queries to performing data transformations or calling external APIs. In our design, `Task` is defined as an abstract class, promoting extensibility through concrete implementations such as `LlmTask` for LLM interactions and `SearchTask` for search operations.  Below is the TypeScript definition of the `LlmTask` class, illustrating its structure and type constraints:
+abstract class Task<TInputs extends TaskInputs = TaskInputs, TOutputs extends TaskOutputs = TaskOutputs> {
+  abstract run(inputs: TInputs): Promise<TOutputs>;
+  // ...
+}
 
-    ```typescript
-    import { Task, TaskInputs, TaskOutputs, InputParameterMapping, OutputParameterMapping, Value } from "./task";
-    import { AiClient, AiModelType } from "../lib/ai_client";
+class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
+  async run(inputs: LlmTaskInputs): Promise<LlmTaskOutputs> {
+    // ... LLM interaction logic ...
+  }
+}
 
-    export interface LlmTaskInputs extends TaskInputs {
-        mainQuery: Value<{ query: string }>;
-        [key: string]: Value; // Context inputs
-    }
-
-    export interface LlmTaskOutputs extends TaskOutputs {
-        generatedContent: Value<{ content: string }>;
-    }
-
-    export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
-        private aiClient: AiClient;
-
-        constructor(
-            id: string,
-            dependsOn: Task<any, any>[] = [],
-            inputParameterMappings: InputParameterMapping[],
-            outputParameterMappings: OutputParameterMapping[]
-        ) {
-            super(id, dependsOn, inputParameterMappings, outputParameterMappings);
-            this.aiClient = new AiClient(AiModelType.OPENAI_GPT_4O_MINI);
-        }
-
-        protected async run(inputs: LlmTaskInputs): Promise<LlmTaskOutputs> { 
-            // Task execution logic here
-            return { generatedContent: { metadata: { id: this.outputParameterMappings[0].valueId, description: this.outputParameterMappings[0].description }, value: { content: 'LLM generated content' } } }; 
-        }
-
-        protected getRequiredInputParameters(): string[] { return ['mainQuery']; }
-        protected getRequiredOutputParameters(): string[] { return ['generatedContent']; }
-    }
-    ```
-
-    This code snippet highlights the use of TypeScript classes and inheritance for creating specialized task types, each strongly typed with specific input and output interfaces.
-
-*   **Workflows:** Encapsulate the end-to-end process flow, orchestrating the execution sequence of tasks and managing the flow of data between them. The `Workflow` class serves as a container for a collection of `Task` instances, ensuring their execution adheres to defined dependencies and manages a shared `valueStore` for inter-task data exchange. The `Workflow` class leverages TypeScript **generics** to enforce type safety for workflow-level inputs and outputs, as shown:
-
-    ```typescript
-    import { Task, Value, ParameterMapping } from "../tasks/task";
-
-    export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutputs extends Value[] = Value[]> {
-        private valueStore: Map<string, Value> = new Map();
-
-        constructor(
-            readonly inputMappings: ParameterMapping[],
-            readonly outputMappings: ParameterMapping[],
-            readonly tasks: Task<any, any>[]
-        ) { }
-
-        async evaluate(inputs: TWorkflowInputs): Promise<TWorkflowOutputs> {
-            // Workflow execution and orchestration logic
-            return [] as TWorkflowOutputs; 
-        }
-    }
-    ```
-
-    The use of generics (`<TWorkflowInputs, TWorkflowOutputs>`) ensures that the workflow engine maintains type safety from end to end, validating inputs at the workflow level and guaranteeing the structure of the final output.
-
-*   **Workflow Factory:** Acts as a centralized factory for creating and managing `Workflow` instances. Its responsibilities include parsing workflow definitions from external sources (like JSON files), validating these definitions against a schema, and instantiating `Workflow` objects with their constituent `Task` instances. Although not directly represented by a concise code snippet here, the `WorkflowFactory` class (or a similar factory pattern) is crucial for decoupling workflow definitions from their instantiation and runtime execution, enabling dynamic workflow loading and management.
-
-### Type Safety with TypeScript Generics
-
-TypeScript’s **generics** are foundational to our workflow engine, enabling us to achieve a high degree of flexibility while preserving type safety. Generics are extensively used within the `Task` and `Workflow` classes to parameterize input and output types. For instance, the `Task` class is defined as `Task<TInputs extends TaskInputs, TOutputs extends TaskOutputs>`, allowing each concrete task implementation (`LlmTask`, `SearchTask`, etc.) to specify its unique input and output structures. This generic constraint ensures that data interfaces between tasks are strictly type-checked at compile time, drastically reducing the likelihood of runtime type errors and enhancing code robustness and maintainability. This **strong typing** is particularly beneficial in complex workflows where data transformations and handoffs occur frequently.
-
-### Declarative Workflow Definition and JSON Schema Validation
-
-To ensure workflow definitions are structurally sound, consistent, and predictable, we leverage **JSON Schema** for declarative validation. We define a `workflow-schema.json` (as provided in the repository files) that formally specifies the expected structure of a valid workflow definition. This schema encompasses the required fields for workflow and task definitions, including task types, dependency declarations, input/output mappings, and data types. The `WorkflowFactory.fromJson` method, a critical component in `src/workflow_factory.ts`, employs a validation library like `ajv` to programmatically validate workflow definitions against this schema prior to instantiation. This validation step is essential for preemptively detecting structural or logical errors in workflow configurations, ensuring workflow reliability and simplifying debugging. An excerpt from `workflow-schema.json` illustrates its structure:
-
-```json
-{
-    "$schema": "http://json-schema.org/draft-07/schema#",
-    "type": "object",
-    "properties": {
-        "id": { "type": "string" },
-        "inputs": { "type": "array", "items": { "$ref": "#/definitions/parameterMapping" } },
-        "outputs": { "type": "array", "items": { "$ref": "#/definitions/parameterMapping" } },
-        "tasks": { "type": "array", "items": { "$ref": "#/definitions/task" } }
-    },
-    "required": ["id", "inputs", "outputs", "tasks"],
-    "definitions": { /* ... parameterMapping and task definitions ... */ }
+class SearchTask extends Task<SearchTaskInputs, SearchTaskOutputs> {
+  async run(inputs: SearchTaskInputs): Promise<SearchTaskOutputs> {
+    // ... Search engine logic ...
+  }
 }
 ```
 
-This JSON schema enforces a contract for workflow definitions, promoting clarity and simplifying management of complex AI workflows.
+**Workflows** act as orchestrators, responsible for connecting and sequencing tasks to achieve a higher-level objective. A workflow defines the flow of data between tasks and manages task dependencies. This design allows for complex AI processes to be broken down into manageable, composable units.
 
-### RESTful API Exposure with Express.js
+```typescript
+class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutputs extends Value[] = Value[]> {
+  constructor(
+    readonly inputMappings: ParameterMapping[],
+    readonly outputMappings: ParameterMapping[],
+    readonly tasks: Task<any, any>[]
+  ) { }
 
-To facilitate accessibility and integration of our workflow engine within broader systems, we expose its functionality through a **REST API** built using **Express.js**, a lightweight and robust **Node.js** framework. The `server.ts` file in the provided code base demonstrates the setup of an Express server and the definition of REST endpoints for triggering workflow executions. A simplified example of an endpoint designed to process workflows is shown below:
+  async evaluate(inputs: TWorkflowInputs): Promise<TWorkflowOutputs> {
+    // ... Workflow execution logic, task sequencing, dependency resolution ...
+  }
+}
+```
+
+The **Workflow Factory** is responsible for creating and managing workflow instances from workflow definitions, which we will define using JSON Schema. This factory pattern decouples workflow instantiation from the application code, promoting flexibility and easier management of different workflow configurations.
+
+### 2.2. Embracing TypeScript Generics and Strong Typing
+
+A cornerstone of our engine's design is the extensive use of TypeScript generics and strong typing. TypeScript's type system provides significant benefits for building robust and maintainable workflows:
+
+* **Flexibility and Type Safety**: Generics allow us to define tasks and workflows that can operate on various data types while maintaining type safety. This is crucial for handling diverse inputs and outputs in AI workflows.
+* **Input/Output Validation**: Strong typing enables compile-time and runtime validation of task inputs and outputs, reducing runtime errors and ensuring data integrity throughout the workflow execution.
+* **Code Maintainability**: TypeScript's static typing improves code readability and maintainability, making it easier to understand task interfaces, workflow structures, and data flow. This is especially important for complex AI workflows that may evolve over time.
+
+```typescript
+interface Value<T = any> {
+  metadata: ValueMetadata;
+  value: T;
+}
+
+interface LlmQueryValue extends Value<{ query: string }> {}
+
+interface LlmTaskInputs extends TaskInputs {
+  mainQuery: LlmQueryValue;
+  [key: string]: Value; // Allow any additional inputs
+}
+
+interface LlmTaskOutputs extends TaskOutputs {
+  generatedContent: Value;
+}
+
+class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> { ... }
+```
+
+## 3. Workflow Definition and Validation
+
+### 3.1. JSON Schema for Declarative Workflow Definitions
+
+We opted for JSON Schema to define our workflows declaratively. JSON Schema offers several advantages:
+
+* **Standardized and Human-Readable**: JSON Schema provides a standardized, human-readable format for defining data structures, making workflow definitions easy to understand and manage.
+* **Validation Capabilities**: JSON Schema enables robust validation of workflow definitions, ensuring they adhere to a predefined structure and constraints.
+* **Language Agnostic**: JSON Schema is language-agnostic, allowing workflow definitions to be shared and interpreted across different systems and languages if needed.
+
+Our `workflow-schema.json` (as seen in `contextRepoFiles`) defines the structure for workflows, tasks, inputs, outputs, dependencies, and parameter mappings:
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "id",
+    "inputs",
+    "outputs",
+    "tasks"
+  ],
+  // ... definitions for inputs, outputs, tasks, parameterMapping ...
+}
+```
+
+### 3.2. Implementing JSON Schema Validation in TypeScript
+
+In our TypeScript engine, we utilize the `ajv` library for runtime validation of workflow definitions against our JSON Schema. This ensures that any workflow loaded into the system conforms to the expected structure and rules. The validation process typically involves:
+
+1. Loading the workflow definition from a JSON file.
+2. Loading the `workflow-schema.json` schema.
+3. Using `ajv` to compile the schema.
+4. Validating the workflow definition against the compiled schema.
+
+```typescript
+import Ajv from 'ajv';
+import * as fs from 'fs/promises';
+import * as path from 'path';
+
+const schemaPath = path.join(__dirname, '../config/workflow-schema.json');
+const schemaContent = await fs.readFile(schemaPath, 'utf-8');
+const schema = JSON.parse(schemaContent);
+
+const ajv = new Ajv();
+const validate = ajv.compile(schema);
+
+const workflowDefinition = require('./data_0.json'); // Example workflow definition
+
+if (!validate(workflowDefinition)) {
+  throw new Error(`Invalid workflow definition: ${JSON.stringify(validate.errors)}`);
+}
+```
+
+### 3.3. Handling Task Dependencies
+
+Managing task dependencies is crucial for orchestrating complex workflows. In our system, dependencies are defined within the workflow definition using a `dependsOn` array for each task. This array lists the IDs of tasks that must be completed before the current task can start.
+
+```json
+{
+  "tasks": [
+    {
+      "id": "taskA",
+      "type": "LLM",
+      "dependsOn": []
+    },
+    {
+      "id": "taskB",
+      "type": "SEARCH",
+      "dependsOn": ["taskA"]
+    }
+  ]
+}
+```
+
+Within the `Workflow` class, the `evaluate` method resolves these dependencies by executing tasks in the correct order. This is typically achieved using asynchronous operations and `Promise.all` to manage concurrent task execution while respecting dependency constraints.
+
+## 4. REST API with Express.js: Exposing Workflow Functionality
+
+### 4.1. Setting up the Express.js Server
+
+To make our workflow engine accessible and integrable with other systems, we exposed its functionality through a REST API built with Express.js. The basic setup involves creating an Express application and configuring middleware for request handling and JSON parsing.
 
 ```typescript
 import express from 'express';
 import { WorkflowFactory } from './workflow_factory';
-import path from 'path';
+import * as path from 'path';
 
 const app = express();
+const port = 3000;
+
 app.use(express.json());
 
-app.post('/workflows/:workflowId/execute', async (req, res) => {
-    const workflowId = req.params.workflowId;
-    const inputData = req.body;
-
-    try {
-        const workflowPath = path.join(__dirname, `workflows/${workflowId}.json`); // Assuming workflow definitions are stored in 'workflows' directory
-        const workflow = await WorkflowFactory.fromJson(workflowPath);
-        const inputs = workflow.inputMappings.map(mapping => ({
-            metadata: { id: mapping.valueId, description: mapping.description },
-            value: inputData[mapping.parameterName]
-        }));
-        const outputs = await workflow.evaluate(inputs);
-        const outputData = workflow.outputMappings.reduce((acc, mapping) => {
-            const outputValue = outputs.find(output => output.metadata.id === mapping.valueId);
-            acc[mapping.parameterName] = outputValue?.value;
-            return acc;
-        }, {});
-
-        res.json({ status: 'success', data: outputData });
-    } catch (error) {
-        console.error('Workflow execution error:', error);
-        res.status(500).json({ status: 'error', message: error.message });
-    }
-});
-
-app.listen(3000, () => console.log('Server listening on port 3000'));
+// ... Define routes and start server ...
 ```
 
-This REST API endpoint (`/workflows/:workflowId/execute`) enables external applications to interact with our workflow engine programmatically. By sending a POST request to this endpoint with workflow-specific input data, clients can trigger the execution of a defined AI workflow and receive structured results in JSON format. This aligns with established best practices for web service design, as **REST APIs** are a widely adopted standard for building integrable and scalable applications ([Search Result 3]).
+### 4.2. Defining RESTful Endpoints for Workflow Execution
 
-## Practical Application: Blog Post Generation Workflow
+We defined a RESTful endpoint (`/process`) to trigger workflow execution via POST requests. Clients can send workflow input data in the request body, and the server responds with the workflow results in JSON format. The Express route handler handles:
 
-To demonstrate the practical utility of our workflow engine, let’s examine a concrete example: an AI-driven blog post generation workflow. This workflow automates the process of creating a technical blog post, encompassing several distinct stages orchestrated as individual tasks:
+1. Receiving workflow execution requests
+2. Loading and validating the workflow definition (potentially from a database or file)
+3. Extracting input values from the request body
+4. Executing the workflow using the `Workflow` class
+5. Returning the workflow outputs in the response
 
-1.  **Outline Generation (`LlmTask`):** Utilizes an LLM to generate a blog post outline based on initial inputs, such as code changes and relevant web pages, providing a structured framework for content creation.
-2.  **Search Query Generation & Execution (`LlmTask` & `SearchTask`):**  An `LlmTask` formulates targeted search queries based on the outline and input context. Subsequently, a `SearchTask` executes these queries against a search engine to retrieve pertinent information and augment the content with external knowledge.
-3.  **Draft Generation (`LlmTask`):**  Leveraging the generated outline and search results, an `LlmTask` produces an initial draft of the blog post, synthesizing information from various sources into a coherent narrative.
-4.  **Post Refinement (`LlmTask`):** Another `LlmTask` is employed to refine the draft blog post, focusing on enhancing clarity, technical accuracy, and overall readability, ensuring the quality of the final output.
-5.  **Markdown Conversion (`LlmTask`):**  A final `LlmTask` formats the refined blog post into Markdown, preparing it for web publishing by structuring content with appropriate headings, lists, code blocks, and other markdown elements.
+```typescript
+app.post('/process', async (req, res) => {
+  try {
+    const workflowPath = path.join(__dirname, 'tests/__fixtures__/data_0.json');
+    const workflow = await WorkflowFactory.fromJson(workflowPath);
+    const inputs = [/* ... extract inputs from req.body ... */];
+    const result = await workflow.evaluate(inputs);
+    res.json(result);
+  } catch (error) {
+    console.error('Error executing workflow:', error);
+    res.status(500).json({ error: error instanceof Error ? error.message : 'An unknown error occurred' });
+  }
+});
+```
 
-This example workflow showcases the engine's capability to orchestrate a complex sequence of `LlmTask` and `SearchTask` instances, effectively automating multi-step AI processes. Workflow definitions, such as the blog post generation example, are configured using JSON files (e.g., `ai_blocks_blog_post.json`), which declaratively specify the tasks, their dependencies, and input/output mappings.
+## 5. Practical Examples: AI Blog Post Generation Workflow
 
-## Navigating Technical Challenges and Solutions
+### 5.1. Workflow Breakdown: Tasks in Action
 
-The development of this workflow engine involved overcoming several technical challenges, particularly in managing task dependencies, ensuring robust input validation, and implementing effective error handling.
+To illustrate the engine in action, let's consider the blog post generation workflow outlined in `contextOutline`. This workflow is composed of several tasks chained together:
 
-### Task Dependency Management
+1. **Outline Generation (`outline-generation`)**: An `LlmTask` that takes code changes and web pages as context and generates a blog post outline.
+2. **Search Query Generation (`search-query-generation`)**: Another `LlmTask` that, based on the blog post topic, generates search queries to find relevant information.
+3. **Search Execution (`search-execution`)**: A `SearchTask` that executes the generated search queries and retrieves search results.
+4. **Draft Generation (`draft-generation`)**: An `LlmTask` that uses the outline and search results to write a draft blog post.
+5. **Post Refinement (`post-refinement`)**: An `LlmTask` for editing and refining the draft blog post.
+6. **Markdown Conversion (`markdown-conversion`)**: A final `LlmTask` to convert the refined blog post into Markdown format.
 
-Ensuring the correct execution order of tasks, especially in workflows with intricate dependencies, was a significant design challenge. We addressed this by implementing a **Directed Acyclic Graph (DAG)** within the `Workflow` class. Each `Task` explicitly declares its dependencies on other tasks via the `dependsOn` property in its constructor (`constructor(..., dependsOn: Task<any, any>[] = [], ...)`). The workflow engine then constructs an execution plan based on this dependency graph, guaranteeing that tasks are executed only after their dependencies are resolved. This approach prevents circular dependencies and ensures a predictable and correct workflow execution sequence. While the code snippets provided do not explicitly detail the DAG implementation, the `dependsOn` property and the workflow evaluation logic implicitly manage task dependencies.
+[Conceptual Workflow Diagram would be here in a real blog post]
 
-### Robust Input Validation
+### 5.2. Code Snippets and Task Implementations
 
-Maintaining task reliability necessitates rigorous input validation. We implemented input validation at two levels: 
+Let's look at the `LlmTask` and `SearchTask` implementations:
 
-1.  **Compile-time Validation:** TypeScript's **strong typing** system enforces type constraints on task inputs and outputs at compile time, catching type-related errors early in the development cycle.
-2.  **Runtime Validation:**  Each `Task` implementation includes runtime validation logic within its `run` method to validate the structure and content of input data received from preceding tasks or external sources. This ensures that tasks receive data in the expected format and structure, even when dealing with external inputs or data transformations within the workflow.  This dual-layered validation strategy enhances the robustness and predictability of task executions.
+```typescript
+class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
+  async run(inputs: LlmTaskInputs): Promise<LlmTaskOutputs> {
+    const prompt: LlmMessage = {
+      role: 'system',
+      content: createPromptText(
+        inputs.mainQuery.value.query,
+        inputs,
+        this.outputParameterMappings
+      ),
+    };
 
-### Error Handling and Workflow Resilience
+    const response = await this.aiClient.getCompletion(prompt);
+    const json = JSON.parse(response);
 
-Building resilient workflows requires comprehensive error handling. We implemented **error boundaries** around task executions within the `Workflow.evaluate` method. Specifically, each task execution is wrapped in a `try-catch` block. This allows the workflow engine to capture exceptions at the task level, log error details, and prevent workflow-wide failures due to individual task errors. In future iterations, this error handling framework can be extended to incorporate retry mechanisms, fallback strategies, and alerting systems, further enhancing the robustness and reliability of AI workflows. Effective error handling is crucial for building production-ready AI agent systems, as highlighted in discussions on managing AI agent reliability ([Search Result 1]).
+    return {
+      generatedContent: {
+        metadata: this.outputParameterMappings[0].metadata,
+        value: json[this.outputParameterMappings[0].valueId].value,
+      },
+    };
+  }
+}
 
-## Key Learnings and Future Trajectories
+class SearchTask extends Task<SearchTaskInputs, SearchTaskOutputs> {
+  async run(inputs: SearchTaskInputs): Promise<SearchTaskOutputs> {
+    const results = await this.searchClient.search(inputs.searchQuery.value.query);
 
-The development of this TypeScript-based AI workflow engine has yielded several valuable insights and identified promising directions for future enhancements:
+    return {
+      searchResults: {
+        metadata: this.outputParameterMappings[0].metadata,
+        value: results[0]
+      },
+    };
+  }
+}
+```
 
-*   **TypeScript's Efficacy:** Leveraging TypeScript's **strong typing** and **generics** significantly improved code quality, maintainability, and developer productivity, while substantially reducing runtime errors and simplifying debugging.
-*   **Modular Architecture Advantages:** The modular design, based on the separation of concerns into Tasks, Workflows, and a Workflow Factory, resulted in a highly flexible, extensible, and maintainable system, facilitating easier feature additions and modifications.
-*   **JSON Schema for Workflow Integrity:**  The adoption of JSON Schema for workflow definition validation provided a powerful mechanism for ensuring workflow correctness and consistency, streamlining workflow management and reducing configuration errors.
+## 6. Overcoming Technical Challenges
 
-Potential future extensions for the workflow engine include:
+### 6.1. Managing Complex Task Dependencies
 
-*   **Expanding Task Library:**  Developing a broader library of pre-built tasks to support a wider range of AI operations, data processing utilities, and integrations with diverse AI services and tools.
-*   **Visual Workflow Design Interface:** Creating a user-friendly visual interface for designing, composing, and managing workflows, lowering the barrier to entry for users and improving workflow visualization and orchestration.
-*   **Advanced Monitoring and Alerting:** Implementing comprehensive monitoring and alerting capabilities to track workflow execution metrics, detect anomalies, and provide real-time insights into workflow performance and health.
-*   **Scalability and Performance Optimization:**  Exploring and implementing techniques for optimizing workflow performance and scalability, particularly for handling high-throughput AI workloads and large-scale data processing scenarios, potentially including distributed task execution and caching mechanisms.
+As workflows grow in complexity, managing task dependencies becomes a significant challenge. We addressed this by:
 
-## Conclusion:  Orchestrating the Future of AI with Workflow Automation
+* **Declarative Dependency Definition**: Using the `dependsOn` array in the workflow definition
+* **Dependency Resolution Logic**: Implementing robust dependency resolution in the `Workflow.evaluate` method
+* **Cycle Detection**: Incorporating cycle detection logic to prevent infinite loops in workflow execution
 
-In conclusion, building an AI workflow engine with TypeScript offers a robust and efficient approach to automating and streamlining complex AI-driven processes. By capitalizing on TypeScript’s type system, adopting a modular architectural pattern, and integrating declarative validation and comprehensive error handling, we have created a flexible and reliable platform for orchestrating LLMs and search tasks. Workflow engines are poised to become increasingly indispensable in modern AI applications, empowering developers to construct sophisticated AI systems with enhanced efficiency, reliability, and scalability. We encourage the community to explore the concepts and methodologies presented in this post and contribute to the ongoing evolution of AI workflow automation, shaping the future of AI application development.
+### 6.2. Robust Input Validation and Error Handling
+
+Input validation and error handling are critical for workflow reliability. We implemented:
+
+* **TypeScript's Type System**: For compile-time input/output validation
+* **JSON Schema Validation**: For runtime validation of workflow definitions
+* **Error Boundaries**: For graceful error handling within task execution
+
+## 7. Lessons Learned and Future Directions
+
+Building this TypeScript-based AI workflow engine has provided valuable insights:
+
+* **TypeScript's Benefits**: Enhanced developer productivity and code maintainability
+* **Separation of Concerns**: Clear separation proved crucial for managing complexity
+* **Declarative Workflow Definitions**: JSON Schema provided flexibility in workflow definition
+
+Future extensions include:
+
+* **Support for Diverse Task Types**: Expanding to support more complex AI algorithms
+* **Visual Workflow Editor**: Developing a visual editor for workflow design
+* **Enhanced Monitoring and Logging**: Implementing comprehensive tracking capabilities
+* **Workflow Versioning and Management**: Adding versioning and lifecycle management features
+
+## Conclusion
+
+Creating a TypeScript-based AI workflow engine offers a powerful approach to orchestrating complex AI tasks. By leveraging TypeScript's strengths and sound architectural principles, we've built a system that addresses the challenges of AI workflow development. While simpler applications might suffice with basic API calls, for applications requiring intricate orchestration, a custom-built engine like this provides a tailored and scalable solution.
