@@ -70,52 +70,6 @@ interface MutationResolvers {
   runWorkflow: (_: unknown, args: { id: string, inputs?: WorkflowValue[] }) => Promise<WorkflowRun>;
 }
 
-async function generateBlogPostInputs(userQuery: string) {
-  return [
-    {
-      metadata: {
-        id: "input.code-changes",
-        description: "Sample code changes"
-      },
-      value: await processJsonFile(path.join(__dirname, '../data/inputs/filtered/commits.json'))
-    },
-    {
-      metadata: {
-        id: "input.web-pages",
-        description: "Sample web pages visited"
-      },
-      value: {
-        webPages: []
-      }
-    },
-    {
-      metadata: {
-        id: "input.repo-files",
-        description: "Contents of all repository files"
-      },
-      value: await processJsonFile(path.join(__dirname, '../data/inputs/filtered/repo_files.json'))
-    },
-    {
-      metadata: {
-        id: "input.user-query",
-        description: "The user's request for what to write about"
-      },
-      value: {
-        query: userQuery
-      }
-    }
-  ];
-}
-
-async function processJsonFile(filePath: string): Promise<object> {
-  try {
-    return require(filePath);
-  } catch (error) {
-    console.error('Error processing JSON file:', error);
-    throw error;
-  }
-}
-
 const resolvers = {
   Query: {
     workflows: async () => {
