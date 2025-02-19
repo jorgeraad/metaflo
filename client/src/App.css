@@ -635,3 +635,20 @@ button.cancel-button:hover {
     color: var(--text-secondary);
     font-size: 0.9rem;
 }
+
+/* Workflow List Page Styles */
+.workflow-list-page .feature-card {
+    text-align: left;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.workflow-list-page .feature-card h3 {
+    color: #ffffff;
+    margin-bottom: 0.5rem;
+}
+
+.workflow-list-page .feature-card p {
+    color: #888;
+}
