@@ -1,7 +1,10 @@
 import { Value, ParameterMapping, Task } from '../tasks/task';
+import { WorkflowConfig } from '../../../shared/types';
 import { WorkflowValidationError } from '../errors';
 
-export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutputs extends Value[] = Value[]> {
+export { WorkflowConfig } from '../../../shared/types';
+
+export class WorkflowEngine {
   private valueStore: Map<string, Value>;
   public onTaskStart?: (taskId: string) => Promise<void>;
   public onTaskComplete?: (taskId: string, output: any) => Promise<void>;
@@ -30,7 +33,7 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
     }
   }
 
-  private validateInputs(inputs: TWorkflowInputs): void {
+  private validateInputs(inputs: Value[]): void {
     // Check that we have all required inputs based on input mappings
     if (inputs.length !== this.inputMappings.length) {
       throw new WorkflowValidationError(`Expected ${this.inputMappings.length} inputs but got ${inputs.length}`);
@@ -93,7 +96,7 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
     return this.tasks.some(task => dfs(task));
   }
 
-  async evaluate(inputs: TWorkflowInputs): Promise<TWorkflowOutputs> {
+  async evaluate(inputs: Value[]): Promise<Value[]> {
     // Validate all required inputs are available before starting
     this.validateInputs(inputs);
 
@@ -172,6 +175,6 @@ export class Workflow<TWorkflowInputs extends Value[] = Value[], TWorkflowOutput
         throw new Error(`No value found for workflow output ${mapping.valueId}`);
       }
       return value;
-    }) as TWorkflowOutputs;
+    });
   }
 }

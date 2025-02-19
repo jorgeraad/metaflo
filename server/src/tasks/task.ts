@@ -1,12 +1,6 @@
-export interface ValueMetadata {
-  id: string;  // Globally unique ID that represents this value throughout the workflow
-  description: string;
-}
+import { Value, ParameterMapping } from '../../../shared/types';
 
-export interface Value<T = any> {
-  metadata: ValueMetadata;
-  value: T;
-}
+export { Value, ParameterMapping, TaskConfig } from '../../../shared/types';
 
 export interface TaskInputs {
   [parameterName: string]: Value;  // Map of parameter name to value
@@ -14,14 +8,6 @@ export interface TaskInputs {
 
 export interface TaskOutputs {
   [parameterName: string]: Value;  // Map of parameter name to value
-}
-
-// Maps global value IDs to task-specific parameter names, including metadata
-export interface ParameterMapping {
-  parameterName: string;   // Name of the parameter in the task's input/output type
-  valueId: string;        // Global ID of the value to use
-  description: string;    // Description of what this parameter represents
-  value?: any;           // Optional static value that can be provided directly in the workflow definition
 }
 
 export type InputParameterMapping = ParameterMapping;

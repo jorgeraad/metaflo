@@ -1,4 +1,4 @@
-import { Workflow } from '../model/workflow';
+import { WorkflowEngine } from '../model/workflow';
 import { Task, Value, TaskInputs, TaskOutputs, InputParameterMapping, OutputParameterMapping } from '../tasks/task';
 
 // Mock task class for testing
@@ -55,7 +55,7 @@ describe('Workflow', () => {
         const taskC = new MockTask('C', [taskB]);
         taskA.dependsOn.push(taskC); // Create cycle
 
-        const workflow = new Workflow([], [], [taskA, taskB, taskC]);
+        const workflow = new WorkflowEngine([], [], [taskA, taskB, taskC]);
         expect(workflow.detectCycle()).toBe(true);
     });
 
@@ -64,7 +64,7 @@ describe('Workflow', () => {
             { valueId: 'input1', parameterName: 'param1', description: 'Test input' } as InputParameterMapping
         ]);
 
-        const workflow = new Workflow(
+        const workflow = new WorkflowEngine(
             [{ valueId: 'input1', parameterName: 'param1', description: 'Test input' } as InputParameterMapping],
             [],
             [task]
@@ -79,7 +79,7 @@ describe('Workflow', () => {
             { valueId: 'missingInput', parameterName: 'param1', description: 'Missing input' } as InputParameterMapping
         ]);
 
-        const workflow = new Workflow(
+        const workflow = new WorkflowEngine(
             [], // No workflow inputs defined
             [],
             [task]
@@ -104,7 +104,7 @@ describe('Workflow', () => {
             { valueId: 'output1', parameterName: 'out1', description: 'Test output' } as OutputParameterMapping
         ], true, mockOutput);
 
-        const workflow = new Workflow(
+        const workflow = new WorkflowEngine(
             [],
             [{ valueId: 'missingOutput', parameterName: 'out2', description: 'Missing output' } as OutputParameterMapping],
             [task]
@@ -118,7 +118,7 @@ describe('Workflow', () => {
             { valueId: 'input1', parameterName: 'param1', description: 'Test input' } as InputParameterMapping
         ]);
 
-        const workflow = new Workflow(
+        const workflow = new WorkflowEngine(
             [{ valueId: 'input1', parameterName: 'param1', description: 'Test input' } as InputParameterMapping],
             [],
             [task]
@@ -141,7 +141,7 @@ describe('Workflow', () => {
         const task = new MockTask('task1', [nonExistentTask]);
 
         // This should throw because task1 depends on a task that isn't in the workflow
-        expect(() => new Workflow([], [], [task]))
+        expect(() => new WorkflowEngine([], [], [task]))
             .toThrow(/depends on non-existent task/);
     });
 });

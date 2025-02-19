@@ -8,11 +8,9 @@ import {
   Workflow,
   WorkflowRun,
   TaskRun,
-  TaskType,
   RunStatus,
-  WorkflowJson,
-  WorkflowValue,
-  ParameterMapping
+  WorkflowConfig,
+  Value,
 } from '../../shared/types';
 import { db } from './database';
 import * as crypto from 'crypto';
@@ -51,7 +49,7 @@ interface MutationResolvers {
       input: {
         name: string;
         description: string;
-        workflowJson: WorkflowJson;
+        workflowJson: WorkflowConfig;
       };
     }
   ) => Promise<Workflow>;
@@ -62,12 +60,12 @@ interface MutationResolvers {
       input: {
         name?: string;
         description?: string;
-        workflowJson?: WorkflowJson;
+        workflowJson?: WorkflowConfig;
       };
     }
   ) => Promise<Workflow>;
   deleteWorkflow: (_: unknown, args: { id: string }) => Promise<boolean>;
-  runWorkflow: (_: unknown, args: { id: string, inputs?: WorkflowValue[] }) => Promise<WorkflowRun>;
+  runWorkflow: (_: unknown, args: { id: string, inputs?: Value[] }) => Promise<WorkflowRun>;
 }
 
 const resolvers = {
@@ -114,7 +112,7 @@ const resolvers = {
         id: crypto.randomUUID(),
         name: input.name,
         description: input.description,
-        workflowJson: input.workflowJson,
+        workflowConfig: input.workflowJson,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -133,7 +131,7 @@ const resolvers = {
         ...existingWorkflow,
         name: input.name ?? existingWorkflow.name,
         description: input.description ?? existingWorkflow.description,
-        workflowJson: input.workflowJson ?? existingWorkflow.workflowJson,
+        workflowConfig: input.workflowJson ?? existingWorkflow.workflowConfig,
         updatedAt: new Date().toISOString()
       };
 
@@ -160,7 +158,7 @@ const resolvers = {
       const startTime = new Date().toISOString();
 
       // Use only the workflow definition part when creating the workflow instance
-      const workflow = await WorkflowFactory.fromJsonString(JSON.stringify(storedWorkflow.workflowJson));
+      const workflow = await WorkflowFactory.fromWorkflowJsonString(JSON.stringify(storedWorkflow.workflowConfig));
 
       // Create initial workflow run entry
       const workflowRun: WorkflowRun = {

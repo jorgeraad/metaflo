@@ -1,26 +1,11 @@
-import { Workflow } from "./model/workflow";
+import { WorkflowEngine, WorkflowConfig } from "./model/workflow";
 import { LlmTask } from "./tasks/llm_task";
 import { SearchTask } from "./tasks/search_task";
-import { ParameterMapping, Task } from "./tasks/task";
+import { ParameterMapping, Task, TaskConfig } from "./tasks/task";
 import { WorkflowValidationError } from "./errors";
 import Ajv from "ajv";
 import * as fs from 'fs/promises';
 import * as path from 'path';
-
-interface WorkflowDefinition {
-  id: string;
-  inputs: ParameterMapping[];
-  outputs: ParameterMapping[];
-  tasks: TaskDefinition[];
-}
-
-interface TaskDefinition {
-  id: string;
-  type: 'LLM' | 'SEARCH';
-  dependsOn: string[];
-  inputs: ParameterMapping[];
-  outputs: ParameterMapping[];
-}
 
 export class WorkflowFactory {
   private static async loadSchema(): Promise<object> {
@@ -29,20 +14,23 @@ export class WorkflowFactory {
     return JSON.parse(schemaContent);
   }
 
-  static async fromJsonFile(filePath: string): Promise<Workflow> {
+  static async fromWorkflowJsonFile(filePath: string): Promise<WorkflowEngine> {
     const content = await fs.readFile(filePath, 'utf-8');
-    return WorkflowFactory.fromJsonString(content);
+    return WorkflowFactory.fromWorkflowJsonString(content);
   }
 
-  static async fromJsonString(jsonString: string): Promise<Workflow> {
+  static async fromWorkflowJsonString(jsonString: string): Promise<WorkflowEngine> {
     // Parse and validate the workflow definition
-    const definition = JSON.parse(jsonString) as WorkflowDefinition;
+    const definition = JSON.parse(jsonString) as WorkflowConfig;
+    return WorkflowFactory.fromWorkflowConfig(definition);
+  }
 
+  static async fromWorkflowConfig(workflowConfig: WorkflowConfig): Promise<WorkflowEngine> {
     const schema = await WorkflowFactory.loadSchema();
     const ajv = new Ajv();
     const validate = ajv.compile(schema);
 
-    if (!validate(definition)) {
+    if (!validate(workflowConfig)) {
       throw new WorkflowValidationError(`Invalid workflow definition: ${JSON.stringify(validate.errors)}`);
     }
 
@@ -50,7 +38,7 @@ export class WorkflowFactory {
     const tasksById = new Map<string, Task>();
 
     // First pass: Create all tasks without dependencies
-    for (const taskDef of definition.tasks) {
+    for (const taskDef of workflowConfig.tasks) {
       try {
         const task = WorkflowFactory.createTask(taskDef);
         tasksById.set(taskDef.id, task);
@@ -63,7 +51,7 @@ export class WorkflowFactory {
 
     // Second pass: Set up dependencies
     const tasks: Task[] = [];
-    for (const taskDef of definition.tasks) {
+    for (const taskDef of workflowConfig.tasks) {
       try {
         const task = tasksById.get(taskDef.id)!;
         const dependencies = taskDef.dependsOn.map(depId => {
@@ -87,9 +75,9 @@ export class WorkflowFactory {
 
     // Create and return the workflow
     try {
-      return new Workflow(
-        definition.inputs,
-        definition.outputs,
+      return new WorkflowEngine(
+        workflowConfig.inputs,
+        workflowConfig.outputs,
         tasks
       );
     } catch (error) {
@@ -99,8 +87,8 @@ export class WorkflowFactory {
     }
   }
 
-  static toJson(workflow: Workflow): WorkflowDefinition {
-    const taskDefs: TaskDefinition[] = workflow.tasks.map(task => ({
+  static toJson(workflow: WorkflowEngine): WorkflowConfig {
+    const taskDefs: TaskConfig[] = workflow.tasks.map(task => ({
       id: task.id,
       type: task instanceof LlmTask ? 'LLM' : 'SEARCH',
       dependsOn: task.dependsOn.map(dep => dep.id),
@@ -116,7 +104,7 @@ export class WorkflowFactory {
     };
   }
 
-  private static createTask(taskDef: TaskDefinition, dependencies: Task[] = []): Task {
+  private static createTask(taskDef: TaskConfig, dependencies: Task[] = []): Task {
     switch (taskDef.type) {
       case 'LLM':
         return new LlmTask(

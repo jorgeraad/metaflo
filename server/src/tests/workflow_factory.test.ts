@@ -5,7 +5,7 @@ import { Task } from '../tasks/task';
 describe('WorkflowFactory', () => {
     it('should properly load and validate workflow from JSON', async () => {
         const jsonPath = path.join(__dirname, '__fixtures__/data_0.json');
-        const workflow = await WorkflowFactory.fromJson(jsonPath);
+        const workflow = await WorkflowFactory.fromWorkflowJsonFile(jsonPath);
 
         // Verify the workflow was loaded correctly
         expect(workflow.inputMappings.length).toBeGreaterThan(0);
@@ -15,12 +15,12 @@ describe('WorkflowFactory', () => {
 
     it('should throw error when loading invalid JSON', async () => {
         const invalidPath = path.join(__dirname, '__fixtures__/invalid.json');
-        await expect(WorkflowFactory.fromJson(invalidPath)).rejects.toThrow();
+        await expect(WorkflowFactory.fromWorkflowJsonFile(invalidPath)).rejects.toThrow();
     });
 
     it('should correctly validate task dependencies', async () => {
         const jsonPath = path.join(__dirname, '__fixtures__/data_0.json');
-        const workflow = await WorkflowFactory.fromJson(jsonPath);
+        const workflow = await WorkflowFactory.fromWorkflowJsonFile(jsonPath);
 
         // Verify that all tasks have valid dependencies
         for (const task of workflow.tasks) {
@@ -37,7 +37,7 @@ describe('WorkflowFactory', () => {
 
     it('should maintain consistent value IDs across tasks', async () => {
         const jsonPath = path.join(__dirname, '__fixtures__/data_0.json');
-        const workflow = await WorkflowFactory.fromJson(jsonPath);
+        const workflow = await WorkflowFactory.fromWorkflowJsonFile(jsonPath);
 
         // Collect all value IDs from inputs and outputs
         const valueIds = new Set<string>();
@@ -57,7 +57,7 @@ describe('WorkflowFactory', () => {
 
     it('should create workflows with correct task types', async () => {
         const jsonPath = path.join(__dirname, '__fixtures__/data_0.json');
-        const workflow = await WorkflowFactory.fromJson(jsonPath);
+        const workflow = await WorkflowFactory.fromWorkflowJsonFile(jsonPath);
         const def = WorkflowFactory.toJson(workflow);
 
         // Verify that each task has a valid type
@@ -68,13 +68,13 @@ describe('WorkflowFactory', () => {
 
     it('should maintain workflow structure through serialization', async () => {
         const jsonPath = path.join(__dirname, '__fixtures__/data_0.json');
-        const originalWorkflow = await WorkflowFactory.fromJson(jsonPath);
+        const originalWorkflow = await WorkflowFactory.fromWorkflowJsonFile(jsonPath);
 
         // Serialize and deserialize
         const serialized = WorkflowFactory.toJson(originalWorkflow);
         const content = JSON.stringify(serialized);
         await require('fs/promises').writeFile(path.join(__dirname, '__fixtures__/temp.json'), content);
-        const deserializedWorkflow = await WorkflowFactory.fromJson(path.join(__dirname, '__fixtures__/temp.json'));
+        const deserializedWorkflow = await WorkflowFactory.fromWorkflowJsonFile(path.join(__dirname, '__fixtures__/temp.json'));
 
         // Compare input mappings
         expect(originalWorkflow.inputMappings).toEqual(deserializedWorkflow.inputMappings);

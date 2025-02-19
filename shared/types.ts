@@ -3,31 +3,35 @@ export type TaskType = 'LLM' | 'SEARCH' | 'CUSTOM';
 export type RunStatus = 'RUNNING' | 'COMPLETED' | 'FAILED';
 export type TaskStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
 
+
+// Maps global value IDs to task-specific parameter names, including metadata
 export interface ParameterMapping {
-    valueId: string;
-    parameterName: string;
-    description: string;
-    value?: any;
+    parameterName: string;   // Name of the parameter in the task's input/output type
+    valueId: string;        // Global ID of the value to use
+    description: string;    // Description of what this parameter represents
+    value?: any;           // Optional static value that can be provided directly in the workflow definition
 }
 
-export interface WorkflowJson {
+export interface WorkflowConfig {
     id: string;
     inputs: ParameterMapping[];
     outputs: ParameterMapping[];
-    tasks: Array<{
-        id: string;
-        type: 'LLM' | 'SEARCH';
-        dependsOn: string[];
-        inputs: ParameterMapping[];
-        outputs: ParameterMapping[];
-    }>;
+    tasks: TaskConfig[];
+}
+
+export interface TaskConfig {
+    id: string;
+    type: 'LLM' | 'SEARCH';
+    dependsOn: string[];
+    inputs: ParameterMapping[];
+    outputs: ParameterMapping[];
 }
 
 export interface Workflow {
     id: string;
     name: string;
     description: string;
-    workflowJson: WorkflowJson;
+    workflowConfig: WorkflowConfig;
     lastRun?: string;
     createdAt: string;
     updatedAt: string;
@@ -56,16 +60,16 @@ export interface TaskRun {
 export interface UpdateWorkflowInput {
     name?: string;
     description?: string;
-    workflowJson?: WorkflowJson;
+    workflowJson?: WorkflowConfig;
 }
-export interface WorkflowValueMetadata {
+export interface ValueMetadata {
     id: string;
     description: string;
 }
 
-export interface WorkflowValue<T = any> {
-    metadata: WorkflowValueMetadata;
+export interface Value<T = any> {
+    metadata: ValueMetadata;
     value: T;
 }
 
-export type WorkflowInputs = Record<string, WorkflowValue>;
+export type WorkflowInputs = Record<string, Value>;
