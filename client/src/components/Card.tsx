@@ -25,10 +25,10 @@ const Card: FC<CardProps> = ({
     const animationStyle = animationDelay !== undefined ?
         { ...style, '--animation-order': animationDelay } : style;
 
-    const baseStyles = 'rounded-lg shadow-sm overflow-hidden';
+    const baseStyles = 'rounded-xl shadow-lg overflow-hidden backdrop-blur-sm';
     const variantStyles = {
-        default: 'bg-white border border-gray-200',
-        workflow: 'bg-white border border-gray-200 hover:border-blue-500 transition-colors duration-200',
+        default: 'bg-white/95 border border-gray-100',
+        workflow: 'bg-gradient-to-br from-white/95 to-gray-50/95 border border-gray-100 hover:shadow-xl hover:scale-[1.02] hover:border-blue-100 transition-all duration-300',
         code: 'bg-[#1e1e1e] border border-gray-700'
     };
 
@@ -38,14 +38,18 @@ const Card: FC<CardProps> = ({
             style={animationStyle}
             {...props}
         >
-            {icon && <div className="card-icon">{icon}</div>}
-            {(title || subtitle) && (
-                <div className="p-4 border-b border-gray-200">
-                    {title && <h3 className="text-lg font-semibold text-gray-900">{title}</h3>}
-                    {subtitle && <p className="mt-1 text-sm text-gray-500">{subtitle}</p>}
+            {(title || subtitle || icon) && (
+                <div className="p-5 border-b border-gray-100">
+                    <div className="flex items-center gap-3">
+                        {icon && <div className="card-icon text-blue-600">{icon}</div>}
+                        <div>
+                            {title && <h3 className="text-lg font-semibold text-gray-900 leading-tight">{title}</h3>}
+                            {subtitle && <p className="mt-1 text-sm text-gray-500 font-medium">{subtitle}</p>}
+                        </div>
+                    </div>
                 </div>
             )}
-            <div className={variant === 'code' ? 'p-0' : 'p-4'}>
+            <div className={variant === 'code' ? 'p-0' : 'p-5'}>
                 {children}
             </div>
         </div>

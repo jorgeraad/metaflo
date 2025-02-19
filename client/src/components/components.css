@@ -118,6 +118,29 @@
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
         box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
         background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.workflow-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+    padding: 1.5rem 0;
+}
+
+.workflow-grid .card {
+    height: auto;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+}
+
+.workflow-grid .card p {
+    color: #4B5563;
+    line-height: 1.6;
+    font-size: 0.95rem;
 }
 
 .card-feature {
@@ -154,6 +177,13 @@
 .card-icon {
     font-size: 2.5rem;
     margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    background: rgba(59, 130, 246, 0.1);
 }
 
 .card-title {
@@ -482,6 +512,12 @@
     .status-badge {
         padding: 0.25rem 0.5rem;
         font-size: 0.75rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .workflow-grid {
+        grid-template-columns: 1fr;
     }
 }
 
