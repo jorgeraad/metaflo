@@ -1,0 +1,147 @@
+{
+    "id": "code-review-workflow",
+    "inputs": [
+        {
+            "valueId": "input.code-changes",
+            "parameterName": "codeChanges",
+            "description": "Code changes to review"
+        },
+        {
+            "valueId": "input.repo-files",
+            "parameterName": "repoFiles",
+            "description": "Repository context for the changes"
+        }
+    ],
+    "outputs": [
+        {
+            "valueId": "review.markdown",
+            "parameterName": "reviewComments",
+            "description": "Code review comments in markdown format"
+        }
+    ],
+    "tasks": [
+        {
+            "id": "static-analysis",
+            "type": "LLM",
+            "dependsOn": [],
+            "inputs": [
+                {
+                    "valueId": "analysis.prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for static code analysis",
+                    "value": {
+                        "query": "Analyze the provided code changes for:\n1. Code style and consistency\n2. Potential bugs or issues\n3. Performance implications\n4. Security concerns\n5. Maintainability considerations\n\nProvide a structured analysis focusing on technical aspects and best practices."
+                    }
+                },
+                {
+                    "valueId": "input.code-changes",
+                    "parameterName": "contextCode",
+                    "description": "Code to analyze"
+                },
+                {
+                    "valueId": "input.repo-files",
+                    "parameterName": "contextRepo",
+                    "description": "Repository context"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "analysis.results",
+                    "parameterName": "generatedContent",
+                    "description": "Static analysis results"
+                }
+            ]
+        },
+        {
+            "id": "best-practices-search",
+            "type": "SEARCH",
+            "dependsOn": [],
+            "inputs": [
+                {
+                    "valueId": "search.query",
+                    "parameterName": "searchQuery",
+                    "description": "Search for relevant best practices",
+                    "value": {
+                        "searchQuery": "best practices coding patterns software design principles"
+                    }
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "search.results",
+                    "parameterName": "searchResults",
+                    "description": "Best practices search results"
+                }
+            ]
+        },
+        {
+            "id": "review-generation",
+            "type": "LLM",
+            "dependsOn": [
+                "static-analysis",
+                "best-practices-search"
+            ],
+            "inputs": [
+                {
+                    "valueId": "review.prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for generating review comments",
+                    "value": {
+                        "query": "Generate constructive code review comments that:\n1. Highlight specific areas for improvement\n2. Suggest concrete solutions\n3. Reference relevant best practices\n4. Acknowledge positive aspects\n5. Prioritize feedback by importance\n\nFormat the review in a clear, professional manner with specific code references."
+                    }
+                },
+                {
+                    "valueId": "analysis.results",
+                    "parameterName": "contextAnalysis",
+                    "description": "Static analysis results"
+                },
+                {
+                    "valueId": "search.results",
+                    "parameterName": "contextBestPractices",
+                    "description": "Best practices context"
+                },
+                {
+                    "valueId": "input.code-changes",
+                    "parameterName": "contextCode",
+                    "description": "Code changes being reviewed"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "review.draft",
+                    "parameterName": "generatedContent",
+                    "description": "Draft review comments"
+                }
+            ]
+        },
+        {
+            "id": "markdown-formatting",
+            "type": "LLM",
+            "dependsOn": [
+                "review-generation"
+            ],
+            "inputs": [
+                {
+                    "valueId": "format.prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for formatting review in markdown",
+                    "value": {
+                        "query": "Format the code review as markdown with:\n1. Clear section headings\n2. Properly formatted code blocks\n3. Bulleted lists for suggestions\n4. Appropriate emphasis for key points\n5. Organized by priority\n\nEnsure the format is consistent and professional."
+                    }
+                },
+                {
+                    "valueId": "review.draft",
+                    "parameterName": "contextReview",
+                    "description": "Draft review to format"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "review.markdown",
+                    "parameterName": "generatedContent",
+                    "description": "Formatted markdown review"
+                }
+            ]
+        }
+    ]
+}
