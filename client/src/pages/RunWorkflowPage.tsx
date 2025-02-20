@@ -8,7 +8,7 @@ import LoadingState from '../components/LoadingState';
 import { TextArea } from '../components/FormControls';
 import { GET_WORKFLOW } from '../services/graphql';
 import { workflowService } from '../services/workflowService';
-import { WorkflowValue, ParameterMapping } from '../../../shared/types';
+import { ParameterMapping } from '../../../shared/types';
 
 type RunWorkflowParams = {
     workflowId: string;
@@ -57,7 +57,7 @@ const RunWorkflowPage: FC = () => {
         setIsRunning(true);
         try {
             const parsedValues = parseInputValues();
-            const workflowInputs = workflow.workflowJson.inputs
+            const workflowInputs = workflow.workflowConfig.inputs
                 .filter((input: ParameterMapping) => parsedValues[input.valueId] !== undefined)
                 .map((input: ParameterMapping) => ({
                     metadata: {
@@ -89,7 +89,7 @@ const RunWorkflowPage: FC = () => {
     if (!data?.workflow) return <div>Workflow not found</div>;
 
     const { workflow } = data;
-    const { inputs = [] } = workflow.workflowJson;
+    const { inputs = [] } = workflow.workflowConfig;
 
     return (
         <PageLayout

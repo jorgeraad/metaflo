@@ -38,7 +38,7 @@ type Workflow {
   id: ID!
   name: String!
   description: String!
-  workflowJson: WorkflowJson!
+  workflowConfig: WorkflowJson!
   lastRun: String
   createdAt: String!
   updatedAt: String!
@@ -104,13 +104,13 @@ input WorkflowJsonInput {
 input CreateWorkflowInput {
   name: String!
   description: String!
-  workflowJson: WorkflowJsonInput!
+  workflowConfig: WorkflowJsonInput!
 }
 
 input UpdateWorkflowInput {
   name: String
   description: String
-  workflowJson: WorkflowJsonInput
+  workflowConfig: WorkflowJsonInput
 }
 
 input WorkflowValueMetadataInput {

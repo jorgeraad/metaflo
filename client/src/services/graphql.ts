@@ -19,7 +19,7 @@ export const GET_WORKFLOW = gql`
       id
       name
       description
-      workflowJson {
+      workflowConfig {
         id
         inputs {
           valueId
@@ -99,7 +99,7 @@ export const CREATE_WORKFLOW = gql`
       id
       name
       description
-      workflowJson {
+      workflowConfig {
         id
         inputs {
           valueId
@@ -141,7 +141,7 @@ export const UPDATE_WORKFLOW = gql`
       id
       name
       description
-      workflowJson {
+      workflowConfig {
         id
         inputs {
           valueId

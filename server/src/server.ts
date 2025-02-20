@@ -49,7 +49,7 @@ interface MutationResolvers {
       input: {
         name: string;
         description: string;
-        workflowJson: WorkflowConfig;
+        workflowConfig: WorkflowConfig;
       };
     }
   ) => Promise<Workflow>;
@@ -60,7 +60,7 @@ interface MutationResolvers {
       input: {
         name?: string;
         description?: string;
-        workflowJson?: WorkflowConfig;
+        workflowConfig?: WorkflowConfig;
       };
     }
   ) => Promise<Workflow>;
@@ -112,7 +112,7 @@ const resolvers = {
         id: crypto.randomUUID(),
         name: input.name,
         description: input.description,
-        workflowConfig: input.workflowJson,
+        workflowConfig: input.workflowConfig,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -131,7 +131,7 @@ const resolvers = {
         ...existingWorkflow,
         name: input.name ?? existingWorkflow.name,
         description: input.description ?? existingWorkflow.description,
-        workflowConfig: input.workflowJson ?? existingWorkflow.workflowConfig,
+        workflowConfig: input.workflowConfig ?? existingWorkflow.workflowConfig,
         updatedAt: new Date().toISOString()
       };
 

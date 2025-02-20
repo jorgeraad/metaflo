@@ -33,7 +33,7 @@ export class Database {
         this.taskRuns = new Map();
     }
 
-    async createWorkflow(id: string, workflowJson: string): Promise<WorkflowEntry> {
+    async createWorkflow(id: string, workflowConfig: string): Promise<WorkflowEntry> {
         if (this.workflows.has(id)) {
             throw new Error(`Workflow with ID ${id} already exists`);
         }
@@ -43,14 +43,14 @@ export class Database {
             id,
             createdAt: now,
             modifiedAt: now,
-            workflow: workflowJson
+            workflow: workflowConfig
         };
 
         this.workflows.set(id, entry);
         return entry;
     }
 
-    async updateWorkflow(id: string, workflowJson: string): Promise<WorkflowEntry> {
+    async updateWorkflow(id: string, workflowConfig: string): Promise<WorkflowEntry> {
         const existing = this.workflows.get(id);
         if (!existing) {
             throw new Error(`Workflow with ID ${id} not found`);
@@ -59,7 +59,7 @@ export class Database {
         const entry: WorkflowEntry = {
             ...existing,
             modifiedAt: new Date().toISOString(),
-            workflow: workflowJson
+            workflow: workflowConfig
         };
 
         this.workflows.set(id, entry);

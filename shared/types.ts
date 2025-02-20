@@ -60,7 +60,7 @@ export interface TaskRun {
 export interface UpdateWorkflowInput {
     name?: string;
     description?: string;
-    workflowJson?: WorkflowConfig;
+    workflowConfig?: WorkflowConfig;
 }
 export interface ValueMetadata {
     id: string;

@@ -1,4 +1,6 @@
 import { ButtonProps, FormFieldProps } from '../types';
+import { WorkflowConfig } from '../../../shared/types';
+import { omitDeep } from '@apollo/client/utilities';
 
 export const formAnimations = {
     input: {
@@ -121,4 +123,11 @@ export function formatDuration(durationMs: string): string {
     } else {
         return `${seconds}s`;
     }
+}
+
+export function formatWorkflowConfig(workflowConfig: WorkflowConfig): string {
+    const cleanConfig = JSON.parse(JSON.stringify(workflowConfig, (key, value) =>
+        value === null ? undefined : value
+    ));
+    return JSON.stringify(omitDeep(cleanConfig, "__typename"), null, 2);
 }

@@ -4,7 +4,7 @@ import { Workflow } from '../types';
 interface WorkflowFormData {
     name: string;
     description: string;
-    workflowJson: Record<string, any>;
+    workflowConfig: Record<string, any>;
 }
 
 const workflowValidationSchema = {
@@ -17,7 +17,7 @@ const workflowValidationSchema = {
         if (!value) return 'Description is required';
         return '';
     },
-    workflowJson: (value: Record<string, any>) => {
+    workflowConfig: (value: Record<string, any>) => {
         if (!value || Object.keys(value).length === 0) {
             return 'Workflow configuration is required';
         }
@@ -30,7 +30,7 @@ export function useWorkflowForm(initialWorkflow?: Partial<WorkflowFormData>) {
         initialValues: {
             name: initialWorkflow?.name || '',
             description: initialWorkflow?.description || '',
-            workflowJson: initialWorkflow?.workflowJson || {}
+            workflowConfig: initialWorkflow?.workflowConfig || {}
         },
         validationSchema: workflowValidationSchema
     });
