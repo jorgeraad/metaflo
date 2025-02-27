@@ -2,14 +2,14 @@
     "id": "search-summarize-workflow",
     "inputs": [
         {
-            "valueId": "search.user-query",
+            "valueId": "search-user-query",
             "parameterName": "searchQuery",
             "description": "User's search query to find content to summarize"
         }
     ],
     "outputs": [
         {
-            "valueId": "summary.content",
+            "valueId": "summary-content",
             "parameterName": "summary",
             "description": "Summarized content from the search results"
         }
@@ -21,14 +21,14 @@
             "dependsOn": [],
             "inputs": [
                 {
-                    "valueId": "search.user-query",
+                    "valueId": "search-user-query",
                     "parameterName": "searchQuery",
                     "description": "Query to search for"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "search.results",
+                    "valueId": "search-results",
                     "parameterName": "searchResults",
                     "description": "Search results to be summarized"
                 }
@@ -42,20 +42,20 @@
             ],
             "inputs": [
                 {
-                    "valueId": "summary.prompt",
+                    "valueId": "summary-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions to summarize the search results",
                     "value": "Please provide a concise summary of the following search results, highlighting the key points and common themes:"
                 },
                 {
-                    "valueId": "search.results",
+                    "valueId": "search-results",
                     "parameterName": "contextSearchResults",
                     "description": "Search results to summarize"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "summary.content",
+                    "valueId": "summary-content",
                     "parameterName": "generatedContent",
                     "description": "Generated summary of the search results"
                 }

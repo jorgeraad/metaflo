@@ -2,19 +2,19 @@
     "id": "code-review-workflow",
     "inputs": [
         {
-            "valueId": "input.code-changes",
+            "valueId": "input-code-changes",
             "parameterName": "codeChanges",
             "description": "Code changes to review"
         },
         {
-            "valueId": "input.repo-files",
+            "valueId": "input-repo-files",
             "parameterName": "repoFiles",
             "description": "Repository context for the changes"
         }
     ],
     "outputs": [
         {
-            "valueId": "review.markdown",
+            "valueId": "review-markdown",
             "parameterName": "reviewComments",
             "description": "Code review comments in markdown format"
         }
@@ -26,7 +26,7 @@
             "dependsOn": [],
             "inputs": [
                 {
-                    "valueId": "analysis.prompt",
+                    "valueId": "analysis-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for static code analysis",
                     "value": {
@@ -34,19 +34,19 @@
                     }
                 },
                 {
-                    "valueId": "input.code-changes",
+                    "valueId": "input-code-changes",
                     "parameterName": "contextCode",
                     "description": "Code to analyze"
                 },
                 {
-                    "valueId": "input.repo-files",
+                    "valueId": "input-repo-files",
                     "parameterName": "contextRepo",
                     "description": "Repository context"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "analysis.results",
+                    "valueId": "analysis-results",
                     "parameterName": "generatedContent",
                     "description": "Static analysis results"
                 }
@@ -58,7 +58,7 @@
             "dependsOn": [],
             "inputs": [
                 {
-                    "valueId": "search.query",
+                    "valueId": "search-query",
                     "parameterName": "searchQuery",
                     "description": "Search for relevant best practices",
                     "value": {
@@ -68,7 +68,7 @@
             ],
             "outputs": [
                 {
-                    "valueId": "search.results",
+                    "valueId": "search-results",
                     "parameterName": "searchResults",
                     "description": "Best practices search results"
                 }
@@ -83,7 +83,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "review.prompt",
+                    "valueId": "review-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating review comments",
                     "value": {
@@ -91,24 +91,24 @@
                     }
                 },
                 {
-                    "valueId": "analysis.results",
+                    "valueId": "analysis-results",
                     "parameterName": "contextAnalysis",
                     "description": "Static analysis results"
                 },
                 {
-                    "valueId": "search.results",
+                    "valueId": "search-results",
                     "parameterName": "contextBestPractices",
                     "description": "Best practices context"
                 },
                 {
-                    "valueId": "input.code-changes",
+                    "valueId": "input-code-changes",
                     "parameterName": "contextCode",
                     "description": "Code changes being reviewed"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "review.draft",
+                    "valueId": "review-draft",
                     "parameterName": "generatedContent",
                     "description": "Draft review comments"
                 }
@@ -122,7 +122,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "format.prompt",
+                    "valueId": "format-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for formatting review in markdown",
                     "value": {
@@ -130,14 +130,14 @@
                     }
                 },
                 {
-                    "valueId": "review.draft",
+                    "valueId": "review-draft",
                     "parameterName": "contextReview",
                     "description": "Draft review to format"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "review.markdown",
+                    "valueId": "review-markdown",
                     "parameterName": "generatedContent",
                     "description": "Formatted markdown review"
                 }

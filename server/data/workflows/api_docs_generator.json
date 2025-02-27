@@ -2,19 +2,19 @@
     "id": "api-docs-workflow",
     "inputs": [
         {
-            "valueId": "input.source-files",
+            "valueId": "input-source-files",
             "parameterName": "sourceFiles",
             "description": "Source code files to generate documentation for"
         },
         {
-            "valueId": "input.api-type",
+            "valueId": "input-api-type",
             "parameterName": "apiType",
             "description": "Type of API (REST, GraphQL, etc)"
         }
     ],
     "outputs": [
         {
-            "valueId": "docs.markdown",
+            "valueId": "docs-markdown",
             "parameterName": "documentation",
             "description": "Generated API documentation in markdown format"
         }
@@ -26,7 +26,7 @@
             "dependsOn": [],
             "inputs": [
                 {
-                    "valueId": "analysis.prompt",
+                    "valueId": "analysis-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for analyzing API code",
                     "value": {
@@ -34,19 +34,19 @@
                     }
                 },
                 {
-                    "valueId": "input.source-files",
+                    "valueId": "input-source-files",
                     "parameterName": "contextCode",
                     "description": "Source code to analyze"
                 },
                 {
-                    "valueId": "input.api-type",
+                    "valueId": "input-api-type",
                     "parameterName": "apiType",
                     "description": "API type context"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "analysis.structure",
+                    "valueId": "analysis-structure",
                     "parameterName": "generatedContent",
                     "description": "API structure analysis"
                 }
@@ -60,7 +60,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "examples.prompt",
+                    "valueId": "examples-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating API examples",
                     "value": {
@@ -68,14 +68,14 @@
                     }
                 },
                 {
-                    "valueId": "analysis.structure",
+                    "valueId": "analysis-structure",
                     "parameterName": "contextStructure",
                     "description": "API structure to generate examples for"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "examples.content",
+                    "valueId": "examples-content",
                     "parameterName": "generatedContent",
                     "description": "Generated API examples"
                 }
@@ -87,7 +87,7 @@
             "dependsOn": [],
             "inputs": [
                 {
-                    "valueId": "search.query",
+                    "valueId": "search-query",
                     "parameterName": "searchQuery",
                     "description": "Search for API documentation best practices",
                     "value": {
@@ -97,7 +97,7 @@
             ],
             "outputs": [
                 {
-                    "valueId": "search.results",
+                    "valueId": "search-results",
                     "parameterName": "searchResults",
                     "description": "Documentation best practices"
                 }
@@ -113,7 +113,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "docs.prompt",
+                    "valueId": "docs-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating documentation",
                     "value": {
@@ -121,24 +121,24 @@
                     }
                 },
                 {
-                    "valueId": "analysis.structure",
+                    "valueId": "analysis-structure",
                     "parameterName": "contextStructure",
                     "description": "API structure"
                 },
                 {
-                    "valueId": "examples.content",
+                    "valueId": "examples-content",
                     "parameterName": "contextExamples",
                     "description": "API examples"
                 },
                 {
-                    "valueId": "search.results",
+                    "valueId": "search-results",
                     "parameterName": "contextBestPractices",
                     "description": "Documentation best practices"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "docs.draft",
+                    "valueId": "docs-draft",
                     "parameterName": "generatedContent",
                     "description": "Draft API documentation"
                 }
@@ -152,7 +152,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "format.prompt",
+                    "valueId": "format-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for formatting documentation",
                     "value": {
@@ -160,14 +160,14 @@
                     }
                 },
                 {
-                    "valueId": "docs.draft",
+                    "valueId": "docs-draft",
                     "parameterName": "contextDocs",
                     "description": "Draft documentation to format"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "docs.markdown",
+                    "valueId": "docs-markdown",
                     "parameterName": "generatedContent",
                     "description": "Final formatted documentation"
                 }

@@ -2,29 +2,29 @@
     "id": "complex-blog-workflow",
     "inputs": [
         {
-            "valueId": "input.code-changes",
+            "valueId": "input-code-changes",
             "parameterName": "codeChanges",
             "description": "Input code changes"
         },
         {
-            "valueId": "input.web-pages",
+            "valueId": "input-web-pages",
             "parameterName": "webPages",
             "description": "Input web pages"
         },
         {
-            "valueId": "input.repo-files",
+            "valueId": "input-repo-files",
             "parameterName": "repoFiles",
             "description": "Contents of all repository files"
         },
         {
-            "valueId": "input.user-query",
+            "valueId": "input-user-query",
             "parameterName": "userQuery",
             "description": "The user's request for what to write about"
         }
     ],
     "outputs": [
         {
-            "valueId": "blog.markdown",
+            "valueId": "blog-markdown",
             "parameterName": "markdownPost",
             "description": "Final blog post in markdown format"
         }
@@ -36,7 +36,7 @@
             "dependsOn": [],
             "inputs": [
                 {
-                    "valueId": "outline.query",
+                    "valueId": "outline-query",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating the blog post outline",
                     "value": {
@@ -44,29 +44,29 @@
                     }
                 },
                 {
-                    "valueId": "input.user-query",
+                    "valueId": "input-user-query",
                     "parameterName": "userQuery",
                     "description": "User's blog post topic request"
                 },
                 {
-                    "valueId": "input.code-changes",
+                    "valueId": "input-code-changes",
                     "parameterName": "contextCodeChanges",
                     "description": "Code changes to write about"
                 },
                 {
-                    "valueId": "input.web-pages",
+                    "valueId": "input-web-pages",
                     "parameterName": "contextWebPages",
                     "description": "Web pages visited during coding"
                 },
                 {
-                    "valueId": "input.repo-files",
+                    "valueId": "input-repo-files",
                     "parameterName": "contextRepoFiles",
                     "description": "Repository files for additional context"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "outline.content",
+                    "valueId": "outline-content",
                     "parameterName": "generatedContent",
                     "description": "Blog post outline"
                 }
@@ -78,37 +78,37 @@
             "dependsOn": [],
             "inputs": [
                 {
-                    "valueId": "search.query-prompt",
+                    "valueId": "search-query-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating the search query",
                     "value": {
-                        "query": "Based on the provided code changes and web pages, generate a single, focused search query that will help enhance the blog post about this specific topic. Focus on:\n1. Technical concepts and frameworks mentioned in the code\n2. Best practices and patterns related to the implementation\n3. Common challenges and solutions\n4. Documentation and reference materials\n\nIMPORTANT: Your response must be in this exact format:\n{\n  \"search.query\": {\n    \"description\": \"Generated search query\",\n    \"value\": { \"searchQuery\": \"YOUR SEARCH QUERY HERE\" }\n  }\n}"
+                        "query": "Based on the provided code changes and web pages, generate a single, focused search query that will help enhance the blog post about this specific topic. Focus on:\n1. Technical concepts and frameworks mentioned in the code\n2. Best practices and patterns related to the implementation\n3. Common challenges and solutions\n4. Documentation and reference materials\n\nIMPORTANT: Your response must be in this exact format:\n{\n  \"search-query\": {\n    \"description\": \"Generated search query\",\n    \"value\": { \"searchQuery\": \"YOUR SEARCH QUERY HERE\" }\n  }\n}"
                     }
                 },
                 {
-                    "valueId": "input.user-query",
+                    "valueId": "input-user-query",
                     "parameterName": "userQuery",
                     "description": "User's blog post topic request"
                 },
                 {
-                    "valueId": "input.code-changes",
+                    "valueId": "input-code-changes",
                     "parameterName": "contextCodeChanges",
                     "description": "Code changes to generate search query for"
                 },
                 {
-                    "valueId": "input.web-pages",
+                    "valueId": "input-web-pages",
                     "parameterName": "contextWebPages",
                     "description": "Web pages to consider for search context"
                 },
                 {
-                    "valueId": "input.repo-files",
+                    "valueId": "input-repo-files",
                     "parameterName": "contextRepoFiles",
                     "description": "Repository files for search context"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "search.query",
+                    "valueId": "search-query",
                     "parameterName": "generatedContent",
                     "description": "Generated search query"
                 }
@@ -122,14 +122,14 @@
             ],
             "inputs": [
                 {
-                    "valueId": "search.query",
+                    "valueId": "search-query",
                     "parameterName": "searchQuery",
                     "description": "Query to search for"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "search.results",
+                    "valueId": "search-results",
                     "parameterName": "searchResults",
                     "description": "Search results"
                 }
@@ -144,7 +144,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "blog.draft-query",
+                    "valueId": "blog-draft-query",
                     "parameterName": "mainQuery",
                     "description": "Instructions for writing the draft blog post",
                     "value": {
@@ -152,34 +152,34 @@
                     }
                 },
                 {
-                    "valueId": "input.user-query",
+                    "valueId": "input-user-query",
                     "parameterName": "userQuery",
                     "description": "User's blog post topic request"
                 },
                 {
-                    "valueId": "input.code-changes",
+                    "valueId": "input-code-changes",
                     "parameterName": "contextCodeChanges",
                     "description": "Code changes to write about"
                 },
                 {
-                    "valueId": "outline.content",
+                    "valueId": "outline-content",
                     "parameterName": "contextOutline",
                     "description": "Blog post outline to follow"
                 },
                 {
-                    "valueId": "search.results",
+                    "valueId": "search-results",
                     "parameterName": "contextSearchResults",
                     "description": "Search results for additional context"
                 },
                 {
-                    "valueId": "input.repo-files",
+                    "valueId": "input-repo-files",
                     "parameterName": "contextRepoFiles",
                     "description": "Repository files for additional context"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "blog.draft",
+                    "valueId": "blog-draft",
                     "parameterName": "generatedContent",
                     "description": "Draft blog post"
                 }
@@ -194,7 +194,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "blog.refinement-query",
+                    "valueId": "blog-refinement-query",
                     "parameterName": "mainQuery",
                     "description": "Instructions for refining the blog post",
                     "value": {
@@ -202,29 +202,29 @@
                     }
                 },
                 {
-                    "valueId": "input.user-query",
+                    "valueId": "input-user-query",
                     "parameterName": "userQuery",
                     "description": "User's blog post topic request"
                 },
                 {
-                    "valueId": "blog.draft",
+                    "valueId": "blog-draft",
                     "parameterName": "contextDraftPost",
                     "description": "Draft blog post to refine"
                 },
                 {
-                    "valueId": "search.results",
+                    "valueId": "search-results",
                     "parameterName": "contextSearchResults",
                     "description": "Search results for additional context"
                 },
                 {
-                    "valueId": "input.repo-files",
+                    "valueId": "input-repo-files",
                     "parameterName": "contextRepoFiles",
                     "description": "Repository files for additional context"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "blog.final",
+                    "valueId": "blog-final",
                     "parameterName": "generatedContent",
                     "description": "Final refined blog post"
                 }
@@ -238,7 +238,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "blog.markdown-prompt",
+                    "valueId": "blog-markdown-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for converting the blog post to markdown",
                     "value": {
@@ -246,19 +246,19 @@
                     }
                 },
                 {
-                    "valueId": "input.user-query",
+                    "valueId": "input-user-query",
                     "parameterName": "userQuery",
                     "description": "User's blog post topic request"
                 },
                 {
-                    "valueId": "blog.final",
+                    "valueId": "blog-final",
                     "parameterName": "contextBlogPost",
                     "description": "Final blog post to convert to markdown"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "blog.markdown",
+                    "valueId": "blog-markdown",
                     "parameterName": "generatedContent",
                     "description": "Markdown version of the blog post"
                 }

@@ -2,19 +2,19 @@
     "id": "test-generator-workflow",
     "inputs": [
         {
-            "valueId": "input.source-code",
+            "valueId": "input-source-code",
             "parameterName": "sourceCode",
             "description": "Source code to generate tests for"
         },
         {
-            "valueId": "input.test-framework",
+            "valueId": "input-test-framework",
             "parameterName": "testFramework",
             "description": "Testing framework to use (Jest, Mocha, etc)"
         }
     ],
     "outputs": [
         {
-            "valueId": "tests.code",
+            "valueId": "tests-code",
             "parameterName": "testCode",
             "description": "Generated test cases"
         }
@@ -26,7 +26,7 @@
             "dependsOn": [],
             "inputs": [
                 {
-                    "valueId": "analysis.prompt",
+                    "valueId": "analysis-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for analyzing code for test cases",
                     "value": {
@@ -34,14 +34,14 @@
                     }
                 },
                 {
-                    "valueId": "input.source-code",
+                    "valueId": "input-source-code",
                     "parameterName": "contextCode",
                     "description": "Source code to analyze"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "analysis.scenarios",
+                    "valueId": "analysis-scenarios",
                     "parameterName": "generatedContent",
                     "description": "Test scenario analysis"
                 }
@@ -53,7 +53,7 @@
             "dependsOn": [],
             "inputs": [
                 {
-                    "valueId": "search.query",
+                    "valueId": "search-query",
                     "parameterName": "searchQuery",
                     "description": "Search for relevant testing patterns",
                     "value": {
@@ -63,7 +63,7 @@
             ],
             "outputs": [
                 {
-                    "valueId": "search.results",
+                    "valueId": "search-results",
                     "parameterName": "searchResults",
                     "description": "Testing patterns and best practices"
                 }
@@ -77,7 +77,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "testdata.prompt",
+                    "valueId": "testdata-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating test data",
                     "value": {
@@ -85,14 +85,14 @@
                     }
                 },
                 {
-                    "valueId": "analysis.scenarios",
+                    "valueId": "analysis-scenarios",
                     "parameterName": "contextScenarios",
                     "description": "Test scenarios to generate data for"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "testdata.content",
+                    "valueId": "testdata-content",
                     "parameterName": "generatedContent",
                     "description": "Generated test data"
                 }
@@ -108,7 +108,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "testcode.prompt",
+                    "valueId": "testcode-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating test code",
                     "value": {
@@ -116,29 +116,29 @@
                     }
                 },
                 {
-                    "valueId": "input.test-framework",
+                    "valueId": "input-test-framework",
                     "parameterName": "testFramework",
                     "description": "Testing framework to use"
                 },
                 {
-                    "valueId": "analysis.scenarios",
+                    "valueId": "analysis-scenarios",
                     "parameterName": "contextScenarios",
                     "description": "Test scenarios"
                 },
                 {
-                    "valueId": "testdata.content",
+                    "valueId": "testdata-content",
                     "parameterName": "contextTestData",
                     "description": "Test data"
                 },
                 {
-                    "valueId": "search.results",
+                    "valueId": "search-results",
                     "parameterName": "contextBestPractices",
                     "description": "Testing best practices"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "tests.draft",
+                    "valueId": "tests-draft",
                     "parameterName": "generatedContent",
                     "description": "Draft test code"
                 }
@@ -152,7 +152,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "format.prompt",
+                    "valueId": "format-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for formatting test code",
                     "value": {
@@ -160,14 +160,14 @@
                     }
                 },
                 {
-                    "valueId": "tests.draft",
+                    "valueId": "tests-draft",
                     "parameterName": "contextTests",
                     "description": "Draft test code to format"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "tests.code",
+                    "valueId": "tests-code",
                     "parameterName": "generatedContent",
                     "description": "Final formatted test code"
                 }

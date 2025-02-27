@@ -45,7 +45,8 @@
             "properties": {
                 "valueId": {
                     "type": "string",
-                    "description": "Global unique identifier for this value throughout the workflow"
+                    "description": "Global unique identifier for this value throughout the workflow",
+                    "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$"
                 },
                 "parameterName": {
                     "type": "string",

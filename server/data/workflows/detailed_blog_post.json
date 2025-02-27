@@ -2,34 +2,34 @@
     "id": "detailed-blog-workflow",
     "inputs": [
         {
-            "valueId": "input.code-changes",
+            "valueId": "input-code-changes",
             "parameterName": "codeChanges",
             "description": "Input code changes"
         },
         {
-            "valueId": "input.web-pages",
+            "valueId": "input-web-pages",
             "parameterName": "webPages",
             "description": "Input web pages"
         },
         {
-            "valueId": "input.repo-files",
+            "valueId": "input-repo-files",
             "parameterName": "repoFiles",
             "description": "Contents of all repository files"
         },
         {
-            "valueId": "input.user-query",
+            "valueId": "input-user-query",
             "parameterName": "userQuery",
             "description": "The user's request for what to write about"
         }
     ],
     "outputs": [
         {
-            "valueId": "blog.markdown",
+            "valueId": "blog-markdown",
             "parameterName": "markdownPost",
             "description": "Final blog post in markdown format"
         },
         {
-            "valueId": "social.content",
+            "valueId": "social-content",
             "parameterName": "socialPost",
             "description": "Social media post promoting the blog content"
         }
@@ -41,7 +41,7 @@
             "dependsOn": [],
             "inputs": [
                 {
-                    "valueId": "topic.prompt",
+                    "valueId": "topic-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for analyzing the blog topic",
                     "value": {
@@ -49,24 +49,24 @@
                     }
                 },
                 {
-                    "valueId": "input.user-query",
+                    "valueId": "input-user-query",
                     "parameterName": "userQuery",
                     "description": "User's blog post topic request"
                 },
                 {
-                    "valueId": "input.code-changes",
+                    "valueId": "input-code-changes",
                     "parameterName": "contextCodeChanges",
                     "description": "Code changes to write about"
                 },
                 {
-                    "valueId": "input.web-pages",
+                    "valueId": "input-web-pages",
                     "parameterName": "contextWebPages",
                     "description": "Web pages visited during coding"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "topic.analysis",
+                    "valueId": "topic-analysis",
                     "parameterName": "generatedContent",
                     "description": "Topic analysis results"
                 }
@@ -80,7 +80,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "research.prompt",
+                    "valueId": "research-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating research queries",
                     "value": {
@@ -88,14 +88,14 @@
                     }
                 },
                 {
-                    "valueId": "topic.analysis",
+                    "valueId": "topic-analysis",
                     "parameterName": "contextTopicAnalysis",
                     "description": "Analysis of the blog topic"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "research.queries",
+                    "valueId": "research-queries",
                     "parameterName": "generatedContent",
                     "description": "Generated research queries"
                 }
@@ -109,14 +109,14 @@
             ],
             "inputs": [
                 {
-                    "valueId": "research.queries",
+                    "valueId": "research-queries",
                     "parameterName": "searchQuery",
                     "description": "Research queries to execute"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "research.results",
+                    "valueId": "research-results",
                     "parameterName": "searchResults",
                     "description": "Research results"
                 }
@@ -130,7 +130,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "synthesis.prompt",
+                    "valueId": "synthesis-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for synthesizing research",
                     "value": {
@@ -138,19 +138,19 @@
                     }
                 },
                 {
-                    "valueId": "research.results",
+                    "valueId": "research-results",
                     "parameterName": "contextResearch",
                     "description": "Research results to synthesize"
                 },
                 {
-                    "valueId": "topic.analysis",
+                    "valueId": "topic-analysis",
                     "parameterName": "contextTopicAnalysis",
                     "description": "Topic analysis for context"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "synthesis.insights",
+                    "valueId": "synthesis-insights",
                     "parameterName": "generatedContent",
                     "description": "Synthesized research insights"
                 }
@@ -164,7 +164,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "examples.prompt",
+                    "valueId": "examples-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for extracting code examples",
                     "value": {
@@ -172,19 +172,19 @@
                     }
                 },
                 {
-                    "valueId": "input.code-changes",
+                    "valueId": "input-code-changes",
                     "parameterName": "contextCode",
                     "description": "Code changes to extract from"
                 },
                 {
-                    "valueId": "topic.analysis",
+                    "valueId": "topic-analysis",
                     "parameterName": "contextTopicAnalysis",
                     "description": "Topic analysis for guidance"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "examples.prepared",
+                    "valueId": "examples-prepared",
                     "parameterName": "generatedContent",
                     "description": "Prepared code examples"
                 }
@@ -199,7 +199,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "outline.prompt",
+                    "valueId": "outline-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for creating detailed outline",
                     "value": {
@@ -207,24 +207,24 @@
                     }
                 },
                 {
-                    "valueId": "topic.analysis",
+                    "valueId": "topic-analysis",
                     "parameterName": "contextTopicAnalysis",
                     "description": "Topic analysis"
                 },
                 {
-                    "valueId": "synthesis.insights",
+                    "valueId": "synthesis-insights",
                     "parameterName": "contextInsights",
                     "description": "Research insights"
                 },
                 {
-                    "valueId": "examples.prepared",
+                    "valueId": "examples-prepared",
                     "parameterName": "contextExamples",
                     "description": "Prepared code examples"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "outline.detailed",
+                    "valueId": "outline-detailed",
                     "parameterName": "generatedContent",
                     "description": "Detailed blog post outline"
                 }
@@ -238,7 +238,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "sections.prompt",
+                    "valueId": "sections-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for writing individual sections",
                     "value": {
@@ -246,24 +246,24 @@
                     }
                 },
                 {
-                    "valueId": "outline.detailed",
+                    "valueId": "outline-detailed",
                     "parameterName": "contextOutline",
                     "description": "Detailed outline to follow"
                 },
                 {
-                    "valueId": "synthesis.insights",
+                    "valueId": "synthesis-insights",
                     "parameterName": "contextInsights",
                     "description": "Research insights to incorporate"
                 },
                 {
-                    "valueId": "examples.prepared",
+                    "valueId": "examples-prepared",
                     "parameterName": "contextExamples",
                     "description": "Code examples to include"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "sections.draft",
+                    "valueId": "sections-draft",
                     "parameterName": "generatedContent",
                     "description": "Draft sections of the blog post"
                 }
@@ -277,7 +277,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "review.prompt",
+                    "valueId": "review-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for technical review",
                     "value": {
@@ -285,19 +285,19 @@
                     }
                 },
                 {
-                    "valueId": "sections.draft",
+                    "valueId": "sections-draft",
                     "parameterName": "contextDraft",
                     "description": "Draft sections to review"
                 },
                 {
-                    "valueId": "topic.analysis",
+                    "valueId": "topic-analysis",
                     "parameterName": "contextTopicAnalysis",
                     "description": "Original topic analysis"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "review.feedback",
+                    "valueId": "review-feedback",
                     "parameterName": "generatedContent",
                     "description": "Technical review feedback"
                 }
@@ -311,7 +311,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "revision.prompt",
+                    "valueId": "revision-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for revision",
                     "value": {
@@ -319,19 +319,19 @@
                     }
                 },
                 {
-                    "valueId": "sections.draft",
+                    "valueId": "sections-draft",
                     "parameterName": "contextDraft",
                     "description": "Original draft"
                 },
                 {
-                    "valueId": "review.feedback",
+                    "valueId": "review-feedback",
                     "parameterName": "contextFeedback",
                     "description": "Technical review feedback"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "blog.revised",
+                    "valueId": "blog-revised",
                     "parameterName": "generatedContent",
                     "description": "Revised blog post"
                 }
@@ -345,7 +345,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "readability.prompt",
+                    "valueId": "readability-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for checking readability",
                     "value": {
@@ -353,14 +353,14 @@
                     }
                 },
                 {
-                    "valueId": "blog.revised",
+                    "valueId": "blog-revised",
                     "parameterName": "contextBlog",
                     "description": "Revised blog post to analyze"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "readability.feedback",
+                    "valueId": "readability-feedback",
                     "parameterName": "generatedContent",
                     "description": "Readability analysis and suggestions"
                 }
@@ -374,7 +374,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "seo.prompt",
+                    "valueId": "seo-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for SEO optimization",
                     "value": {
@@ -382,19 +382,19 @@
                     }
                 },
                 {
-                    "valueId": "blog.revised",
+                    "valueId": "blog-revised",
                     "parameterName": "contextBlog",
                     "description": "Revised blog post to optimize"
                 },
                 {
-                    "valueId": "topic.analysis",
+                    "valueId": "topic-analysis",
                     "parameterName": "contextTopicAnalysis",
                     "description": "Original topic analysis for context"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "seo.suggestions",
+                    "valueId": "seo-suggestions",
                     "parameterName": "generatedContent",
                     "description": "SEO optimization suggestions"
                 }
@@ -409,7 +409,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "polish.prompt",
+                    "valueId": "polish-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for final polish",
                     "value": {
@@ -417,24 +417,24 @@
                     }
                 },
                 {
-                    "valueId": "blog.revised",
+                    "valueId": "blog-revised",
                     "parameterName": "contextBlog",
                     "description": "Revised blog post"
                 },
                 {
-                    "valueId": "readability.feedback",
+                    "valueId": "readability-feedback",
                     "parameterName": "contextReadability",
                     "description": "Readability suggestions"
                 },
                 {
-                    "valueId": "seo.suggestions",
+                    "valueId": "seo-suggestions",
                     "parameterName": "contextSEO",
                     "description": "SEO optimization suggestions"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "blog.polished",
+                    "valueId": "blog-polished",
                     "parameterName": "generatedContent",
                     "description": "Polished blog post"
                 }
@@ -448,7 +448,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "format.prompt",
+                    "valueId": "format-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for markdown formatting",
                     "value": {
@@ -456,19 +456,19 @@
                     }
                 },
                 {
-                    "valueId": "blog.polished",
+                    "valueId": "blog-polished",
                     "parameterName": "contextBlog",
                     "description": "Polished blog post to format"
                 },
                 {
-                    "valueId": "seo.suggestions",
+                    "valueId": "seo-suggestions",
                     "parameterName": "contextSEO",
                     "description": "SEO guidelines to follow"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "blog.markdown",
+                    "valueId": "blog-markdown",
                     "parameterName": "generatedContent",
                     "description": "Final formatted blog post"
                 }
@@ -482,7 +482,7 @@
             ],
             "inputs": [
                 {
-                    "valueId": "social.prompt",
+                    "valueId": "social-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for creating social media content",
                     "value": {
@@ -490,24 +490,24 @@
                     }
                 },
                 {
-                    "valueId": "blog.markdown",
+                    "valueId": "blog-markdown",
                     "parameterName": "contextBlog",
                     "description": "Final blog post to promote"
                 },
                 {
-                    "valueId": "topic.analysis",
+                    "valueId": "topic-analysis",
                     "parameterName": "contextTopicAnalysis",
                     "description": "Original topic analysis"
                 },
                 {
-                    "valueId": "seo.suggestions",
+                    "valueId": "seo-suggestions",
                     "parameterName": "contextSEO",
                     "description": "SEO keywords and topics to include"
                 }
             ],
             "outputs": [
                 {
-                    "valueId": "social.content",
+                    "valueId": "social-content",
                     "parameterName": "generatedContent",
                     "description": "Generated social media content"
                 }
