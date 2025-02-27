@@ -17,6 +17,7 @@ export class WorkflowEngine {
   ) {
     this.valueStore = new Map();
     this.validateTaskDependencies();
+    this.validateUniqueValueIds();
   }
 
   private validateTaskDependencies(): void {
@@ -31,6 +32,46 @@ export class WorkflowEngine {
         }
       }
     }
+  }
+
+  // Validate valueIds to prevent duplicates across all possible sources
+  private validateUniqueValueIds(): void {
+    // Track all value IDs and their sources for detailed error reporting
+    const valueIdSources = new Map<string, { type: string, location: string }>();
+
+    // Check workflow inputs
+    for (const inputMapping of this.inputMappings) {
+      this.checkValueIdUniqueness(inputMapping.valueId, 'workflow input', valueIdSources);
+    }
+
+    // Check all tasks for both static input values and outputs
+    for (const task of this.tasks) {
+      // Check task inputs with static values
+      for (const inputMapping of task.inputParameterMappings) {
+        // Only consider inputs with static values as these create new value IDs
+        if ('value' in inputMapping && inputMapping.value !== undefined) {
+          this.checkValueIdUniqueness(inputMapping.valueId, `static input in task "${task.id}"`, valueIdSources);
+        }
+      }
+
+      // Check task outputs
+      for (const outputMapping of task.outputParameterMappings) {
+        this.checkValueIdUniqueness(outputMapping.valueId, `output from task "${task.id}"`, valueIdSources);
+      }
+    }
+  }
+
+  // Helper method to check value ID uniqueness and track sources
+  private checkValueIdUniqueness(valueId: string, source: string, valueIdSources: Map<string, { type: string, location: string }>): void {
+    if (valueIdSources.has(valueId)) {
+      const existingSource = valueIdSources.get(valueId);
+      throw new WorkflowValidationError(
+        `Duplicate valueId "${valueId}" detected. It's already defined as ${existingSource?.type} in ${existingSource?.location}, and is being redefined as ${source}.`
+      );
+    }
+
+    const sourceType = source.includes('input') ? 'input' : 'output';
+    valueIdSources.set(valueId, { type: sourceType, location: source });
   }
 
   private validateInputs(inputs: Value[]): void {
