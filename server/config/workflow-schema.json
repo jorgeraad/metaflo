@@ -57,7 +57,65 @@
                     "description": "Human-readable description of what this parameter represents"
                 },
                 "value": {
-                    "description": "Optional static value that can be provided directly in the workflow definition"
+                    "description": "Optional static value that can be provided directly in the workflow definition",
+                    "oneOf": [
+                        {
+                            "type": [
+                                "string",
+                                "number",
+                                "boolean",
+                                "object",
+                                "array"
+                            ]
+                        },
+                        {
+                            "$ref": "#/definitions/loopRef"
+                        },
+                        {
+                            "$ref": "#/definitions/loopRefs"
+                        },
+                        {
+                            "$ref": "#/definitions/loopMetadata"
+                        }
+                    ]
+                }
+            }
+        },
+        "loopRef": {
+            "type": "object",
+            "required": [
+                "loopRef"
+            ],
+            "properties": {
+                "loopRef": {
+                    "type": "string",
+                    "description": "Reference to a specific iteration output in a loop task",
+                    "pattern": "^[a-zA-Z0-9-_]+\\.(\\d+|\\$all|\\$current[+-]?\\d*|\\$last)(\\.[a-zA-Z0-9-_]+)+$"
+                }
+            }
+        },
+        "loopRefs": {
+            "type": "object",
+            "required": [
+                "loopRefs"
+            ],
+            "properties": {
+                "loopRefs": {
+                    "type": "string",
+                    "description": "Multiple references to iteration outputs in a loop task"
+                }
+            }
+        },
+        "loopMetadata": {
+            "type": "object",
+            "required": [
+                "loopMetadata"
+            ],
+            "properties": {
+                "loopMetadata": {
+                    "type": "string",
+                    "description": "Reference to loop metadata like current iteration index",
+                    "pattern": "^[a-zA-Z0-9-_]+\\.\\$[a-zA-Z]+$"
                 }
             }
         },
@@ -79,7 +137,8 @@
                     "type": "string",
                     "enum": [
                         "LLM",
-                        "SEARCH"
+                        "SEARCH",
+                        "LOOP"
                     ],
                     "description": "The type of task to execute"
                 },
