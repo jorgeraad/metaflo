@@ -38,7 +38,6 @@
         {
             "id": "topic-analysis",
             "type": "LLM",
-            "dependsOn": [],
             "inputs": [
                 {
                     "valueId": "topic-prompt",
@@ -75,9 +74,6 @@
         {
             "id": "research-query-generation",
             "type": "LLM",
-            "dependsOn": [
-                "topic-analysis"
-            ],
             "inputs": [
                 {
                     "valueId": "research-prompt",
@@ -104,9 +100,6 @@
         {
             "id": "technical-research",
             "type": "SEARCH",
-            "dependsOn": [
-                "research-query-generation"
-            ],
             "inputs": [
                 {
                     "valueId": "research-queries",
@@ -125,9 +118,6 @@
         {
             "id": "research-synthesis",
             "type": "LLM",
-            "dependsOn": [
-                "technical-research"
-            ],
             "inputs": [
                 {
                     "valueId": "synthesis-prompt",
@@ -159,9 +149,6 @@
         {
             "id": "code-example-extraction",
             "type": "LLM",
-            "dependsOn": [
-                "topic-analysis"
-            ],
             "inputs": [
                 {
                     "valueId": "examples-prompt",
@@ -193,10 +180,6 @@
         {
             "id": "detailed-outline",
             "type": "LLM",
-            "dependsOn": [
-                "research-synthesis",
-                "code-example-extraction"
-            ],
             "inputs": [
                 {
                     "valueId": "outline-prompt",
@@ -233,9 +216,6 @@
         {
             "id": "section-writing",
             "type": "LLM",
-            "dependsOn": [
-                "detailed-outline"
-            ],
             "inputs": [
                 {
                     "valueId": "sections-prompt",
@@ -272,9 +252,6 @@
         {
             "id": "technical-review",
             "type": "LLM",
-            "dependsOn": [
-                "section-writing"
-            ],
             "inputs": [
                 {
                     "valueId": "review-prompt",
@@ -306,9 +283,6 @@
         {
             "id": "revision",
             "type": "LLM",
-            "dependsOn": [
-                "technical-review"
-            ],
             "inputs": [
                 {
                     "valueId": "revision-prompt",
@@ -340,9 +314,6 @@
         {
             "id": "readability-check",
             "type": "LLM",
-            "dependsOn": [
-                "revision"
-            ],
             "inputs": [
                 {
                     "valueId": "readability-prompt",
@@ -369,9 +340,6 @@
         {
             "id": "seo-optimization",
             "type": "LLM",
-            "dependsOn": [
-                "revision"
-            ],
             "inputs": [
                 {
                     "valueId": "seo-prompt",
@@ -403,10 +371,6 @@
         {
             "id": "final-polish",
             "type": "LLM",
-            "dependsOn": [
-                "readability-check",
-                "seo-optimization"
-            ],
             "inputs": [
                 {
                     "valueId": "polish-prompt",
@@ -443,9 +407,6 @@
         {
             "id": "markdown-formatting",
             "type": "LLM",
-            "dependsOn": [
-                "final-polish"
-            ],
             "inputs": [
                 {
                     "valueId": "format-prompt",
@@ -477,9 +438,6 @@
         {
             "id": "social-content-generation",
             "type": "LLM",
-            "dependsOn": [
-                "markdown-formatting"
-            ],
             "inputs": [
                 {
                     "valueId": "social-prompt",
