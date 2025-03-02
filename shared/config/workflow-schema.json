@@ -124,7 +124,6 @@
             "required": [
                 "id",
                 "type",
-                "dependsOn",
                 "inputs",
                 "outputs"
             ],
@@ -141,13 +140,6 @@
                         "LOOP"
                     ],
                     "description": "The type of task to execute"
-                },
-                "dependsOn": {
-                    "type": "array",
-                    "description": "List of task IDs that must complete before this task can start",
-                    "items": {
-                        "type": "string"
-                    }
                 },
                 "inputs": {
                     "type": "array",

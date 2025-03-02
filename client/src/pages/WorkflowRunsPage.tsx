@@ -1,29 +1,20 @@
 import { FC, useState } from 'react';
 import React from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { GET_WORKFLOW_RUNS } from '../services/graphql';
 import PageLayout from '../components/PageLayout';
 import Card from '../components/Card';
 import { Input, Select } from '../components/FormControls';
-import LoadingState from '../components/LoadingState';
-import StatusBadge from '../components/StatusBadge';
+import WorkflowRunsList from '../components/WorkflowRunsList';
 
 type WorkflowRunsParams = {
+    [key: string]: string | undefined;
     workflowId: string;
 };
 
-interface WorkflowRun {
-    id: string;
-    workflowId: string;
-    status: 'RUNNING' | 'COMPLETED' | 'FAILED';
-    startedAt: string;
-    completedAt?: string;
-    duration?: string;
-}
-
 const WorkflowRunsPage: FC = () => {
-    const { workflowId } = useParams<WorkflowRunsParams>();
+    const { workflowId } = useParams<WorkflowRunsParams>() as WorkflowRunsParams;
     const [status, setStatus] = useState<string>('all');
     const [startDate, setStartDate] = useState<string>('');
     const [endDate, setEndDate] = useState<string>('');
@@ -44,20 +35,6 @@ const WorkflowRunsPage: FC = () => {
         { value: 'failed', label: 'Failed' },
         { value: 'running', label: 'Running' }
     ];
-
-    const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleString();
-    };
-
-    const formatDuration = (duration: string) => {
-        const ms = parseInt(duration);
-        if (isNaN(ms)) return 'N/A';
-        const seconds = Math.floor(ms / 1000);
-        if (seconds < 60) return `${seconds}s`;
-        const minutes = Math.floor(seconds / 60);
-        const remainingSeconds = seconds % 60;
-        return `${minutes}m ${remainingSeconds}s`;
-    };
 
     return (
         <PageLayout
@@ -89,45 +66,12 @@ const WorkflowRunsPage: FC = () => {
                 </div>
             </Card>
 
-            <div className="runs-list">
-                {loading ? (
-                    <LoadingState message="Loading workflow runs..." />
-                ) : error ? (
-                    <Card variant="default">
-                        <p className="error-state">Error loading workflow runs: {error.message}</p>
-                    </Card>
-                ) : data?.workflowRuns?.length > 0 ? (
-                    data.workflowRuns.map((run: WorkflowRun) => (
-                        <Link
-                            to={`/workflows/${workflowId}/runs/${run.id}`}
-                            key={run.id}
-                            style={{ textDecoration: 'none' }}
-                        >
-                            <Card variant="default" className="run-card">
-                                <div className="run-info">
-                                    <div className="run-header">
-                                        <h3>Run #{run.id}</h3>
-                                        <StatusBadge status={run.status} />
-                                    </div>
-                                    <div className="run-details">
-                                        <span>Started: {formatDate(run.startedAt)}</span>
-                                        {run.completedAt && (
-                                            <span>Completed: {formatDate(run.completedAt)}</span>
-                                        )}
-                                        {run.duration && (
-                                            <span>Duration: {formatDuration(run.duration)}</span>
-                                        )}
-                                    </div>
-                                </div>
-                            </Card>
-                        </Link>
-                    ))
-                ) : (
-                    <Card variant="default">
-                        <p className="empty-state">No runs found for this workflow</p>
-                    </Card>
-                )}
-            </div>
+            <WorkflowRunsList
+                workflowId={workflowId}
+                runs={data?.workflowRuns}
+                loading={loading}
+                error={error}
+            />
         </PageLayout>
     );
 };

@@ -109,7 +109,6 @@ query GetWorkflow($id: ID!) {
       type
       name
       config
-      dependsOn
     }
     createdAt
     updatedAt
@@ -164,7 +163,6 @@ mutation CreateWorkflow($input: CreateWorkflowInput!) {
       type
       name
       config
-      dependsOn
     }
   }
 }
@@ -180,7 +178,6 @@ mutation UpdateWorkflow($id: ID!, $input: UpdateWorkflowInput!) {
       type
       name
       config
-      dependsOn
     }
   }
 }
@@ -219,7 +216,6 @@ type Task {
   type: TaskType!
   name: String!
   config: JSON!
-  dependsOn: [ID!]!
 }
 
 type WorkflowRun {
@@ -273,7 +269,6 @@ input CreateTaskInput {
   type: TaskType!
   name: String!
   config: JSON!
-  dependsOn: [ID!]!
 }
 
 input UpdateWorkflowInput {

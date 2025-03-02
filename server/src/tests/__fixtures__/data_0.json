@@ -53,7 +53,6 @@
         {
             "id": "outline-generation",
             "type": "LLM",
-            "dependsOn": [],
             "inputs": [
                 {
                     "valueId": "outline.query",
@@ -87,7 +86,6 @@
         {
             "id": "search-query-generation",
             "type": "LLM",
-            "dependsOn": [],
             "inputs": [
                 {
                     "valueId": "search.query-prompt",
@@ -121,9 +119,6 @@
         {
             "id": "search-execution",
             "type": "SEARCH",
-            "dependsOn": [
-                "search-query-generation"
-            ],
             "inputs": [
                 {
                     "valueId": "search.query",
@@ -142,10 +137,6 @@
         {
             "id": "draft-generation",
             "type": "LLM",
-            "dependsOn": [
-                "outline-generation",
-                "search-execution"
-            ],
             "inputs": [
                 {
                     "valueId": "blog.draft-query",
@@ -184,10 +175,6 @@
         {
             "id": "post-refinement",
             "type": "LLM",
-            "dependsOn": [
-                "draft-generation",
-                "search-execution"
-            ],
             "inputs": [
                 {
                     "valueId": "blog.refinement-query",
@@ -221,9 +208,6 @@
         {
             "id": "markdown-conversion",
             "type": "LLM",
-            "dependsOn": [
-                "post-refinement"
-            ],
             "inputs": [
                 {
                     "valueId": "blog.markdown-prompt",

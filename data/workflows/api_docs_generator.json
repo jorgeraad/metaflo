@@ -23,7 +23,6 @@
         {
             "id": "code-analysis",
             "type": "LLM",
-            "dependsOn": [],
             "inputs": [
                 {
                     "valueId": "analysis-prompt",
@@ -55,9 +54,6 @@
         {
             "id": "examples-generation",
             "type": "LLM",
-            "dependsOn": [
-                "code-analysis"
-            ],
             "inputs": [
                 {
                     "valueId": "examples-prompt",
@@ -84,7 +80,6 @@
         {
             "id": "best-practices-search",
             "type": "SEARCH",
-            "dependsOn": [],
             "inputs": [
                 {
                     "valueId": "search-query",
@@ -106,11 +101,6 @@
         {
             "id": "docs-generation",
             "type": "LLM",
-            "dependsOn": [
-                "code-analysis",
-                "examples-generation",
-                "best-practices-search"
-            ],
             "inputs": [
                 {
                     "valueId": "docs-prompt",
@@ -147,9 +137,6 @@
         {
             "id": "markdown-formatting",
             "type": "LLM",
-            "dependsOn": [
-                "docs-generation"
-            ],
             "inputs": [
                 {
                     "valueId": "format-prompt",

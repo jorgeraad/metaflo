@@ -23,7 +23,6 @@
         {
             "id": "code-analysis",
             "type": "LLM",
-            "dependsOn": [],
             "inputs": [
                 {
                     "valueId": "analysis-prompt",
@@ -50,7 +49,6 @@
         {
             "id": "testing-patterns-search",
             "type": "SEARCH",
-            "dependsOn": [],
             "inputs": [
                 {
                     "valueId": "search-query",
@@ -72,9 +70,6 @@
         {
             "id": "test-data-generation",
             "type": "LLM",
-            "dependsOn": [
-                "code-analysis"
-            ],
             "inputs": [
                 {
                     "valueId": "testdata-prompt",
@@ -101,11 +96,6 @@
         {
             "id": "test-code-generation",
             "type": "LLM",
-            "dependsOn": [
-                "code-analysis",
-                "testing-patterns-search",
-                "test-data-generation"
-            ],
             "inputs": [
                 {
                     "valueId": "testcode-prompt",
@@ -147,9 +137,6 @@
         {
             "id": "code-formatting",
             "type": "LLM",
-            "dependsOn": [
-                "test-code-generation"
-            ],
             "inputs": [
                 {
                     "valueId": "format-prompt",

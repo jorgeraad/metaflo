@@ -36,7 +36,6 @@ export const GET_WORKFLOW = gql`
         tasks {
           id
           type
-          dependsOn
           inputs {
             valueId
             parameterName
@@ -116,7 +115,6 @@ export const CREATE_WORKFLOW = gql`
         tasks {
           id
           type
-          dependsOn
           inputs {
             valueId
             parameterName
@@ -158,7 +156,6 @@ export const UPDATE_WORKFLOW = gql`
         tasks {
           id
           type
-          dependsOn
           inputs {
             valueId
             parameterName

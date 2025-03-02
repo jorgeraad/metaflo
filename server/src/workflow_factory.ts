@@ -1,127 +1,77 @@
-import { WorkflowEngine, WorkflowConfig } from "./model/workflow";
-import { LlmTask } from "./tasks/llm_task";
-import { SearchTask } from "./tasks/search_task";
-import { ParameterMapping, Task, TaskConfig } from "./tasks/task";
-import { WorkflowValidationError } from "./errors";
-import Ajv from "ajv";
+import { WorkflowConfig } from '../../shared/types';
+import { WorkflowEngine } from './model/workflow';
+import { workflowValidator } from '../../shared/workflow_validator';
 import * as fs from 'fs/promises';
-import * as path from 'path';
+import { WorkflowValidationError } from '../../shared/errors';
+import { Task, TaskConfig } from './tasks/task';
+import { LlmTask } from './tasks/llm_task';
+import { SearchTask } from './tasks/search_task';
 
+/**
+ * Factory class responsible for creating workflow instances
+ */
 export class WorkflowFactory {
-  private static async loadSchema(): Promise<object> {
-    const schemaPath = path.join(__dirname, '../config/workflow-schema.json');
-    const schemaContent = await fs.readFile(schemaPath, 'utf-8');
-    return JSON.parse(schemaContent);
-  }
-
-  static async fromWorkflowJsonFile(filePath: string): Promise<WorkflowEngine> {
-    const content = await fs.readFile(filePath, 'utf-8');
-    return WorkflowFactory.fromWorkflowJsonString(content);
-  }
-
-  static async fromWorkflowJsonString(jsonString: string): Promise<WorkflowEngine> {
-    // Parse and validate the workflow definition
-    const definition = JSON.parse(jsonString) as WorkflowConfig;
-    return WorkflowFactory.fromWorkflowConfig(definition);
-  }
-
-  static async fromWorkflowConfig(workflowConfig: WorkflowConfig): Promise<WorkflowEngine> {
-    const schema = await WorkflowFactory.loadSchema();
-    const ajv = new Ajv();
-    const validate = ajv.compile(schema);
-
-    if (!validate(workflowConfig)) {
-      throw new WorkflowValidationError(`Invalid workflow definition: ${JSON.stringify(validate.errors)}`);
-    }
-
-    // Create a map to store tasks by ID for dependency resolution
-    const tasksById = new Map<string, Task>();
-
-    // First pass: Create all tasks without dependencies
-    for (const taskDef of workflowConfig.tasks) {
-      try {
-        const task = WorkflowFactory.createTask(taskDef);
-        tasksById.set(taskDef.id, task);
-      } catch (error) {
-        throw new WorkflowValidationError(
-          `Error creating task "${taskDef.id}": ${error instanceof Error ? error.message : String(error)}`
-        );
-      }
-    }
-
-    // Second pass: Set up dependencies
-    const tasks: Task[] = [];
-    for (const taskDef of workflowConfig.tasks) {
-      try {
-        const task = tasksById.get(taskDef.id)!;
-        const dependencies = taskDef.dependsOn.map(depId => {
-          const depTask = tasksById.get(depId);
-          if (!depTask) {
-            throw new WorkflowValidationError(`Task ${taskDef.id} depends on non-existent task ${depId}`);
-          }
-          return depTask;
-        });
-        // Create a new task instance with the resolved dependencies
-        tasks.push(WorkflowFactory.createTask(taskDef, dependencies));
-      } catch (error) {
-        if (error instanceof WorkflowValidationError) {
-          throw error;
-        }
-        throw new WorkflowValidationError(
-          `Error setting up dependencies for task "${taskDef.id}": ${error instanceof Error ? error.message : String(error)}`
-        );
-      }
-    }
-
-    // Create and return the workflow
+  /**
+   * Create a workflow from a file path
+   */
+  async fromWorkflowJsonFile(filePath: string): Promise<WorkflowEngine> {
     try {
-      return new WorkflowEngine(
-        workflowConfig.inputs,
-        workflowConfig.outputs,
-        tasks
-      );
+      const content = await fs.readFile(filePath, 'utf-8');
+      return this.fromWorkflowJsonString(content);
     } catch (error) {
       throw new WorkflowValidationError(
-        `Error creating workflow: ${error instanceof Error ? error.message : String(error)}`
+        `Error loading workflow file: ${error instanceof Error ? error.message : String(error)}`
       );
     }
   }
 
-  static toJson(workflow: WorkflowEngine): WorkflowConfig {
-    const taskDefs: TaskConfig[] = workflow.tasks.map(task => ({
-      id: task.id,
-      type: task instanceof LlmTask ? 'LLM' : 'SEARCH',
-      dependsOn: task.dependsOn.map(dep => dep.id),
-      inputs: task.inputParameterMappings,
-      outputs: task.outputParameterMappings
-    }));
-
-    return {
-      id: `workflow-${Date.now()}`, // Generate a default ID if none exists
-      inputs: workflow.inputMappings,
-      outputs: workflow.outputMappings,
-      tasks: taskDefs
-    };
+  /**
+   * Create a workflow from a JSON string
+   */
+  async fromWorkflowJsonString(json: string): Promise<WorkflowEngine> {
+    const config = JSON.parse(json) as WorkflowConfig;
+    await workflowValidator.validateWorkflow(config);
+    return new WorkflowEngine(config, this);
   }
 
-  private static createTask(taskDef: TaskConfig, dependencies: Task[] = []): Task {
-    switch (taskDef.type) {
+  /**
+   * Create a task instance based on its configuration
+   */
+  createTask(config: TaskConfig): Task<any, any> {
+    switch (config.type) {
       case 'LLM':
         return new LlmTask(
-          taskDef.id,
-          dependencies,
-          taskDef.inputs,
-          taskDef.outputs
+          config.id,
+          config.inputs,
+          config.outputs
         );
       case 'SEARCH':
         return new SearchTask(
-          taskDef.id,
-          dependencies,
-          taskDef.inputs,
-          taskDef.outputs
+          config.id,
+          config.inputs,
+          config.outputs
         );
       default:
-        throw new Error(`Unknown task type: ${taskDef.type}`);
+        throw new Error(`Unknown task type: ${config.type}`);
     }
   }
+
+  /**
+   * Create a workflow from a config object
+   * This is the main method for creating workflows
+   */
+  async fromConfig(config: WorkflowConfig): Promise<WorkflowEngine> {
+    await workflowValidator.validateWorkflow(config);
+    return new WorkflowEngine(config, this);
+  }
+
+  /**
+   * Convert a workflow instance back to a config object
+   */
+  toJson(workflow: WorkflowEngine): WorkflowConfig {
+    return workflow.config;
+  }
 }
+
+// Export a singleton instance for easy use
+export const workflowFactory = new WorkflowFactory();

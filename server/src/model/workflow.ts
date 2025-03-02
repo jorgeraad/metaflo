@@ -1,151 +1,162 @@
-import { Value, ParameterMapping, Task } from '../tasks/task';
-import { WorkflowConfig } from '../../../shared/types';
-import { WorkflowValidationError } from '../errors';
+import { Task } from '../tasks/task';
+import { WorkflowConfig, Value, ParameterMapping } from '../../../shared/types';
+import { workflowValidator } from '../../../shared/workflow_validator';
+import { WorkflowFactory } from '../workflow_factory';
 
 export { WorkflowConfig } from '../../../shared/types';
 
 export class WorkflowEngine {
   private valueStore: Map<string, Value>;
+  private pendingTasks: Map<string, Task<any, any>>;
+  private waitingForValues: Map<string, Set<string>>;
+  private completedTasks: Set<string>;
+  private runningTasks: Set<string>;
+
+  readonly inputMappings: ParameterMapping[];
+  readonly outputMappings: ParameterMapping[];
+  readonly tasks: Task<any, any>[];
+
   public onTaskStart?: (taskId: string) => Promise<void>;
   public onTaskComplete?: (taskId: string, output: any) => Promise<void>;
   public onTaskError?: (taskId: string, error: Error) => Promise<void>;
 
-  constructor(
-    readonly inputMappings: ParameterMapping[],
-    readonly outputMappings: ParameterMapping[],
-    readonly tasks: Task<any, any>[]
-  ) {
+  constructor(readonly config: WorkflowConfig, private factory: WorkflowFactory) {
+    workflowValidator.validateWorkflow(config);
+
     this.valueStore = new Map();
-    this.validateTaskDependencies();
-    this.validateUniqueValueIds();
+    this.pendingTasks = new Map();
+    this.waitingForValues = new Map();
+    this.completedTasks = new Set();
+    this.runningTasks = new Set();
+
+    // Store config mappings
+    this.inputMappings = config.inputs;
+    this.outputMappings = config.outputs;
+
+    // Create task instances from config
+    this.tasks = this.createTasksFromConfig(config);
   }
 
-  private validateTaskDependencies(): void {
-    // Create a set of all task IDs in the workflow
-    const taskIds = new Set(this.tasks.map(t => t.id));
+  /**
+   * Create task instances from the workflow configuration
+   */
+  private createTasksFromConfig(config: WorkflowConfig): Task<any, any>[] {
+    return config.tasks.map(taskDef => this.factory.createTask(taskDef));
+  }
 
-    // Check each task's dependencies exist in the workflow
+  private setupTaskDependencies(): void {
+    this.pendingTasks.clear();
+    this.waitingForValues.clear();
+
+    // Add all tasks to pending tasks map
     for (const task of this.tasks) {
-      for (const dep of task.dependsOn) {
-        if (!taskIds.has(dep.id)) {
-          throw new Error(`Task ${task.id} depends on non-existent task ${dep.id}`);
-        }
-      }
-    }
-  }
-
-  // Validate valueIds to prevent duplicates across all possible sources
-  private validateUniqueValueIds(): void {
-    // Track all value IDs and their sources for detailed error reporting
-    const valueIdSources = new Map<string, { type: string, location: string }>();
-
-    // Check workflow inputs
-    for (const inputMapping of this.inputMappings) {
-      this.checkValueIdUniqueness(inputMapping.valueId, 'workflow input', valueIdSources);
+      this.pendingTasks.set(task.id, task);
     }
 
-    // Check all tasks for both static input values and outputs
-    for (const task of this.tasks) {
-      // Check task inputs with static values
-      for (const inputMapping of task.inputParameterMappings) {
-        // Only consider inputs with static values as these create new value IDs
-        if ('value' in inputMapping && inputMapping.value !== undefined) {
-          this.checkValueIdUniqueness(inputMapping.valueId, `static input in task "${task.id}"`, valueIdSources);
-        }
-      }
-
-      // Check task outputs
-      for (const outputMapping of task.outputParameterMappings) {
-        this.checkValueIdUniqueness(outputMapping.valueId, `output from task "${task.id}"`, valueIdSources);
-      }
-    }
-  }
-
-  // Helper method to check value ID uniqueness and track sources
-  private checkValueIdUniqueness(valueId: string, source: string, valueIdSources: Map<string, { type: string, location: string }>): void {
-    if (valueIdSources.has(valueId)) {
-      const existingSource = valueIdSources.get(valueId);
-      throw new WorkflowValidationError(
-        `Duplicate valueId "${valueId}" detected. It's already defined as ${existingSource?.type} in ${existingSource?.location}, and is being redefined as ${source}.`
-      );
-    }
-
-    const sourceType = source.includes('input') ? 'input' : 'output';
-    valueIdSources.set(valueId, { type: sourceType, location: source });
-  }
-
-  private validateInputs(inputs: Value[]): void {
-    // Check that we have all required inputs based on input mappings
-    if (inputs.length !== this.inputMappings.length) {
-      throw new WorkflowValidationError(`Expected ${this.inputMappings.length} inputs but got ${inputs.length}`);
-    }
-
-    // Validate that input values match their mappings
-    inputs.forEach((input, index) => {
-      const mapping = this.inputMappings[index];
-      if (!mapping) {
-        throw new WorkflowValidationError(`No mapping found for workflow input at index ${index}`);
-      }
-      if (input.metadata.id !== mapping.valueId) {
-        throw new WorkflowValidationError(`No value found for required input ${mapping.valueId}`);
-      }
-    });
-
-    const providedValueIds = new Set<string>(inputs.map(input => input.metadata.id));
-
-    // Check that all tasks will have their required inputs
+    // For each task, determine which values it's waiting for
     for (const task of this.tasks) {
       for (const inputMapping of task.inputParameterMappings) {
-        // Skip validation if this input has a static value defined
+        const valueId = inputMapping.valueId;
+
+        // Skip if there's a static value defined
         if ('value' in inputMapping && inputMapping.value !== undefined) {
           continue;
         }
 
-        // If this input isn't provided directly and isn't produced by a dependency
-        // then it's missing
-        const isProvidedAsInput = providedValueIds.has(inputMapping.valueId);
-        const isProducedByDependency = task.dependsOn.some(dep =>
-          dep.outputParameterMappings.some(out => out.valueId === inputMapping.valueId)
-        );
-
-        if (!isProvidedAsInput && !isProducedByDependency) {
-          throw new WorkflowValidationError(
-            `Task ${task.id} requires input "${inputMapping.valueId}" but it is not provided as a workflow input, not produced by any dependency, and has no static value`
-          );
+        // If this value isn't in the store yet, add task to waiting list
+        if (!this.valueStore.has(valueId)) {
+          if (!this.waitingForValues.has(valueId)) {
+            this.waitingForValues.set(valueId, new Set());
+          }
+          this.waitingForValues.get(valueId)!.add(task.id);
         }
       }
     }
   }
 
-  detectCycle(): boolean {
-    const visited = new Set<string>();
-    const visiting = new Set<string>();
-
-    const dfs = (task: Task<any, any>): boolean => {
-      if (visited.has(task.id)) return false;
-      if (visiting.has(task.id)) return true;
-
-      visiting.add(task.id);
-      for (const dep of task.dependsOn) {
-        if (dfs(dep)) return true;
+  private canTaskStart(task: Task<any, any>): boolean {
+    // Check if all required input values are available
+    for (const inputMapping of task.inputParameterMappings) {
+      // Skip if input has a static value
+      if ('value' in inputMapping && inputMapping.value !== undefined) {
+        continue;
       }
-      visiting.delete(task.id);
-      visited.add(task.id);
-      return false;
-    };
+      // If any required value is missing, task cannot start
+      if (!this.valueStore.has(inputMapping.valueId)) {
+        return false;
+      }
+    }
+    return true;
+  }
 
-    return this.tasks.some(task => dfs(task));
+  private findReadyTasks(): Task<any, any>[] {
+    const readyTasks: Task<any, any>[] = [];
+    for (const [taskId, task] of this.pendingTasks.entries()) {
+      if (!this.runningTasks.has(taskId) && !this.completedTasks.has(taskId) && this.canTaskStart(task)) {
+        readyTasks.push(task);
+      }
+    }
+    return readyTasks;
+  }
+
+  private async startTask(
+    task: Task<any, any>,
+    onTaskCompleted: () => Promise<void>
+  ): Promise<void> {
+    this.runningTasks.add(task.id);
+    try {
+      if (this.onTaskStart) {
+        await this.onTaskStart(task.id);
+      }
+      const result = await task.execute(this.valueStore);
+      // Add outputs to value store
+      result.forEach(value => {
+        this.valueStore.set(value.metadata.id, value);
+      });
+      // Mark task as completed
+      this.completedTasks.add(task.id);
+      this.runningTasks.delete(task.id);
+      this.pendingTasks.delete(task.id);
+      if (this.onTaskComplete) {
+        await this.onTaskComplete(task.id, result);
+      }
+      // After task completion, trigger the callback to find and start new ready tasks
+      await onTaskCompleted();
+    } catch (error) {
+      this.runningTasks.delete(task.id);
+      if (this.onTaskError) {
+        await this.onTaskError(task.id, error as Error);
+      }
+      const enhancedError = new Error(
+        `Task execution failed for task "${task.id}": ${error instanceof Error ? error.message : String(error)}`
+      );
+      if (error instanceof Error) {
+        enhancedError.stack = error.stack;
+      }
+      throw enhancedError;
+    }
+  }
+
+  private async findAndStartReadyTasks(): Promise<void> {
+    const readyTasks = this.findReadyTasks();
+    if (readyTasks.length > 0) {
+      // Start all ready tasks in parallel
+      await Promise.allSettled(readyTasks.map(task =>
+        this.startTask(task, () => this.findAndStartReadyTasks())
+      ));
+    }
   }
 
   async evaluate(inputs: Value[]): Promise<Value[]> {
-    // Validate all required inputs are available before starting
-    this.validateInputs(inputs);
+    // Reset workflow state
+    this.valueStore.clear();
+    this.completedTasks.clear();
+    this.runningTasks.clear();
 
-    if (this.detectCycle()) {
-      throw new Error("Cycle detected in task dependencies");
-    }
+    // Use the external validator for input validation
+    workflowValidator.validateWorkflowInputs(inputs, this.inputMappings, this.tasks.map(task => task.outputParameterMappings));
 
-    // Initialize value store with workflow inputs, mapping them to their global IDs
+    // Initialize value store with workflow inputs
     inputs.forEach((input, index) => {
       const mapping = this.inputMappings[index];
       if (!mapping) {
@@ -160,7 +171,7 @@ export class WorkflowEngine {
       });
     });
 
-    // Also initialize any static values from the task input mappings
+    // Initialize any static values from task input mappings
     for (const task of this.tasks) {
       for (const mapping of task.inputParameterMappings) {
         if ('value' in mapping && mapping.value !== undefined && !this.valueStore.has(mapping.valueId)) {
@@ -175,38 +186,36 @@ export class WorkflowEngine {
       }
     }
 
-    // Execute each task, passing the shared value store
-    for (const task of this.tasks) {
-      try {
-        // Notify task start
-        if (this.onTaskStart) {
-          await this.onTaskStart(task.id);
-        }
+    // Set up the task dependencies based on values
+    this.setupTaskDependencies();
 
-        const result = await task.execute(this.valueStore);
-        result.forEach(value => {
-          this.valueStore.set(value.metadata.id, value);
-        });
+    // Start initial ready tasks
+    await this.findAndStartReadyTasks();
 
-        // Notify task completion
-        if (this.onTaskComplete) {
-          await this.onTaskComplete(task.id, result);
-        }
-      } catch (error) {
-        // Notify task error
-        if (this.onTaskError) {
-          await this.onTaskError(task.id, error as Error);
-        }
-
-        // Enhance the error with task context
-        const enhancedError = new Error(
-          `Task execution failed for task "${task.id}": ${error instanceof Error ? error.message : String(error)}`
-        );
-        if (error instanceof Error) {
-          enhancedError.stack = error.stack;
-        }
-        throw enhancedError;
-      }
+    // Wait for all tasks to finish (when there are no more running tasks)
+    if (this.runningTasks.size > 0 || this.pendingTasks.size > 0) {
+      await new Promise<void>((resolve, reject) => {
+        let checkTimeout: NodeJS.Timeout;
+        const checkCompletion = () => {
+          if (this.runningTasks.size === 0) {
+            // Check for pending tasks that haven't been executed
+            if (this.pendingTasks.size > 0) {
+              const missingTasks = Array.from(this.pendingTasks.keys()).join(', ');
+              clearTimeout(checkTimeout);
+              reject(new Error(`Workflow could not complete. Tasks were never executed: ${missingTasks}`));
+            } else {
+              // All tasks have completed successfully
+              clearTimeout(checkTimeout);
+              resolve();
+            }
+          } else {
+            // Some tasks are still running, check again later
+            checkTimeout = setTimeout(checkCompletion, 100);
+          }
+        };
+        // Start checking
+        checkTimeout = setTimeout(checkCompletion, 100);
+      });
     }
 
     // Map final outputs using output mappings

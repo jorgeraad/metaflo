@@ -18,7 +18,6 @@
         {
             "id": "search-execution",
             "type": "SEARCH",
-            "dependsOn": [],
             "inputs": [
                 {
                     "valueId": "search-user-query",
@@ -37,9 +36,6 @@
         {
             "id": "summary-generation",
             "type": "LLM",
-            "dependsOn": [
-                "search-execution"
-            ],
             "inputs": [
                 {
                     "valueId": "summary-prompt",
