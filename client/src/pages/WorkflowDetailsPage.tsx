@@ -30,16 +30,16 @@ const WorkflowDetailsPage: FC = () => {
     const { workflowId } = useParams() as WorkflowDetailsParams;
     const navigate = useNavigate();
     const [copySuccess, setCopySuccess] = useState(false);
-    
+
     const { loading, error, data } = useQuery(GET_WORKFLOW, {
         variables: { id: workflowId }
     });
-    
+
     // Fetch recent runs
-    const { 
-        loading: runsLoading, 
-        error: runsError, 
-        data: runsData 
+    const {
+        loading: runsLoading,
+        error: runsError,
+        data: runsData
     } = useQuery(GET_WORKFLOW_RUNS, {
         variables: { workflowId },
         pollInterval: 5000
@@ -105,11 +105,6 @@ const WorkflowDetailsPage: FC = () => {
                             className="relative"
                         >
                             {copySuccess ? 'Copied!' : 'Copy JSON'}
-                            {copySuccess && (
-                                <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-xs py-1 px-2 rounded shadow-lg">
-                                    Copied!
-                                </div>
-                            )}
                         </Button>
                     </div>
                     <div className="workflow-json">
@@ -136,25 +131,25 @@ const WorkflowDetailsPage: FC = () => {
         const runs = runsData.workflowRuns as RunData[];
         const totalRuns = runs.length;
         const completedRuns = runs.filter((run: RunData) => run.status === "COMPLETED");
-        const successRate = totalRuns > 0 
-            ? `${Math.round((completedRuns.length / totalRuns) * 100)}%` 
+        const successRate = totalRuns > 0
+            ? `${Math.round((completedRuns.length / totalRuns) * 100)}%`
             : "N/A";
-        
+
         // Sort runs by start date (newest first)
-        const sortedRuns = [...runs].sort((a: RunData, b: RunData) => 
+        const sortedRuns = [...runs].sort((a: RunData, b: RunData) =>
             new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
         );
-        
-        const lastRun = sortedRuns.length > 0 
-            ? new Date(sortedRuns[0].startedAt).toLocaleString() 
+
+        const lastRun = sortedRuns.length > 0
+            ? new Date(sortedRuns[0].startedAt).toLocaleString()
             : "Never";
-        
+
         // Calculate average duration for completed runs
         let avgDuration = "N/A";
         const durations = completedRuns
             .filter((run: RunData) => run.duration)
             .map((run: RunData) => parseInt(run.duration || "0"));
-        
+
         if (durations.length > 0) {
             const avgMs = durations.reduce((sum: number, duration: number) => sum + duration, 0) / durations.length;
             const seconds = Math.floor(avgMs / 1000);
