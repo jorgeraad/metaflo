@@ -22,7 +22,6 @@ type ParameterMapping {
 type WorkflowJsonTask {
   id: String!
   type: String!
-  dependsOn: [String!]!
   inputs: [ParameterMapping!]!
   outputs: [ParameterMapping!]!
 }
@@ -89,7 +88,6 @@ input ParameterMappingInput {
 input WorkflowJsonTaskInput {
   id: String!
   type: String!
-  dependsOn: [String!]!
   inputs: [ParameterMappingInput!]!
   outputs: [ParameterMappingInput!]!
 }

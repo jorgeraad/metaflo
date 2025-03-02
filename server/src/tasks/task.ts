@@ -21,13 +21,10 @@ export enum TaskType {
 export abstract class Task<TInputs extends TaskInputs = TaskInputs, TOutputs extends TaskOutputs = TaskOutputs> {
   constructor(
     readonly id: string,
-    readonly dependsOn: Task<any, any>[] = [],
     readonly inputParameterMappings: InputParameterMapping[],
     readonly outputParameterMappings: OutputParameterMapping[]
   ) {
-    this.dependsOn = dependsOn;
     this.validateMappings();
-    this.validateDependencies();
   }
 
   protected abstract getRequiredInputParameters(): string[];
@@ -78,42 +75,9 @@ export abstract class Task<TInputs extends TaskInputs = TaskInputs, TOutputs ext
     }
   }
 
-  private validateDependencies() {
-    // Check that dependencies are actually needed
-    for (const dependency of this.dependsOn) {
-      const usesAnyDependencyOutputs = this.inputParameterMappings.some(input => {
-        // If input has static value, it doesn't need a dependency
-        if ('value' in input && input.value !== undefined) {
-          return false;
-        }
-
-        // Check if this input comes from the dependency
-        return dependency.outputParameterMappings.some(
-          output => output.valueId === input.valueId
-        );
-      });
-
-      if (!usesAnyDependencyOutputs) {
-        throw new Error(
-          `Task "${this.id}" declares dependency on task "${dependency.id}" but doesn't use any of its outputs or only uses statically defined values`
-        );
-      }
-    }
-  }
-
   abstract run(inputs: TInputs): Promise<TOutputs>;
 
   async execute(availableValues: Map<string, Value>): Promise<Value[]> {
-    // Execute dependencies
-    await Promise.all(
-      this.dependsOn.map(async (task) => {
-        const result = await task.execute(availableValues);
-        result.forEach(value => {
-          availableValues.set(value.metadata.id, value);
-        });
-      })
-    );
-
     // Map inputs using parameter mappings
     const inputs = this.inputParameterMappings.reduce((acc, mapping) => {
       const value = availableValues.get(mapping.valueId);

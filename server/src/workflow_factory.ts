@@ -1,32 +1,32 @@
-import { WorkflowEngine, WorkflowConfig } from "./model/workflow";
-import { LlmTask } from "./tasks/llm_task";
-import { SearchTask } from "./tasks/search_task";
-import { ParameterMapping, Task, TaskConfig } from "./tasks/task";
-import { WorkflowValidationError } from "./errors";
+import { LlmTask } from './tasks/llm_task';
+import { SearchTask } from './tasks/search_task';
+import { Task, TaskConfig, TaskInputs, TaskOutputs } from './tasks/task';
+import { WorkflowEngine, WorkflowConfig } from './model/workflow';
+import { WorkflowValidationError } from './errors';
 import Ajv from "ajv";
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
 export class WorkflowFactory {
-  private static async loadSchema(): Promise<object> {
+  private async loadSchema(): Promise<object> {
     const schemaPath = path.join(__dirname, '../config/workflow-schema.json');
     const schemaContent = await fs.readFile(schemaPath, 'utf-8');
     return JSON.parse(schemaContent);
   }
 
-  static async fromWorkflowJsonFile(filePath: string): Promise<WorkflowEngine> {
+  async fromWorkflowJsonFile(filePath: string): Promise<WorkflowEngine> {
     const content = await fs.readFile(filePath, 'utf-8');
-    return WorkflowFactory.fromWorkflowJsonString(content);
+    return this.fromWorkflowJsonString(content);
   }
 
-  static async fromWorkflowJsonString(jsonString: string): Promise<WorkflowEngine> {
+  async fromWorkflowJsonString(jsonString: string): Promise<WorkflowEngine> {
     // Parse and validate the workflow definition
     const definition = JSON.parse(jsonString) as WorkflowConfig;
-    return WorkflowFactory.fromWorkflowConfig(definition);
+    return this.fromWorkflowConfig(definition);
   }
 
-  static async fromWorkflowConfig(workflowConfig: WorkflowConfig): Promise<WorkflowEngine> {
-    const schema = await WorkflowFactory.loadSchema();
+  async fromWorkflowConfig(workflowConfig: WorkflowConfig): Promise<WorkflowEngine> {
+    const schema = await this.loadSchema();
     const ajv = new Ajv();
     const validate = ajv.compile(schema);
 
@@ -34,41 +34,15 @@ export class WorkflowFactory {
       throw new WorkflowValidationError(`Invalid workflow definition: ${JSON.stringify(validate.errors)}`);
     }
 
-    // Create a map to store tasks by ID for dependency resolution
-    const tasksById = new Map<string, Task>();
-
-    // First pass: Create all tasks without dependencies
-    for (const taskDef of workflowConfig.tasks) {
-      try {
-        const task = WorkflowFactory.createTask(taskDef);
-        tasksById.set(taskDef.id, task);
-      } catch (error) {
-        throw new WorkflowValidationError(
-          `Error creating task "${taskDef.id}": ${error instanceof Error ? error.message : String(error)}`
-        );
-      }
-    }
-
-    // Second pass: Set up dependencies
+    // Create all tasks
     const tasks: Task[] = [];
     for (const taskDef of workflowConfig.tasks) {
       try {
-        const task = tasksById.get(taskDef.id)!;
-        const dependencies = taskDef.dependsOn.map(depId => {
-          const depTask = tasksById.get(depId);
-          if (!depTask) {
-            throw new WorkflowValidationError(`Task ${taskDef.id} depends on non-existent task ${depId}`);
-          }
-          return depTask;
-        });
-        // Create a new task instance with the resolved dependencies
-        tasks.push(WorkflowFactory.createTask(taskDef, dependencies));
+        const task = this.createTask(taskDef);
+        tasks.push(task);
       } catch (error) {
-        if (error instanceof WorkflowValidationError) {
-          throw error;
-        }
         throw new WorkflowValidationError(
-          `Error setting up dependencies for task "${taskDef.id}": ${error instanceof Error ? error.message : String(error)}`
+          `Error creating task "${taskDef.id}": ${error instanceof Error ? error.message : String(error)}`
         );
       }
     }
@@ -87,11 +61,10 @@ export class WorkflowFactory {
     }
   }
 
-  static toJson(workflow: WorkflowEngine): WorkflowConfig {
+  toJson(workflow: WorkflowEngine): WorkflowConfig {
     const taskDefs: TaskConfig[] = workflow.tasks.map(task => ({
       id: task.id,
       type: task instanceof LlmTask ? 'LLM' : 'SEARCH',
-      dependsOn: task.dependsOn.map(dep => dep.id),
       inputs: task.inputParameterMappings,
       outputs: task.outputParameterMappings
     }));
@@ -104,24 +77,111 @@ export class WorkflowFactory {
     };
   }
 
-  private static createTask(taskDef: TaskConfig, dependencies: Task[] = []): Task {
-    switch (taskDef.type) {
+  createWorkflow(config: WorkflowConfig): WorkflowEngine {
+    this.validateConfig(config);
+
+    const tasks = config.tasks.map(taskConfig => {
+      return this.createTask(taskConfig);
+    });
+
+    return new WorkflowEngine(
+      config.inputs,
+      config.outputs,
+      tasks
+    );
+  }
+
+  private validateConfig(config: WorkflowConfig): void {
+    if (!config.id) {
+      throw new WorkflowValidationError('Workflow config missing id');
+    }
+    if (!Array.isArray(config.inputs)) {
+      throw new WorkflowValidationError('Workflow config missing inputs array');
+    }
+    if (!Array.isArray(config.outputs)) {
+      throw new WorkflowValidationError('Workflow config missing outputs array');
+    }
+    if (!Array.isArray(config.tasks)) {
+      throw new WorkflowValidationError('Workflow config missing tasks array');
+    }
+
+    // Validate that tasks have unique IDs
+    const taskIds = new Set<string>();
+    for (const task of config.tasks) {
+      if (taskIds.has(task.id)) {
+        throw new WorkflowValidationError(`Duplicate task ID: ${task.id}`);
+      }
+      taskIds.add(task.id);
+    }
+
+    // Validate value IDs are unique across workflow inputs and task outputs
+    this.validateValueIdsAreUnique(config);
+  }
+
+  private validateValueIdsAreUnique(config: WorkflowConfig): void {
+    const valueProducers = new Map<string, string>();
+
+    // Register workflow inputs
+    for (const input of config.inputs) {
+      valueProducers.set(input.valueId, 'workflow-input');
+    }
+
+    // Register task outputs
+    for (const task of config.tasks) {
+      for (const output of task.outputs) {
+        const existingProducer = valueProducers.get(output.valueId);
+        if (existingProducer) {
+          throw new WorkflowValidationError(
+            `Value ${output.valueId} is produced by multiple sources: ${existingProducer} and task ${task.id}`
+          );
+        }
+        valueProducers.set(output.valueId, `task-${task.id}`);
+      }
+    }
+
+    // Validate that every task input and workflow output has a producer
+    // Check task inputs
+    for (const task of config.tasks) {
+      for (const input of task.inputs) {
+        // Skip static values
+        if ('value' in input && input.value !== undefined) {
+          continue;
+        }
+
+        if (!valueProducers.has(input.valueId)) {
+          throw new WorkflowValidationError(
+            `Task ${task.id} requires input ${input.valueId} which is not produced by any workflow input or task output`
+          );
+        }
+      }
+    }
+
+    // Check workflow outputs
+    for (const output of config.outputs) {
+      if (!valueProducers.has(output.valueId)) {
+        throw new WorkflowValidationError(
+          `Workflow output ${output.valueId} is not produced by any workflow input or task output`
+        );
+      }
+    }
+  }
+
+  private createTask(config: { id: string, type: string, inputs: any[], outputs: any[] }): Task {
+    switch (config.type) {
       case 'LLM':
         return new LlmTask(
-          taskDef.id,
-          dependencies,
-          taskDef.inputs,
-          taskDef.outputs
+          config.id,
+          config.inputs,
+          config.outputs
         );
       case 'SEARCH':
         return new SearchTask(
-          taskDef.id,
-          dependencies,
-          taskDef.inputs,
-          taskDef.outputs
+          config.id,
+          config.inputs,
+          config.outputs
         );
       default:
-        throw new Error(`Unknown task type: ${taskDef.type}`);
+        throw new Error(`Unknown task type: ${config.type}`);
     }
   }
 }

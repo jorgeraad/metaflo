@@ -3,7 +3,6 @@ export type TaskType = 'LLM' | 'SEARCH' | 'CUSTOM';
 export type RunStatus = 'RUNNING' | 'COMPLETED' | 'FAILED';
 export type TaskStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
 
-
 // Maps global value IDs to task-specific parameter names, including metadata
 export interface ParameterMapping {
     parameterName: string;   // Name of the parameter in the task's input/output type
@@ -22,7 +21,6 @@ export interface WorkflowConfig {
 export interface TaskConfig {
     id: string;
     type: 'LLM' | 'SEARCH';
-    dependsOn: string[];
     inputs: ParameterMapping[];
     outputs: ParameterMapping[];
 }

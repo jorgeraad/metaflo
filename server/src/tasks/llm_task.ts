@@ -17,12 +17,11 @@ export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
 
   constructor(
     id: string,
-    dependsOn: Task<any, any>[] = [],
     inputParameterMappings: InputParameterMapping[],
     outputParameterMappings: OutputParameterMapping[],
     model: AiModelType = AiModelType.GEMINI_2_FLASH_THINKING
   ) {
-    super(id, dependsOn, inputParameterMappings, outputParameterMappings);
+    super(id, inputParameterMappings, outputParameterMappings);
     this.aiClient = createAiClient(model);
   }
 

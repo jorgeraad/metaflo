@@ -17,11 +17,10 @@ export class SearchTask extends Task<SearchTaskInputs, SearchTaskOutputs> {
 
   constructor(
     id: string,
-    dependsOn: Task<any, any>[] = [],
     inputParameterMappings: InputParameterMapping[],
     outputParameterMappings: OutputParameterMapping[]
   ) {
-    super(id, dependsOn, inputParameterMappings, outputParameterMappings);
+    super(id, inputParameterMappings, outputParameterMappings);
     this.searchClient = new SearchClient();
   }
 

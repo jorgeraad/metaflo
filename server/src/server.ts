@@ -68,6 +68,8 @@ interface MutationResolvers {
   runWorkflow: (_: unknown, args: { id: string, inputs?: Value[] }) => Promise<WorkflowRun>;
 }
 
+const workflowFactory = new WorkflowFactory();
+
 const resolvers = {
   Query: {
     workflows: async () => {
@@ -158,7 +160,7 @@ const resolvers = {
       const startTime = new Date().toISOString();
 
       // Use only the workflow definition part when creating the workflow instance
-      const workflow = await WorkflowFactory.fromWorkflowJsonString(JSON.stringify(storedWorkflow.workflowConfig));
+      const workflow = await workflowFactory.fromWorkflowJsonString(JSON.stringify(storedWorkflow.workflowConfig));
 
       // Create initial workflow run entry
       const workflowRun: WorkflowRun = {
