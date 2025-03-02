@@ -15,12 +15,19 @@
         "noFallthroughCasesInSwitch": true,
         "module": "esnext",
         "moduleResolution": "node",
+        "baseUrl": ".",
+        "paths": {
+            "shared/*": [
+                "../shared/*"
+            ]
+        },
         "resolveJsonModule": true,
         "isolatedModules": true,
         "noEmit": true,
         "jsx": "react-jsx"
     },
     "include": [
-        "src"
+        "src",
+        "../shared/**/*"
     ]
 }

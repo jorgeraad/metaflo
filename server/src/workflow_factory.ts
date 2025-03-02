@@ -1,7 +1,8 @@
-import { WorkflowEngine, WorkflowConfig } from './model/workflow';
-import { WorkflowValidationError } from './errors';
+import { WorkflowConfig } from '../../shared/types';
+import { WorkflowEngine } from './model/workflow';
+import { workflowValidator } from '../../shared/workflow_validator';
 import * as fs from 'fs/promises';
-import { workflowValidator } from './workflow_validator';
+import { WorkflowValidationError } from '../../shared/errors';
 import { Task, TaskConfig } from './tasks/task';
 import { LlmTask } from './tasks/llm_task';
 import { SearchTask } from './tasks/search_task';
@@ -27,15 +28,10 @@ export class WorkflowFactory {
   /**
    * Create a workflow from a JSON string
    */
-  fromWorkflowJsonString(jsonString: string): WorkflowEngine {
-    try {
-      const definition = JSON.parse(jsonString) as WorkflowConfig;
-      return this.fromWorkflowConfig(definition);
-    } catch (error) {
-      throw new WorkflowValidationError(
-        `Error parsing workflow JSON: ${error instanceof Error ? error.message : String(error)}`
-      );
-    }
+  async fromWorkflowJsonString(json: string): Promise<WorkflowEngine> {
+    const config = JSON.parse(json) as WorkflowConfig;
+    await workflowValidator.validateWorkflow(config);
+    return new WorkflowEngine(config, this);
   }
 
   /**
@@ -64,17 +60,9 @@ export class WorkflowFactory {
    * Create a workflow from a config object
    * This is the main method for creating workflows
    */
-  fromWorkflowConfig(config: WorkflowConfig): WorkflowEngine {
-    // Validate the workflow configuration
-    workflowValidator.validateWorkflow(config);
-
-    try {
-      return new WorkflowEngine(config, this);
-    } catch (error) {
-      throw new WorkflowValidationError(
-        `Error creating workflow: ${error instanceof Error ? error.message : String(error)}`
-      );
-    }
+  async fromConfig(config: WorkflowConfig): Promise<WorkflowEngine> {
+    await workflowValidator.validateWorkflow(config);
+    return new WorkflowEngine(config, this);
   }
 
   /**

@@ -3,8 +3,8 @@
     "6143ec02-c29d-475f-8b4e-feaa31ff7672": {
       "id": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
       "createdAt": "2025-03-01T19:04:41.576Z",
-      "modifiedAt": "2025-03-01T19:06:43.767Z",
-      "workflow": "{\"id\":\"6143ec02-c29d-475f-8b4e-feaa31ff7672\",\"name\":\"Search summarizer\",\"description\":\"Summarizes search results.\",\"workflowConfig\":{\"id\":\"search-summarizer-workflow\",\"inputs\":[{\"valueId\":\"search-user-query\",\"parameterName\":\"searchQuery\",\"description\":\"User's search query to find content to summarize\"}],\"outputs\":[{\"valueId\":\"summary-content\",\"parameterName\":\"summary\",\"description\":\"Summarized content from the search results\"}],\"tasks\":[{\"id\":\"search-execution\",\"type\":\"SEARCH\",\"inputs\":[{\"valueId\":\"search-user-query\",\"parameterName\":\"searchQuery\",\"description\":\"Query to search for\"}],\"outputs\":[{\"valueId\":\"search-results\",\"parameterName\":\"searchResults\",\"description\":\"Search results to be summarized\"}]},{\"id\":\"summary-generation\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"summary-prompt\",\"parameterName\":\"mainQuery\",\"description\":\"Instructions to summarize the search results\",\"value\":\"Please provide a concise summary of the following search results, highlighting the key points and common themes:\"},{\"valueId\":\"search-results\",\"parameterName\":\"contextSearchResults\",\"description\":\"Search results to summarize\"}],\"outputs\":[{\"valueId\":\"summary-content\",\"parameterName\":\"generatedContent\",\"description\":\"Generated summary of the search results\"}]}]},\"createdAt\":\"2025-03-01T19:04:41.576Z\",\"updatedAt\":\"2025-03-01T19:06:43.766Z\"}"
+      "modifiedAt": "2025-03-02T04:10:57.626Z",
+      "workflow": "{\"id\":\"6143ec02-c29d-475f-8b4e-feaa31ff7672\",\"name\":\"Search summarizer\",\"description\":\"Summarizes search results.\",\"workflowConfig\":{\"id\":\"search-summarizer-workflow\",\"inputs\":[{\"valueId\":\"search-user-query\",\"parameterName\":\"searchQuery\",\"description\":\"User's search query to find content to summarize\"}],\"outputs\":[{\"valueId\":\"summary-content\",\"parameterName\":\"summary\",\"description\":\"Summarized content from the search results\"}],\"tasks\":[{\"id\":\"search-execution\",\"type\":\"SEARCH\",\"inputs\":[{\"valueId\":\"search-user-query\",\"parameterName\":\"searchQuery\",\"description\":\"Query to search for\"}],\"outputs\":[{\"valueId\":\"search-results\",\"parameterName\":\"searchResults\",\"description\":\"Search results to be summarized\"}]},{\"id\":\"summary-generation\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"summary-prompt\",\"parameterName\":\"mainQuery\",\"description\":\"Instructions to summarize the search results\",\"value\":\"Please provide a concise summary of the following search results, highlighting the key points and common themes:\"},{\"valueId\":\"search-results\",\"parameterName\":\"contextSearchResults\",\"description\":\"Search results to summarize\"}],\"outputs\":[{\"valueId\":\"summary-content\",\"parameterName\":\"generatedContent\",\"description\":\"Generated summary of the search results\"}]}]},\"createdAt\":\"2025-03-01T19:04:41.576Z\",\"updatedAt\":\"2025-03-02T04:10:57.626Z\"}"
     },
     "c31b9cb6-b698-486b-907a-8f7b58c9e4be": {
       "id": "c31b9cb6-b698-486b-907a-8f7b58c9e4be",
@@ -338,6 +338,216 @@
         ],
         "completedAt": "2025-03-02T02:50:01.775Z",
         "duration": "3878"
+      }
+    },
+    "e32cac6e-544a-48e7-82a7-b34a4836bb8b": {
+      "id": "e32cac6e-544a-48e7-82a7-b34a4836bb8b",
+      "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+      "createdAt": "2025-03-02T03:57:42.407Z",
+      "run": {
+        "id": "e32cac6e-544a-48e7-82a7-b34a4836bb8b",
+        "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+        "status": "FAILED",
+        "startedAt": "2025-03-02T03:57:42.405Z",
+        "tasks": [
+          {
+            "id": "220500d5-5160-4cc6-9d6d-ee6c83d23104",
+            "taskId": "search-execution",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "6306ceae-98dd-4834-b726-39fb9e2281e0",
+            "taskId": "summary-generation",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-02T03:57:42.423Z",
+        "duration": "18"
+      }
+    },
+    "1bdbedbb-2c62-40cb-b249-c427e9f9dcc2": {
+      "id": "1bdbedbb-2c62-40cb-b249-c427e9f9dcc2",
+      "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+      "createdAt": "2025-03-02T04:03:12.193Z",
+      "run": {
+        "id": "1bdbedbb-2c62-40cb-b249-c427e9f9dcc2",
+        "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+        "status": "FAILED",
+        "startedAt": "2025-03-02T04:03:12.192Z",
+        "tasks": [
+          {
+            "id": "26a7e1c0-8f10-4c3c-bf0a-40a625d4513a",
+            "taskId": "search-execution",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "597e3f67-103e-4418-a6da-c4372fb443d7",
+            "taskId": "summary-generation",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-02T04:03:12.229Z",
+        "duration": "37"
+      }
+    },
+    "68ccddf9-c6d0-4c1b-afe1-430a0eef7dcc": {
+      "id": "68ccddf9-c6d0-4c1b-afe1-430a0eef7dcc",
+      "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+      "createdAt": "2025-03-02T04:03:42.641Z",
+      "run": {
+        "id": "68ccddf9-c6d0-4c1b-afe1-430a0eef7dcc",
+        "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-02T04:03:42.638Z",
+        "tasks": [
+          {
+            "id": "ebaf2122-e8d8-4bef-bf18-cbca11d70dc8",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-02T04:03:42.650Z",
+            "completedAt": "2025-03-02T04:03:43.167Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://en.wikipedia.org/wiki/Lionel_Messi",
+                    "title": "Lionel Messi - Wikipedia",
+                    "description": "is an Argentine professional footballer who plays as a forward for and captains both Major League Soccer club Inter Miami and the Argentina national team.",
+                    "content": "is an Argentine professional footballer who plays as a forward for and captains both Major League Soccer club Inter Miami and the Argentina national team."
+                  },
+                  {
+                    "url": "https://www.instagram.com/leomessi/?hl=en",
+                    "title": "Leo Messi (@leomessi) • Instagram photos and videos",
+                    "description": "Bienvenidos a la cuenta oficial de Instagram de Leo Messi / Welcome to the official Leo Messi Instagram account.",
+                    "content": "Bienvenidos a la cuenta oficial de Instagram de Leo Messi / Welcome to the official Leo Messi Instagram account."
+                  },
+                  {
+                    "url": "https://x.com/wearemessi?lang=en",
+                    "title": "Leo Messi Fan Club (@WeAreMessi) / X",
+                    "description": "Hit the follow button for all the latest on Lionel Messi! | DMs open for collab ✉️ | Follow on WhatsApp ⬇️ | @stake | @SGG_hq Content Creator.",
+                    "content": "Hit the follow button for all the latest on Lionel Messi! | DMs open for collab ✉️ | Follow on WhatsApp ⬇️ | @stake | @SGG_hq Content Creator."
+                  },
+                  {
+                    "url": "https://www.intermiamicf.com/players/lionel-messi/",
+                    "title": "Lionel Messi | Inter Miami CF",
+                    "description": "#10 • Forward • Inter Miami CF. Senior Name Lionel Messi. Height 5' 7\". Weight 148 lbs. Date of Birth 6.24.1987 (37). Birthplace Rosario, Argentina.",
+                    "content": "#10 • Forward • Inter Miami CF. Senior Name Lionel Messi. Height 5&#39; 7&quot;. Weight 148 lbs. Date of Birth 6.24.1987 (37). Birthplace Rosario, Argentina."
+                  },
+                  {
+                    "url": "https://www.transfermarkt.com/lionel-messi/profil/spieler/28003",
+                    "title": "Lionel Messi - Player profile 2025 | Transfermarkt",
+                    "description": "Lionel Messi, 37, from Argentina ➤ Inter Miami CF, since 2023 ➤ Right Winger ➤ Market value: €20.00m ➤ * Jun 24, 1987 in Rosario, Argentina.",
+                    "content": "Lionel Messi, 37, from Argentina ➤ Inter Miami CF, since 2023 ➤ Right Winger ➤ Market value: €20.00m ➤ * Jun 24, 1987 in Rosario, Argentina."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "829ae21b-6c55-430a-b978-5405fe4daf68",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-02T04:03:43.173Z",
+            "completedAt": "2025-03-02T04:03:46.970Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "Lionel Messi is an Argentine professional footballer who plays as a forward and captains both Inter Miami CF and the Argentina national team. He is 37 years old, born on June 24, 1987 in Rosario, Argentina, and currently plays as a forward, wearing jersey #10 for Inter Miami CF. His market value is €20.00m. He has an official Instagram account and fan accounts on X (formerly Twitter)."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-02T04:03:46.977Z",
+        "duration": "4339"
+      }
+    },
+    "fc13dd1c-46ca-4721-a809-8ced3881276d": {
+      "id": "fc13dd1c-46ca-4721-a809-8ced3881276d",
+      "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+      "createdAt": "2025-03-02T04:11:09.250Z",
+      "run": {
+        "id": "fc13dd1c-46ca-4721-a809-8ced3881276d",
+        "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-02T04:11:09.249Z",
+        "tasks": [
+          {
+            "id": "648c2342-2f7e-4f68-9159-e5146290c627",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-02T04:11:09.263Z",
+            "completedAt": "2025-03-02T04:11:09.713Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://www.youtube.com/watch?v=YQHsXMglC9A",
+                    "title": "Adele - Hello (Official Music Video) - YouTube",
+                    "description": "Oct 22, 2015 ... Listen to \"Easy On Me\" here: http://Adele.lnk.to/EOM Pre-order Adele's new album \"30\" before its release on November 19: ...",
+                    "content": "Oct 22, 2015 ... Listen to &quot;Easy On Me&quot; here: http://Adele.lnk.to/EOM Pre-order Adele&#39;s new album &quot;30&quot; before its release on November 19:&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.hello-products.com/",
+                    "title": "Hello Products",
+                    "description": "A fresh take on oral care that's all about the good vibes. We're the ones, mixing up delightful ingredients that'll have you doing a happy dance.",
+                    "content": "A fresh take on oral care that&#39;s all about the good vibes. We&#39;re the ones, mixing up delightful ingredients that&#39;ll have you doing a happy dance."
+                  },
+                  {
+                    "url": "https://www.hellofresh.com/",
+                    "title": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50 ...",
+                    "description": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription.",
+                    "content": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription."
+                  },
+                  {
+                    "url": "https://www.hellomagazine.com/",
+                    "title": "HELLO! - Daily royal, celebrity, fashion, beauty & lifestyle news",
+                    "description": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a ...",
+                    "content": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a&nbsp;..."
+                  },
+                  {
+                    "url": "https://nohello.net/en",
+                    "title": "no hello",
+                    "description": "please don't say just hello in chat.",
+                    "content": "please don&#39;t say just hello in chat."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "83fb7df7-cf3d-41a3-a83c-527b520fa016",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-02T04:11:09.717Z",
+            "completedAt": "2025-03-02T04:11:12.994Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "Search results for \"hello\" include Adele's official music video for her song \"Hello\", Hello Products for oral care, HelloFresh meal kit delivery service, HELLO! Magazine for celebrity news, and a website discouraging the use of \"hello\" as a greeting in chat."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-02T04:11:13.002Z",
+        "duration": "3753"
       }
     }
   },
@@ -678,6 +888,204 @@
               "description": "Generated summary of the search results"
             },
             "value": "LeBron James, nicknamed \"King James\", is a professional basketball player for the Los Angeles Lakers and is widely considered one of the greatest NBA players of all time.  He is the NBA's all-time leading scorer and has won four NBA championships.  In the 2024-25 season, his stats include 24.9 points, 8.1 rebounds, and 8.6 assists per game.  LeBron James is active on social media platforms such as X (formerly Twitter) and Instagram under the username \"KingJames\". He was born on December 30th and has a foundation called the LeBron James Family Foundation."
+          }
+        ]
+      }
+    },
+    "220500d5-5160-4cc6-9d6d-ee6c83d23104": {
+      "id": "220500d5-5160-4cc6-9d6d-ee6c83d23104",
+      "workflowRunId": "e32cac6e-544a-48e7-82a7-b34a4836bb8b",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-02T03:57:42.413Z",
+      "run": {
+        "id": "220500d5-5160-4cc6-9d6d-ee6c83d23104",
+        "taskId": "search-execution",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "6306ceae-98dd-4834-b726-39fb9e2281e0": {
+      "id": "6306ceae-98dd-4834-b726-39fb9e2281e0",
+      "workflowRunId": "e32cac6e-544a-48e7-82a7-b34a4836bb8b",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-02T03:57:42.415Z",
+      "run": {
+        "id": "6306ceae-98dd-4834-b726-39fb9e2281e0",
+        "taskId": "summary-generation",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "26a7e1c0-8f10-4c3c-bf0a-40a625d4513a": {
+      "id": "26a7e1c0-8f10-4c3c-bf0a-40a625d4513a",
+      "workflowRunId": "1bdbedbb-2c62-40cb-b249-c427e9f9dcc2",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-02T04:03:12.202Z",
+      "run": {
+        "id": "26a7e1c0-8f10-4c3c-bf0a-40a625d4513a",
+        "taskId": "search-execution",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "597e3f67-103e-4418-a6da-c4372fb443d7": {
+      "id": "597e3f67-103e-4418-a6da-c4372fb443d7",
+      "workflowRunId": "1bdbedbb-2c62-40cb-b249-c427e9f9dcc2",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-02T04:03:12.212Z",
+      "run": {
+        "id": "597e3f67-103e-4418-a6da-c4372fb443d7",
+        "taskId": "summary-generation",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "ebaf2122-e8d8-4bef-bf18-cbca11d70dc8": {
+      "id": "ebaf2122-e8d8-4bef-bf18-cbca11d70dc8",
+      "workflowRunId": "68ccddf9-c6d0-4c1b-afe1-430a0eef7dcc",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-02T04:03:42.646Z",
+      "run": {
+        "id": "ebaf2122-e8d8-4bef-bf18-cbca11d70dc8",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-02T04:03:42.650Z",
+        "completedAt": "2025-03-02T04:03:43.167Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://en.wikipedia.org/wiki/Lionel_Messi",
+                "title": "Lionel Messi - Wikipedia",
+                "description": "is an Argentine professional footballer who plays as a forward for and captains both Major League Soccer club Inter Miami and the Argentina national team.",
+                "content": "is an Argentine professional footballer who plays as a forward for and captains both Major League Soccer club Inter Miami and the Argentina national team."
+              },
+              {
+                "url": "https://www.instagram.com/leomessi/?hl=en",
+                "title": "Leo Messi (@leomessi) • Instagram photos and videos",
+                "description": "Bienvenidos a la cuenta oficial de Instagram de Leo Messi / Welcome to the official Leo Messi Instagram account.",
+                "content": "Bienvenidos a la cuenta oficial de Instagram de Leo Messi / Welcome to the official Leo Messi Instagram account."
+              },
+              {
+                "url": "https://x.com/wearemessi?lang=en",
+                "title": "Leo Messi Fan Club (@WeAreMessi) / X",
+                "description": "Hit the follow button for all the latest on Lionel Messi! | DMs open for collab ✉️ | Follow on WhatsApp ⬇️ | @stake | @SGG_hq Content Creator.",
+                "content": "Hit the follow button for all the latest on Lionel Messi! | DMs open for collab ✉️ | Follow on WhatsApp ⬇️ | @stake | @SGG_hq Content Creator."
+              },
+              {
+                "url": "https://www.intermiamicf.com/players/lionel-messi/",
+                "title": "Lionel Messi | Inter Miami CF",
+                "description": "#10 • Forward • Inter Miami CF. Senior Name Lionel Messi. Height 5' 7\". Weight 148 lbs. Date of Birth 6.24.1987 (37). Birthplace Rosario, Argentina.",
+                "content": "#10 • Forward • Inter Miami CF. Senior Name Lionel Messi. Height 5&#39; 7&quot;. Weight 148 lbs. Date of Birth 6.24.1987 (37). Birthplace Rosario, Argentina."
+              },
+              {
+                "url": "https://www.transfermarkt.com/lionel-messi/profil/spieler/28003",
+                "title": "Lionel Messi - Player profile 2025 | Transfermarkt",
+                "description": "Lionel Messi, 37, from Argentina ➤ Inter Miami CF, since 2023 ➤ Right Winger ➤ Market value: €20.00m ➤ * Jun 24, 1987 in Rosario, Argentina.",
+                "content": "Lionel Messi, 37, from Argentina ➤ Inter Miami CF, since 2023 ➤ Right Winger ➤ Market value: €20.00m ➤ * Jun 24, 1987 in Rosario, Argentina."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "829ae21b-6c55-430a-b978-5405fe4daf68": {
+      "id": "829ae21b-6c55-430a-b978-5405fe4daf68",
+      "workflowRunId": "68ccddf9-c6d0-4c1b-afe1-430a0eef7dcc",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-02T04:03:42.648Z",
+      "run": {
+        "id": "829ae21b-6c55-430a-b978-5405fe4daf68",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-02T04:03:43.173Z",
+        "completedAt": "2025-03-02T04:03:46.970Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "Lionel Messi is an Argentine professional footballer who plays as a forward and captains both Inter Miami CF and the Argentina national team. He is 37 years old, born on June 24, 1987 in Rosario, Argentina, and currently plays as a forward, wearing jersey #10 for Inter Miami CF. His market value is €20.00m. He has an official Instagram account and fan accounts on X (formerly Twitter)."
+          }
+        ]
+      }
+    },
+    "648c2342-2f7e-4f68-9159-e5146290c627": {
+      "id": "648c2342-2f7e-4f68-9159-e5146290c627",
+      "workflowRunId": "fc13dd1c-46ca-4721-a809-8ced3881276d",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-02T04:11:09.256Z",
+      "run": {
+        "id": "648c2342-2f7e-4f68-9159-e5146290c627",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-02T04:11:09.263Z",
+        "completedAt": "2025-03-02T04:11:09.713Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://www.youtube.com/watch?v=YQHsXMglC9A",
+                "title": "Adele - Hello (Official Music Video) - YouTube",
+                "description": "Oct 22, 2015 ... Listen to \"Easy On Me\" here: http://Adele.lnk.to/EOM Pre-order Adele's new album \"30\" before its release on November 19: ...",
+                "content": "Oct 22, 2015 ... Listen to &quot;Easy On Me&quot; here: http://Adele.lnk.to/EOM Pre-order Adele&#39;s new album &quot;30&quot; before its release on November 19:&nbsp;..."
+              },
+              {
+                "url": "https://www.hello-products.com/",
+                "title": "Hello Products",
+                "description": "A fresh take on oral care that's all about the good vibes. We're the ones, mixing up delightful ingredients that'll have you doing a happy dance.",
+                "content": "A fresh take on oral care that&#39;s all about the good vibes. We&#39;re the ones, mixing up delightful ingredients that&#39;ll have you doing a happy dance."
+              },
+              {
+                "url": "https://www.hellofresh.com/",
+                "title": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50 ...",
+                "description": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription.",
+                "content": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription."
+              },
+              {
+                "url": "https://www.hellomagazine.com/",
+                "title": "HELLO! - Daily royal, celebrity, fashion, beauty & lifestyle news",
+                "description": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a ...",
+                "content": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a&nbsp;..."
+              },
+              {
+                "url": "https://nohello.net/en",
+                "title": "no hello",
+                "description": "please don't say just hello in chat.",
+                "content": "please don&#39;t say just hello in chat."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "83fb7df7-cf3d-41a3-a83c-527b520fa016": {
+      "id": "83fb7df7-cf3d-41a3-a83c-527b520fa016",
+      "workflowRunId": "fc13dd1c-46ca-4721-a809-8ced3881276d",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-02T04:11:09.260Z",
+      "run": {
+        "id": "83fb7df7-cf3d-41a3-a83c-527b520fa016",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-02T04:11:09.717Z",
+        "completedAt": "2025-03-02T04:11:12.994Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "Search results for \"hello\" include Adele's official music video for her song \"Hello\", Hello Products for oral care, HelloFresh meal kit delivery service, HELLO! Magazine for celebrity news, and a website discouraging the use of \"hello\" as a greeting in chat."
           }
         ]
       }
