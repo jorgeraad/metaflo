@@ -5,7 +5,9 @@
     "start": "node dist/server.js",
     "dev": "nodemon src/server.ts",
     "test": "jest",
-    "codegen": "graphql-codegen --config codegen.yml"
+    "coverage": "jest --coverage",
+    "codegen": "graphql-codegen --config codegen.yml",
+    "clean": "rm -rf node_modules"
   },
   "dependencies": {
     "@apollo/server": "^4.11.3",

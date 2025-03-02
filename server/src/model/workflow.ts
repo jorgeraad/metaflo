@@ -1,6 +1,6 @@
 import { Task } from '../tasks/task';
 import { WorkflowConfig, Value, ParameterMapping } from '../../../shared/types';
-import { workflowValidator } from '../../../shared/workflow_validator';
+import { workflowValidator } from '../validation/workflow_validator';
 import { WorkflowFactory } from '../workflow_factory';
 
 export { WorkflowConfig } from '../../../shared/types';
@@ -154,7 +154,16 @@ export class WorkflowEngine {
     this.runningTasks.clear();
 
     // Use the external validator for input validation
-    workflowValidator.validateWorkflowInputs(inputs, this.inputMappings, this.tasks.map(task => task.outputParameterMappings));
+    const taskOutputMap = new Map<string, ParameterMapping[]>();
+    this.tasks.forEach(task => {
+      taskOutputMap.set(task.id, task.outputParameterMappings);
+    });
+
+    workflowValidator.validateWorkflowInputs(
+      inputs,
+      this.inputMappings,
+      taskOutputMap
+    );
 
     // Initialize value store with workflow inputs
     inputs.forEach((input, index) => {

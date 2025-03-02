@@ -24,12 +24,11 @@ export class WhileTask extends Task<WhileTaskInputs, WhileTaskOutputs> {
     constructor(
         id: string,
         innerTask: Task,
-        dependsOn: Task<any, any>[] = [],
         inputParameterMappings: InputParameterMapping[],
         outputParameterMappings: OutputParameterMapping[],
         maxIterations: number = 10
     ) {
-        super(id, dependsOn, inputParameterMappings, outputParameterMappings);
+        super(id, inputParameterMappings, outputParameterMappings);
         this.innerTask = innerTask;
         this.maxIterations = maxIterations;
         this.iterationResults = new Map();

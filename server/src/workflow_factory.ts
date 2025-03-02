@@ -1,6 +1,6 @@
 import { WorkflowConfig } from '../../shared/types';
 import { WorkflowEngine } from './model/workflow';
-import { workflowValidator } from '../../shared/workflow_validator';
+import { workflowValidator } from './validation/workflow_validator';
 import * as fs from 'fs/promises';
 import { WorkflowValidationError } from '../../shared/errors';
 import { Task, TaskConfig } from './tasks/task';
