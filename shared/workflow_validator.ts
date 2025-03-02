@@ -20,7 +20,7 @@ export class WorkflowValidator {
      * Validate a workflow configuration.
      * Throws WorkflowValidationError if the configuration is invalid.
      */
-    async validateWorkflow(config: WorkflowConfig): Promise<void> {
+    validateWorkflow(config: WorkflowConfig): void {
         // Schema validation
         if (!this.validate(config)) {
             throw new WorkflowValidationError(
@@ -65,9 +65,18 @@ export class WorkflowValidator {
         // Validate value IDs are unique across workflow inputs and task outputs
         this.validateValueIdsAreUnique(config);
 
-        // Check for cycles in task dependencies
-        if (this.detectCycle(config)) {
-            throw new WorkflowValidationError('Cycle detected in task dependencies');
+        // Validate workflow structure - this includes cycle detection
+        // Using the topological sort approach from validateWorkflowStructure
+        try {
+            this.validateWorkflowStructure(config);
+        } catch (error) {
+            // If this is a dependency resolution error, convert it to a more specific cycle error
+            // since we know it must be a cycle if all other validations have passed
+            if (error instanceof WorkflowValidationError &&
+                error.message.includes('Unable to resolve task dependencies')) {
+                throw new WorkflowValidationError('Cycle detected in task dependencies');
+            }
+            throw error;
         }
     }
 
@@ -107,39 +116,6 @@ export class WorkflowValidator {
         }
 
         return graph;
-    }
-
-    /**
-     * Detect cycles in the workflow task dependency graph
-     */
-    private detectCycle(config: WorkflowConfig): boolean {
-        const graph = this.buildDependencyGraph(config);
-
-        // Perform cycle detection with DFS
-        const visited = new Set<string>();
-        const visiting = new Set<string>();
-
-        const dfs = (taskId: string): boolean => {
-            if (visited.has(taskId)) return false;
-            if (visiting.has(taskId)) return true;
-
-            visiting.add(taskId);
-            const dependencies = graph.get(taskId) || new Set();
-            for (const depId of dependencies) {
-                if (dfs(depId)) return true;
-            }
-
-            visiting.delete(taskId);
-            visited.add(taskId);
-            return false;
-        };
-
-        // Check every task as a potential cycle start point
-        for (const taskId of graph.keys()) {
-            if (dfs(taskId)) return true;
-        }
-
-        return false;
     }
 
     /**
@@ -197,18 +173,35 @@ export class WorkflowValidator {
     /**
      * Validate workflow inputs at runtime
      * This is separate from configuration validation because it depends on actual input values
+     * 
+     * This function ensures:
+     * 1. All required workflow inputs are present
+     * 2. Each task has its required inputs available when it runs
+     * 3. Tasks are executed in a valid dependency order
      */
     validateWorkflowInputs(
         inputs: Value[],
         inputMappings: ParameterMapping[],
         taskOutputMappings: ParameterMapping[][]
     ): void {
-        // Check that we have all required inputs based on input mappings
+        // Validate workflow input values match their expected mappings
+        this.validateInputValuesMatchMappings(inputs, inputMappings);
+
+        // Track all available values throughout workflow execution
+        const availableValues = this.initializeAvailableValues(inputs);
+
+        // Create and process the task dependency graph
+        this.validateTaskExecutionOrder(taskOutputMappings, availableValues);
+    }
+
+    /**
+     * Verify that the provided input values match their required mappings
+     */
+    private validateInputValuesMatchMappings(inputs: Value[], inputMappings: ParameterMapping[]): void {
         if (inputs.length !== inputMappings.length) {
             throw new WorkflowValidationError(`Expected ${inputMappings.length} inputs but got ${inputs.length}`);
         }
 
-        // Validate that input values match their mappings
         inputs.forEach((input, index) => {
             const mapping = inputMappings[index];
             if (!mapping) {
@@ -218,69 +211,280 @@ export class WorkflowValidator {
                 throw new WorkflowValidationError(`No value found for required input ${mapping.valueId}`);
             }
         });
+    }
 
-        // Initialize set of available values with workflow inputs
-        const availableValues = new Set<string>(inputs.map(input => input.metadata.id));
+    /**
+     * Create a set of initially available value IDs from workflow inputs
+     */
+    private initializeAvailableValues(inputs: Value[]): Set<string> {
+        return new Set<string>(inputs.map(input => input.metadata.id));
+    }
 
-        // Create a temporary workflow config to reuse dependency graph building
-        const tempConfig = {
+    /**
+     * Validate task execution order using dependency analysis
+     * Used for runtime validation with actual input mappings
+     */
+    private validateTaskExecutionOrder(
+        taskOutputMappings: ParameterMapping[][],
+        availableValues: Set<string>
+    ): void {
+        // Create a simplified temporary workflow config
+        const tempConfig = this.createTemporaryWorkflowConfig(taskOutputMappings);
+
+        // Map task indices to their outputs for validation
+        const taskProducedValues = this.mapTasksToTheirOutputValues(taskOutputMappings);
+
+        // Validate the execution order using task indices as IDs
+        this.validateTopologicalExecution(
+            tempConfig,
+            (taskId) => parseInt(taskId),
+            (taskIndex) => taskOutputMappings[taskIndex],
+            taskProducedValues,
+            availableValues
+        );
+    }
+
+    /**
+     * Create a temporary workflow config for dependency analysis
+     */
+    private createTemporaryWorkflowConfig(taskOutputMappings: ParameterMapping[][]): WorkflowConfig {
+        return {
             id: 'temp',
             tasks: taskOutputMappings.map((mappings, index) => ({
                 id: index.toString(),
+                type: 'LLM',
                 inputs: mappings,
                 outputs: mappings.filter(m => !('value' in m && m.value !== undefined))
             })),
             inputs: [],
             outputs: []
         };
+    }
 
-        const graph = this.buildDependencyGraph(tempConfig);
-        const remainingTasks = new Set(Array.from(graph.keys()));
-
-        // Track which values each task produces
+    /**
+     * Map task indices to their output values
+     */
+    private mapTasksToTheirOutputValues(
+        taskOutputMappings: ParameterMapping[][]
+    ): Map<string, Set<string>> {
         const taskProducedValues = new Map<string, Set<string>>();
         taskOutputMappings.forEach((outputs, taskIndex) => {
             taskProducedValues.set(taskIndex.toString(), new Set(
                 outputs.map(output => output.valueId)
             ));
         });
+        return taskProducedValues;
+    }
 
-        // Process tasks in dependency order
+    /**
+     * Generic method for validating execution order using topological sort
+     * Used by both runtime and save-time validation
+     * This method will also detect cycles in the dependency graph
+     */
+    private validateTopologicalExecution<T>(
+        config: WorkflowConfig,
+        getTaskIdentifier: (taskId: string) => T,
+        getTaskInputs: (identifier: T) => ParameterMapping[],
+        taskProducedValues: Map<string, Set<string>>,
+        availableValues: Set<string>
+    ): void {
+        const dependencyGraph = this.buildDependencyGraph(config);
+        const remainingTasks = new Set(Array.from(dependencyGraph.keys()));
+
+        // Continue processing until all tasks are validated
         while (remainingTasks.size > 0) {
+            // Find tasks that have all dependencies satisfied
             const readyTasks = Array.from(remainingTasks).filter(taskId => {
-                const deps = graph.get(taskId);
-                return deps && Array.from(deps).every(dep => !remainingTasks.has(dep));
+                const dependencies = dependencyGraph.get(taskId);
+                return dependencies && Array.from(dependencies).every(dep => !remainingTasks.has(dep));
             });
 
+            // If no tasks are ready but we still have tasks to process, we have a dependency issue
             if (readyTasks.length === 0 && remainingTasks.size > 0) {
-                throw new WorkflowValidationError('Unable to resolve task dependencies');
+                // Find and report a specific cycle to help with debugging
+                const cycle = this.findCycleInSubgraph(dependencyGraph, remainingTasks);
+                if (cycle.length > 0) {
+                    // Format the cycle for a readable error message
+                    const cyclePath = cycle.join(' → ');
+                    throw new WorkflowValidationError(
+                        `Cycle detected in task dependencies: ${cyclePath}`
+                    );
+                } else {
+                    // Fallback if we somehow can't identify a specific cycle
+                    throw new WorkflowValidationError('Unable to resolve task dependencies due to a cycle');
+                }
             }
 
+            // Process each ready task
             for (const taskId of readyTasks) {
-                const taskIndex = parseInt(taskId);
-                // Validate this task's inputs are available
-                const inputMappings = taskOutputMappings[taskIndex];
-                inputMappings.forEach(mapping => {
-                    if ('value' in mapping && mapping.value !== undefined) {
-                        return; // Skip static values
-                    }
+                const taskIdentifier = getTaskIdentifier(taskId);
+                const inputMappings = getTaskInputs(taskIdentifier);
 
-                    if (!availableValues.has(mapping.valueId)) {
-                        throw new WorkflowValidationError(
-                            `Task ${taskIndex} requires value "${mapping.valueId}" which is not available when the task runs`
-                        );
-                    }
-                });
+                // Verify all non-static inputs for this task are available
+                this.validateInputsAvailable(taskIdentifier, inputMappings, availableValues);
 
-                // Add this task's outputs to available values
-                const outputs = taskProducedValues.get(taskId);
-                if (outputs) {
-                    outputs.forEach(value => availableValues.add(value));
-                }
+                // Add this task's outputs to available values for downstream tasks
+                this.addTaskOutputsToAvailableValues(taskId, taskProducedValues, availableValues);
 
+                // Mark this task as processed
                 remainingTasks.delete(taskId);
             }
         }
+    }
+
+    /**
+     * Find a cycle in a subgraph of the dependency graph
+     * This is used to provide detailed error messages when cycles are detected
+     */
+    private findCycleInSubgraph(
+        graph: Map<string, Set<string>>,
+        nodes: Set<string>
+    ): string[] {
+        // Track visited and currently-visiting nodes for DFS
+        const visiting = new Set<string>();
+        const visited = new Set<string>();
+
+        // Track the path to report the cycle
+        const pathStack: string[] = [];
+
+        // Find a cycle starting from any node in the subgraph
+        const findCycle = (nodeId: string): string[] => {
+            // If we've already fully explored this node, no cycle from here
+            if (visited.has(nodeId)) return [];
+
+            // If we're currently visiting this node, we found a cycle!
+            if (visiting.has(nodeId)) {
+                // Get the cycle path from the current path stack
+                const cycleStartIndex = pathStack.lastIndexOf(nodeId);
+                return pathStack.slice(cycleStartIndex);
+            }
+
+            // Mark as currently visiting and add to path
+            visiting.add(nodeId);
+            pathStack.push(nodeId);
+
+            // Check all dependencies for cycles
+            const dependencies = graph.get(nodeId);
+            if (dependencies) {
+                for (const depId of dependencies) {
+                    // Only follow edges to nodes in our subgraph
+                    if (nodes.has(depId)) {
+                        const cyclePath = findCycle(depId);
+                        if (cyclePath.length > 0) {
+                            return cyclePath;
+                        }
+                    }
+                }
+            }
+
+            // No cycles found from this node, backtrack
+            visiting.delete(nodeId);
+            pathStack.pop();
+            visited.add(nodeId);
+            return [];
+        };
+
+        // Try to find a cycle starting from any node in the subgraph
+        for (const nodeId of nodes) {
+            const cycle = findCycle(nodeId);
+            if (cycle.length > 0) {
+                return cycle;
+            }
+        }
+
+        // No cycle found (this shouldn't happen if called after a topological sort deadlock)
+        return [];
+    }
+
+    /**
+     * Validate that all required inputs are available
+     * Works for both task indices (runtime) and task objects (save-time)
+     */
+    private validateInputsAvailable<T>(
+        taskIdentifier: T,
+        inputMappings: ParameterMapping[],
+        availableValues: Set<string>
+    ): void {
+        inputMappings.forEach(mapping => {
+            // Skip static values (they're always available)
+            if ('value' in mapping && mapping.value !== undefined) {
+                return;
+            }
+
+            // Ensure required value is available
+            if (!availableValues.has(mapping.valueId)) {
+                throw new WorkflowValidationError(
+                    `Task ${taskIdentifier} requires value "${mapping.valueId}" which is not available when the task runs`
+                );
+            }
+        });
+    }
+
+    /**
+     * Add a task's output values to the set of available values
+     */
+    private addTaskOutputsToAvailableValues(
+        taskId: string,
+        taskProducedValues: Map<string, Set<string>>,
+        availableValues: Set<string>
+    ): void {
+        const outputs = taskProducedValues.get(taskId);
+        if (outputs) {
+            outputs.forEach(value => availableValues.add(value));
+        }
+    }
+
+    /**
+     * Validate workflow structure at save time (without actual input values)
+     * This ensures the workflow is structurally valid before execution
+     * 
+     * This function checks:
+     * 1. Tasks can be executed in a valid order
+     * 2. Each task will have its required inputs available when it runs
+     *    (assuming all workflow inputs will be provided at runtime)
+     * 3. No dependency cycles or missing dependencies exist
+     */
+    private validateWorkflowStructure(config: WorkflowConfig): void {
+        // Initialize available values with workflow input IDs
+        const availableValues = new Set<string>(
+            config.inputs.map(input => input.valueId)
+        );
+
+        // Map tasks to their output values for validation
+        const taskProducedValues = new Map<string, Set<string>>();
+        config.tasks.forEach(task => {
+            taskProducedValues.set(task.id, new Set(
+                task.outputs.map(output => output.valueId)
+            ));
+        });
+
+        // Validate the execution order using actual task objects
+        this.validateTopologicalExecution(
+            config,
+            (taskId) => config.tasks.find(t => t.id === taskId),
+            (task) => task?.inputs || [],
+            taskProducedValues,
+            availableValues
+        );
+
+        // Make sure all workflow outputs will be available
+        this.validateWorkflowOutputsAvailability(config.outputs, availableValues);
+    }
+
+    /**
+     * Validate that all workflow outputs will be available after workflow execution
+     */
+    private validateWorkflowOutputsAvailability(
+        outputs: WorkflowConfig['outputs'],
+        availableValues: Set<string>
+    ): void {
+        outputs.forEach(output => {
+            if (!availableValues.has(output.valueId)) {
+                throw new WorkflowValidationError(
+                    `Workflow output "${output.valueId}" will not be available after workflow execution`
+                );
+            }
+        });
     }
 }
 

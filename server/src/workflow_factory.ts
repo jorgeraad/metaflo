@@ -30,7 +30,7 @@ export class WorkflowFactory {
    */
   async fromWorkflowJsonString(json: string): Promise<WorkflowEngine> {
     const config = JSON.parse(json) as WorkflowConfig;
-    await workflowValidator.validateWorkflow(config);
+    workflowValidator.validateWorkflow(config);
     return new WorkflowEngine(config, this);
   }
 
@@ -61,7 +61,7 @@ export class WorkflowFactory {
    * This is the main method for creating workflows
    */
   async fromConfig(config: WorkflowConfig): Promise<WorkflowEngine> {
-    await workflowValidator.validateWorkflow(config);
+    workflowValidator.validateWorkflow(config);
     return new WorkflowEngine(config, this);
   }
 
