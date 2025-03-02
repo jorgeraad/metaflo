@@ -17,7 +17,6 @@ const WorkflowListPage: FC = () => {
             <Card
                 variant="workflow"
                 title={workflow.name}
-                subtitle={`Last run: ${workflow.lastRun || 'Never'}`}
             >
                 <p>{workflow.description}</p>
             </Card>
