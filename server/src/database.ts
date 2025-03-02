@@ -1,4 +1,6 @@
 import { WorkflowRun, TaskRun } from '../../shared/types';
+import * as fs from 'fs/promises';
+import * as path from 'path';
 
 interface WorkflowEntry {
     id: string;
@@ -22,15 +24,55 @@ interface TaskRunEntry {
     run: TaskRun;
 }
 
+interface DatabaseState {
+    workflows: Record<string, WorkflowEntry>;
+    workflowRuns: Record<string, WorkflowRunEntry>;
+    taskRuns: Record<string, TaskRunEntry>;
+}
+
 export class Database {
     private workflows: Map<string, WorkflowEntry>;
     private workflowRuns: Map<string, WorkflowRunEntry>;
     private taskRuns: Map<string, TaskRunEntry>;
+    private dbPath: string;
 
     constructor() {
         this.workflows = new Map();
         this.workflowRuns = new Map();
         this.taskRuns = new Map();
+        this.dbPath = path.join(__dirname, '../../data/db.json');
+    }
+
+    private async save(): Promise<void> {
+        const state: DatabaseState = {
+            workflows: Object.fromEntries(this.workflows),
+            workflowRuns: Object.fromEntries(this.workflowRuns),
+            taskRuns: Object.fromEntries(this.taskRuns)
+        };
+
+        await fs.mkdir(path.dirname(this.dbPath), { recursive: true });
+        await fs.writeFile(this.dbPath, JSON.stringify(state, null, 2), 'utf-8');
+    }
+
+    private async load(): Promise<void> {
+        try {
+            const content = await fs.readFile(this.dbPath, 'utf-8');
+            const state = JSON.parse(content) as DatabaseState;
+
+            this.workflows = new Map(Object.entries(state.workflows));
+            this.workflowRuns = new Map(Object.entries(state.workflowRuns));
+            this.taskRuns = new Map(Object.entries(state.taskRuns));
+        } catch (err) {
+            if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+                throw err;
+            }
+            // File doesn't exist yet, using empty state
+        }
+    }
+
+    // Initialize the database by loading existing data
+    async initialize(): Promise<void> {
+        await this.load();
     }
 
     async createWorkflow(id: string, workflowConfig: string): Promise<WorkflowEntry> {
@@ -47,6 +89,7 @@ export class Database {
         };
 
         this.workflows.set(id, entry);
+        await this.save();
         return entry;
     }
 
@@ -63,6 +106,7 @@ export class Database {
         };
 
         this.workflows.set(id, entry);
+        await this.save();
         return entry;
     }
 
@@ -72,6 +116,7 @@ export class Database {
         }
 
         this.workflows.delete(id);
+        await this.save();
     }
 
     async getWorkflow(id: string): Promise<WorkflowEntry | null> {
@@ -82,7 +127,6 @@ export class Database {
         return Array.from(this.workflows.values());
     }
 
-    // Workflow Run methods
     async createWorkflowRun(id: string, workflowId: string, run: WorkflowRun): Promise<WorkflowRunEntry> {
         if (this.workflowRuns.has(id)) {
             throw new Error(`WorkflowRun with ID ${id} already exists`);
@@ -96,6 +140,7 @@ export class Database {
         };
 
         this.workflowRuns.set(id, entry);
+        await this.save();
         return entry;
     }
 
@@ -111,6 +156,7 @@ export class Database {
         };
 
         this.workflowRuns.set(id, entry);
+        await this.save();
         return entry;
     }
 
@@ -123,7 +169,6 @@ export class Database {
             .filter(entry => entry.workflowId === workflowId);
     }
 
-    // Task Run methods
     async createTaskRun(id: string, workflowRunId: string, taskId: string, run: TaskRun): Promise<TaskRunEntry> {
         if (this.taskRuns.has(id)) {
             throw new Error(`TaskRun with ID ${id} already exists`);
@@ -138,6 +183,7 @@ export class Database {
         };
 
         this.taskRuns.set(id, entry);
+        await this.save();
         return entry;
     }
 
@@ -153,6 +199,7 @@ export class Database {
         };
 
         this.taskRuns.set(id, entry);
+        await this.save();
         return entry;
     }
 
@@ -168,3 +215,5 @@ export class Database {
 
 // Export a singleton instance
 export const db = new Database();
+// Initialize the database when the module is imported
+db.initialize().catch(console.error);
