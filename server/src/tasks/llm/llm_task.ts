@@ -1,18 +1,13 @@
-import { Task, Value, TaskInputs, TaskOutputs, InputParameterMapping, OutputParameterMapping } from "./task";
-import { AiClient, AiModelType, LlmMessage, createAiClient } from "../lib/ai_client_factory";
+import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
+import {
+  AiClient,
+  AiModelType,
+  LlmMessage,
+  createAiClient,
+} from "../../lib/ai_client_factory";
+import { LlmTaskInput, LlmTaskOutput } from "./llm_schemas";
 
-export interface LlmQueryValue extends Value<{ query: string }> { }
-
-export interface LlmTaskInputs extends TaskInputs {
-  mainQuery: LlmQueryValue;
-  [key: string]: Value;  // Allow any additional inputs
-}
-
-export interface LlmTaskOutputs extends TaskOutputs {
-  generatedContent: Value;
-}
-
-export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
+export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
   aiClient: AiClient;
 
   constructor(
@@ -25,34 +20,15 @@ export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
     this.aiClient = createAiClient(model);
   }
 
-  protected getRequiredInputParameters(): string[] {
-    // Extract context parameter names from the mappings
-    const contextParams = this.inputParameterMappings
-      .map(m => m.parameterName)
-      .filter(name => name !== "mainQuery");
-
-    return ["mainQuery", ...contextParams];  // Include all mapped parameters as required
+  protected getTaskType(): "LLM" | "SEARCH" | "LOOP" {
+    return "LLM";
   }
 
-  protected getRequiredOutputParameters(): string[] {
-    return ["generatedContent"];
-  }
-
-  async run(inputs: LlmTaskInputs): Promise<LlmTaskOutputs> {
-    // Validate that mainQuery exists
-    if (!inputs.mainQuery) {
-      throw new Error("mainQuery is required for LlmTask");
-    }
-
-    // Validate that we have at least one output parameter mapping
-    if (!this.outputParameterMappings?.length) {
-      throw new Error("At least one output parameter mapping is required for LlmTask");
-    }
-
+  async run(inputs: LlmTaskInput): Promise<LlmTaskOutput> {
     const prompt: LlmMessage = {
       role: "system",
       content: createPromptText(
-        inputs.mainQuery.value.query,
+        inputs.mainQuery.value,
         inputs,
         this.outputParameterMappings
       ),
@@ -66,20 +42,24 @@ export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
     const expectedOutputId = this.outputParameterMappings[0].valueId;
 
     // Check for input keys being incorrectly returned as outputs
-    const inputKeys = Object.keys(json).filter(key => key.startsWith('input.'));
+    const inputKeys = Object.keys(json).filter((key) =>
+      key.startsWith("input.")
+    );
     if (inputKeys.length > 0) {
       throw new Error(
-        `LLM response incorrectly includes input keys: ${inputKeys.join(', ')}.\n` +
-        'The response should only contain generated output content, not input data.\n' +
-        `Expected output key: "${expectedOutputId}"`
+        `LLM response incorrectly includes input keys: ${inputKeys.join(
+          ", "
+        )}.\n` +
+          "The response should only contain generated output content, not input data.\n" +
+          `Expected output key: "${expectedOutputId}"`
       );
     }
 
     if (!json[expectedOutputId]) {
       throw new Error(
         `LLM response missing expected output key "${expectedOutputId}".\n` +
-        `Found keys: ${Object.keys(json).join(', ')}\n` +
-        `Full response: ${JSON.stringify(json, null, 2)}`
+          `Found keys: ${Object.keys(json).join(", ")}\n` +
+          `Full response: ${JSON.stringify(json, null, 2)}`
       );
     }
 
@@ -87,8 +67,8 @@ export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
     if (!outputValue.value) {
       throw new Error(
         `LLM response for "${expectedOutputId}" missing required 'value' property.\n` +
-        `Response structure: ${JSON.stringify(outputValue, null, 2)}\n` +
-        'Expected structure: { "description": string, "value": any }'
+          `Response structure: ${JSON.stringify(outputValue, null, 2)}\n` +
+          'Expected structure: { "description": string, "value": any }'
       );
     }
 
@@ -96,16 +76,16 @@ export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
       generatedContent: {
         metadata: {
           id: expectedOutputId,
-          description: this.outputParameterMappings[0].description
+          description: this.outputParameterMappings[0].description,
         },
-        value: outputValue.value
-      }
+        value: outputValue.value,
+      },
     };
   }
 
   private parseLlmOutput(text: string): any {
-    const JSON_MARKER = '```json';
-    const BACKTICK_MARKER = '```';
+    const JSON_MARKER = "```json";
+    const BACKTICK_MARKER = "```";
 
     // Remove triple backticks if they exist
     let cleanedText = text.trim();
@@ -124,26 +104,36 @@ export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
     try {
       return JSON.parse(cleanedText);
     } catch (error: any) {
-      throw new Error(`Failed to parse LLM output as JSON: ${error.message}\nReceived: ${text}`);
+      throw new Error(
+        `Failed to parse LLM output as JSON: ${error.message}\nReceived: ${text}`
+      );
     }
   }
 }
 
 function createPromptText(
   query: string,
-  inputs: LlmTaskInputs,
+  inputs: LlmTaskInput,
   outputMappings: OutputParameterMapping[]
 ): string {
   // Filter out mainQuery from the context
-  const contextInputs = Object.entries(inputs).filter(([key]) => key !== "mainQuery");
-  const contextText = contextInputs.map(([key, value]) => `
+  const contextInputs = Object.entries(inputs).filter(
+    ([key]) => key !== "mainQuery"
+  );
+  const contextText = contextInputs
+    .map(
+      ([key, value]) => `
     ${key}:
     id: ${value.metadata.id}
     description: ${value.metadata.description}
     value: ${JSON.stringify(value.value)}
-  `).join('\n');
+  `
+    )
+    .join("\n");
 
-  const expectedOutputs = outputMappings.map(mapping => `"${mapping.valueId}"`).join(', ');
+  const expectedOutputs = outputMappings
+    .map((mapping) => `"${mapping.valueId}"`)
+    .join(", ");
 
   return `
     ${query}
@@ -161,18 +151,17 @@ function createPromptText(
     Response structure must be exactly:
     {
         ${outputMappings
-      .map(
-        (mapping) => `
+          .map(
+            (mapping) => `
             "${mapping.valueId}": {
                 "description": "${mapping.description}",
                 "value": YOUR_NEW_GENERATED_CONTENT_HERE
             }`
-      )
-      .join(",\n")}
+          )
+          .join(",\n")}
     }
     
     where YOUR_NEW_GENERATED_CONTENT_HERE can be a string, number, boolean, array, or JSON object, depending on the task requirements.
 
     Remember: Your response should contain new generated content, not mirror back the input data.`;
 }
-

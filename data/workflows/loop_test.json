@@ -1,0 +1,236 @@
+{
+    "id": "loop-test",
+    "inputs": [
+        {
+            "valueId": "initial-draft",
+            "parameterName": "initialDraft",
+            "description": "Initial draft to be iteratively improved"
+        },
+        {
+            "valueId": "max-iterations",
+            "parameterName": "maxIterations",
+            "description": "Maximum number of iterations to run",
+            "value": 3
+        }
+    ],
+    "outputs": [
+        {
+            "valueId": "loop-results",
+            "parameterName": "results",
+            "description": "Results"
+        }
+    ],
+    "tasks": [
+        {
+            "id": "loop",
+            "type": "LOOP",
+            "dependsOn": [],
+            "inputs": [
+                {
+                    "valueId": "loop-workflow",
+                    "parameterName": "workflow",
+                    "description": "Workflow to execute in a loop",
+                    "value": {
+                        "id": "refine-draft",
+                        "inputs": [
+                            {
+                                "valueId": "draft",
+                                "parameterName": "draft",
+                                "description": "Draft to refine"
+                            },
+                            {
+                                "valueId": "previous-drafts",
+                                "parameterName": "previousDrafts",
+                                "description": "Previous iterations of drafts",
+                                "value": {
+                                    "loopRefs": "loop.$all.refined-draft"
+                                }
+                            },
+                            {
+                                "valueId": "last-draft",
+                                "parameterName": "lastDraft",
+                                "description": "Previous iteration draft",
+                                "value": {
+                                    "loopRef": "loop.$current-1.refined-draft"
+                                }
+                            },
+                            {
+                                "valueId": "specific-draft",
+                                "parameterName": "specificDraft",
+                                "description": "First iteration draft",
+                                "value": {
+                                    "loopRef": "loop.0.refined-draft"
+                                }
+                            },
+                            {
+                                "valueId": "nested-example",
+                                "parameterName": "nestedExample",
+                                "description": "Example of accessing a nested loop output",
+                                "value": {
+                                    "loopRef": "outer-loop.2.inner-loop.$current-1.some-output"
+                                }
+                            },
+                            {
+                                "valueId": "relative-ref",
+                                "parameterName": "relativeRef",
+                                "description": "Reference relative to current iteration",
+                                "value": {
+                                    "loopRef": "loop.$current-1.refined-draft"
+                                }
+                            },
+                            {
+                                "valueId": "compare-versions",
+                                "parameterName": "compareVersions",
+                                "description": "Compare the current draft with the original draft",
+                                "value": {
+                                    "loopRefs": "loop.0.refined-draft, loop.$current.refined-draft"
+                                }
+                            },
+                            {
+                                "valueId": "improvement-history",
+                                "parameterName": "improvementHistory",
+                                "description": "History of all improvement summaries",
+                                "value": {
+                                    "loopRefs": "loop.$all.improvement-summary"
+                                }
+                            },
+                            {
+                                "valueId": "recent-improvements",
+                                "parameterName": "recentImprovements",
+                                "description": "Last three improvement summaries",
+                                "value": {
+                                    "loopRefs": "loop.$current-3:$current.improvement-summary"
+                                }
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "valueId": "refined-draft",
+                                "parameterName": "refinedDraft",
+                                "description": "Refined draft"
+                            },
+                            {
+                                "valueId": "improvement-summary",
+                                "parameterName": "improvementSummary",
+                                "description": "Summary of improvements made"
+                            }
+                        ],
+                        "tasks": [
+                            {
+                                "id": "refine",
+                                "type": "LLM",
+                                "dependsOn": [],
+                                "inputs": [
+                                    {
+                                        "valueId": "refine-prompt",
+                                        "parameterName": "mainQuery",
+                                        "description": "Instructions to refine the draft",
+                                        "value": "Please refine the provided draft by addressing the following aspects:\n1. Clarity and readability\n2. Structure and organization\n3. Grammar and punctuation\n4. Tone and style\n5. Consistency and coherence\n\nEnsure that the refined draft is well-structured, coherent, and engaging."
+                                    },
+                                    {
+                                        "valueId": "draft",
+                                        "parameterName": "contextDraft",
+                                        "description": "Draft to refine"
+                                    },
+                                    {
+                                        "valueId": "previous-drafts",
+                                        "parameterName": "contextPreviousDrafts",
+                                        "description": "All previous drafts for reference"
+                                    },
+                                    {
+                                        "valueId": "iteration-number",
+                                        "parameterName": "currentIteration",
+                                        "description": "Current iteration number",
+                                        "value": {
+                                            "loopMetadata": "loop.$currentIndex"
+                                        }
+                                    },
+                                    {
+                                        "valueId": "iteration-history",
+                                        "parameterName": "iterationHistory",
+                                        "description": "Complete history of all previous iterations and their outputs",
+                                        "value": {
+                                            "loopMetadata": "loop.$iterationHistory"
+                                        }
+                                    }
+                                ],
+                                "outputs": [
+                                    {
+                                        "valueId": "refined-draft",
+                                        "parameterName": "generatedContent",
+                                        "description": "Refined draft"
+                                    },
+                                    {
+                                        "valueId": "improvement-summary",
+                                        "parameterName": "improvementSummary",
+                                        "description": "Summary of improvements made"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                {
+                    "valueId": "initial-draft",
+                    "parameterName": "initialInput",
+                    "description": "Initial input for the first loop iteration"
+                },
+                {
+                    "valueId": "max-iterations",
+                    "parameterName": "maxIterations",
+                    "description": "Maximum number of iterations to run"
+                },
+                {
+                    "valueId": "loop-condition",
+                    "parameterName": "condition",
+                    "description": "Condition to determine when to continue looping",
+                    "value": {
+                        "condition": true
+                    }
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "loop-results",
+                    "parameterName": "allResults",
+                    "description": "All results from each iteration"
+                },
+                {
+                    "valueId": "final-draft",
+                    "parameterName": "finalOutput",
+                    "description": "Final output from the last iteration"
+                }
+            ]
+        },
+        {
+            "id": "nested-loop-example",
+            "type": "LLM",
+            "dependsOn": [
+                "loop"
+            ],
+            "inputs": [
+                {
+                    "valueId": "nested-loop-explanation",
+                    "parameterName": "mainQuery",
+                    "description": "Explanation for nested loop reference system",
+                    "value": "Explain how the nested loop reference system works, with examples."
+                },
+                {
+                    "valueId": "example-ref",
+                    "parameterName": "contextExampleRef",
+                    "description": "Example of loop reference",
+                    "value": {
+                        "loopRefs": "loop.$all.refined-draft"
+                    }
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "loop-ref-explanation",
+                    "parameterName": "generatedContent",
+                    "description": "Explanation of loop reference system"
+                }
+            ]
+        }
+    ]
+}

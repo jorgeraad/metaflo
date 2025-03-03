@@ -1,29 +1,15 @@
 // Common domain types shared between client and server
-export type TaskType = 'LLM' | 'SEARCH' | 'CUSTOM';
+import { ParameterMapping, Task as TaskConfig, Workflow as WorkflowConfigZod } from '../server/src/validation/workflow_schema';
+
+export type TaskType = 'LLM' | 'SEARCH' | 'LOOP';
 export type RunStatus = 'RUNNING' | 'COMPLETED' | 'FAILED';
 export type TaskStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
 
-// Maps global value IDs to task-specific parameter names, including metadata
-export interface ParameterMapping {
-    parameterName: string;   // Name of the parameter in the task's input/output type
-    valueId: string;        // Global ID of the value to use
-    description: string;    // Description of what this parameter represents
-    value?: any;           // Optional static value that can be provided directly in the workflow definition
-}
+// Re-export Zod-generated types
+export type { ParameterMapping, TaskConfig };
 
-export interface WorkflowConfig {
-    id: string;
-    inputs: ParameterMapping[];
-    outputs: ParameterMapping[];
-    tasks: TaskConfig[];
-}
-
-export interface TaskConfig {
-    id: string;
-    type: 'LLM' | 'SEARCH';
-    inputs: ParameterMapping[];
-    outputs: ParameterMapping[];
-}
+// Define WorkflowConfig using Zod-generated type
+export type WorkflowConfig = WorkflowConfigZod;
 
 export interface Workflow {
     id: string;
@@ -60,6 +46,7 @@ export interface UpdateWorkflowInput {
     description?: string;
     workflowConfig?: WorkflowConfig;
 }
+
 export interface ValueMetadata {
     id: string;
     description: string;

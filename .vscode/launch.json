@@ -1,0 +1,27 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "Debug Server (ts-node)",
+            "skipFiles": [
+                "<node_internals>/**"
+            ],
+            "cwd": "${workspaceFolder}/server",
+            "program": "${workspaceFolder}/server/src/server.ts",
+            "runtimeArgs": [
+                "-r",
+                "ts-node/register"
+            ],
+            "outFiles": [
+                "${workspaceFolder}/server/dist/**/*.js"
+            ],
+            "env": {
+                "NODE_ENV": "development"
+            },
+            "sourceMaps": true,
+            "console": "integratedTerminal"
+        }
+    ]
+}

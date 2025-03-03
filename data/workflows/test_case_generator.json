@@ -28,9 +28,7 @@
                     "valueId": "analysis-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for analyzing code for test cases",
-                    "value": {
-                        "query": "Analyze the source code to identify:\n1. Public interfaces and methods\n2. Input parameters and return types\n3. Edge cases and boundary conditions\n4. State dependencies\n5. Error scenarios\n6. Integration points\n\nCreate a structured outline of test scenarios needed."
-                    }
+                    "value": "Analyze the source code to identify:\n1. Public interfaces and methods\n2. Input parameters and return types\n3. Edge cases and boundary conditions\n4. State dependencies\n5. Error scenarios\n6. Integration points\n\nCreate a structured outline of test scenarios needed."
                 },
                 {
                     "valueId": "input-source-code",
@@ -75,9 +73,7 @@
                     "valueId": "testdata-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating test data",
-                    "value": {
-                        "query": "Generate test data that:\n1. Covers typical use cases\n2. Tests edge cases and boundaries\n3. Includes invalid inputs\n4. Represents realistic data scenarios\n5. Tests error conditions\n\nEnsure data is appropriate for the identified test scenarios."
-                    }
+                    "value": "Generate test data that:\n1. Covers typical use cases\n2. Tests edge cases and boundaries\n3. Includes invalid inputs\n4. Represents realistic data scenarios\n5. Tests error conditions\n\nEnsure data is appropriate for the identified test scenarios."
                 },
                 {
                     "valueId": "analysis-scenarios",
@@ -101,9 +97,7 @@
                     "valueId": "testcode-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating test code",
-                    "value": {
-                        "query": "Generate test cases that:\n1. Follow testing best practices\n2. Use appropriate assertions\n3. Include setup and teardown\n4. Mock external dependencies\n5. Are well-organized and maintainable\n6. Include clear descriptions\n\nUse the specified testing framework and patterns."
-                    }
+                    "value": "Generate test cases that:\n1. Follow testing best practices\n2. Use appropriate assertions\n3. Include setup and teardown\n4. Mock external dependencies\n5. Are well-organized and maintainable\n6. Include clear descriptions\n\nUse the specified testing framework and patterns."
                 },
                 {
                     "valueId": "input-test-framework",
@@ -142,9 +136,7 @@
                     "valueId": "format-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for formatting test code",
-                    "value": {
-                        "query": "Format the test code to:\n1. Follow project style guidelines\n2. Use consistent naming conventions\n3. Include proper comments and documentation\n4. Organize tests logically\n5. Maintain readability\n\nEnsure the code is production-quality and maintainable."
-                    }
+                    "value": "Format the test code to:\n1. Follow project style guidelines\n2. Use consistent naming conventions\n3. Include proper comments and documentation\n4. Organize tests logically\n5. Maintain readability\n\nEnsure the code is production-quality and maintainable."
                 },
                 {
                     "valueId": "tests-draft",
@@ -157,6 +149,59 @@
                     "valueId": "tests-code",
                     "parameterName": "generatedContent",
                     "description": "Final formatted test code"
+                }
+            ]
+        },
+        {
+            "id": "test-plan-generation",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "test-plan-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for generating test plan",
+                    "value": "Based on the provided code changes, create a comprehensive test plan that covers:\n1. Unit tests for new/modified functions\n2. Integration test scenarios\n3. Edge cases and error conditions\n4. Performance considerations\n\nFor each test case, include:\n- Test description\n- Input data requirements\n- Expected outcomes\n- Setup/teardown requirements"
+                },
+                {
+                    "valueId": "input-code-changes",
+                    "parameterName": "contextCodeChanges",
+                    "description": "Code changes to test"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "test-plan",
+                    "parameterName": "generatedContent",
+                    "description": "Generated test plan"
+                }
+            ]
+        },
+        {
+            "id": "test-case-implementation",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "test-impl-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for implementing test cases",
+                    "value": "Implement the test cases according to the test plan. For each test:\n1. Use appropriate testing framework syntax\n2. Include proper test setup and teardown\n3. Add clear test descriptions\n4. Generate realistic test data\n5. Include error case handling\n6. Add comments explaining test coverage"
+                },
+                {
+                    "valueId": "test-plan",
+                    "parameterName": "contextTestPlan",
+                    "description": "Test plan to implement"
+                },
+                {
+                    "valueId": "input-code-changes",
+                    "parameterName": "contextCodeChanges",
+                    "description": "Code being tested"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "test-cases",
+                    "parameterName": "generatedContent",
+                    "description": "Implemented test cases"
                 }
             ]
         }

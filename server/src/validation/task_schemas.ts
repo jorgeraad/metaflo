@@ -1,0 +1,139 @@
+import { z } from "zod";
+import {
+  parameterMappingSchema,
+  loopRefSchema,
+  loopRefsSchema,
+  loopMetadataSchema,
+} from "./workflow_schema";
+import { Value } from "../../../shared/types";
+import {
+  llmTaskInputSchema,
+  llmTaskOutputSchema,
+  LlmTaskInput,
+  LlmTaskOutput
+} from "../tasks/llm/llm_schemas";
+import {
+  searchTaskInputSchema,
+  searchTaskOutputSchema,
+  SearchTaskInput,
+  SearchTaskOutput
+} from "../tasks/search/search_schemas";
+import {
+  loopTaskInputSchema,
+  loopTaskOutputSchema,
+  LoopTaskInput,
+  LoopTaskOutput
+} from "../tasks/loop/loop_schemas";
+
+// ---------- Base Value Type Schemas ----------
+export const valueTypes = {
+  string: z.string(),
+  number: z.number(),
+  boolean: z.boolean(),
+  object: z.record(z.any()),
+  array: z.array(z.any()),
+  stringArray: z.array(z.string()),
+  numberArray: z.array(z.number()),
+};
+
+// Export task types
+export type {
+  LlmTaskInput,
+  LlmTaskOutput,
+  SearchTaskInput,
+  SearchTaskOutput,
+  LoopTaskInput,
+  LoopTaskOutput
+};
+
+// ---------- Input Validation Functions ----------
+export function validateLlmTaskInput(input: unknown): asserts input is LlmTaskInput {
+  llmTaskInputSchema.parse(input);
+}
+
+export function validateSearchTaskInput(input: unknown): asserts input is SearchTaskInput {
+  searchTaskInputSchema.parse(input);
+}
+
+export function validateLoopTaskInput(input: unknown): asserts input is LoopTaskInput {
+  loopTaskInputSchema.parse(input);
+}
+
+// ---------- Union Type for All Task Inputs/Outputs ----------
+export const taskInputSchema = z.union([
+  llmTaskInputSchema,
+  searchTaskInputSchema,
+  loopTaskInputSchema,
+]);
+
+export type TaskInput = z.infer<typeof taskInputSchema>;
+
+export const taskOutputSchema = z.union([
+  llmTaskOutputSchema,
+  searchTaskOutputSchema,
+  loopTaskOutputSchema,
+]);
+
+export type TaskOutput = z.infer<typeof taskOutputSchema>;
+
+// ---------- Task Schema Mapping ----------
+export const taskSchemaMap = {
+  LLM: {
+    inputSchema: llmTaskInputSchema,
+    outputSchema: llmTaskOutputSchema,
+    validate: validateLlmTaskInput,
+  },
+  SEARCH: {
+    inputSchema: searchTaskInputSchema,
+    outputSchema: searchTaskOutputSchema,
+    validate: validateSearchTaskInput,
+  },
+  LOOP: {
+    inputSchema: loopTaskInputSchema,
+    outputSchema: loopTaskOutputSchema,
+    validate: validateLoopTaskInput,
+  },
+} as const;
+
+export function getTaskValidator(taskType: string): (input: unknown) => void {
+  const validator = taskSchemaMap[taskType as keyof typeof taskSchemaMap]?.validate;
+  if (!validator) {
+    throw new Error(`No validator found for task type: ${taskType}`);
+  }
+  return validator;
+}
+
+export type TaskType = keyof typeof taskSchemaMap;
+
+export function validateStaticTaskInput(
+  taskType: TaskType,
+  parameterName: string,
+  value: Value
+): void {
+  const schemas = taskSchemaMap[taskType];
+  if (!schemas) {
+    throw new Error(`No schemas found for task type: ${taskType}`);
+  }
+
+  const { inputSchema } = schemas;
+
+  // Create a partial input object with just this parameter
+  const partialInput = {
+    [parameterName]: value,
+  };
+
+  try {
+    // Use shape to get the underlying object schema
+    const shape = (inputSchema as any).shape;
+    if (shape && shape[parameterName]) {
+      shape[parameterName].parse(value);
+    } else {
+      // If no specific schema for this parameter, use the whole schema
+      inputSchema.partial().parse(partialInput);
+    }
+  } catch (error) {
+    throw new Error(
+      `Static input validation failed for parameter "${parameterName}": ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+}

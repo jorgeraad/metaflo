@@ -1,11 +1,11 @@
 import { WorkflowConfig } from '../../shared/types';
 import { WorkflowEngine } from './model/workflow';
-import { workflowValidator } from '../../shared/workflow_validator';
+import { workflowValidator } from './validation/workflow_validator';
 import * as fs from 'fs/promises';
 import { WorkflowValidationError } from '../../shared/errors';
 import { Task, TaskConfig } from './tasks/task';
-import { LlmTask } from './tasks/llm_task';
-import { SearchTask } from './tasks/search_task';
+import { LlmTask } from './tasks/llm/llm_task';
+import { SearchTask } from './tasks/search/search_task';
 
 /**
  * Factory class responsible for creating workflow instances
@@ -30,7 +30,7 @@ export class WorkflowFactory {
    */
   async fromWorkflowJsonString(json: string): Promise<WorkflowEngine> {
     const config = JSON.parse(json) as WorkflowConfig;
-    await workflowValidator.validateWorkflow(config);
+    workflowValidator.validateWorkflow(config);
     return new WorkflowEngine(config, this);
   }
 
@@ -61,7 +61,7 @@ export class WorkflowFactory {
    * This is the main method for creating workflows
    */
   async fromConfig(config: WorkflowConfig): Promise<WorkflowEngine> {
-    await workflowValidator.validateWorkflow(config);
+    workflowValidator.validateWorkflow(config);
     return new WorkflowEngine(config, this);
   }
 

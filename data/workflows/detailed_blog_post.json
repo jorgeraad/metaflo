@@ -43,9 +43,7 @@
                     "valueId": "topic-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for analyzing the blog topic",
-                    "value": {
-                        "query": "Analyze the user's blog post request and provided materials to:\n1. Identify the core technical concepts to be covered\n2. Determine the target audience and required technical depth\n3. List key technical decisions or challenges to highlight\n4. Identify areas where code examples would be most beneficial\n5. Suggest potential angles or unique insights to explore\n\nProvide a structured analysis that will guide the blog post's direction."
-                    }
+                    "value": "Analyze the user's blog post request and provided materials to:\n1. Identify the core technical concepts to be covered\n2. Determine the target audience and required technical depth\n3. List key technical decisions or challenges to highlight\n4. Identify areas where code examples would be most beneficial\n5. Suggest potential angles or unique insights to explore\n\nProvide a structured analysis that will guide the blog post's direction."
                 },
                 {
                     "valueId": "input-user-query",
@@ -79,9 +77,7 @@
                     "valueId": "research-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating research queries",
-                    "value": {
-                        "query": "Based on the topic analysis, generate multiple focused search queries to gather supporting information about:\n1. Technical concepts identified\n2. Best practices related to the implementation\n3. Common challenges and solutions\n4. Industry trends and context\n5. Similar implementations or case studies\n\nFormat each query to target specific aspects of the topic."
-                    }
+                    "value": "Based on the topic analysis, generate multiple focused search queries to gather supporting information about:\n1. Technical concepts identified\n2. Best practices related to the implementation\n3. Common challenges and solutions\n4. Industry trends and context\n5. Similar implementations or case studies\n\nFormat each query to target specific aspects of the topic."
                 },
                 {
                     "valueId": "topic-analysis",
@@ -123,9 +119,7 @@
                     "valueId": "synthesis-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for synthesizing research",
-                    "value": {
-                        "query": "Synthesize the research results to:\n1. Extract key technical insights relevant to the topic\n2. Identify supporting evidence for technical decisions\n3. Find relevant examples or case studies\n4. Note industry best practices\n5. Highlight emerging trends or alternatives\n\nOrganize the insights in a way that supports the blog post structure."
-                    }
+                    "value": "Synthesize the research results to:\n1. Extract key technical insights relevant to the topic\n2. Identify supporting evidence for technical decisions\n3. Find relevant examples or case studies\n4. Note industry best practices\n5. Highlight emerging trends or alternatives\n\nOrganize the insights in a way that supports the blog post structure."
                 },
                 {
                     "valueId": "research-results",
@@ -154,9 +148,7 @@
                     "valueId": "examples-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for extracting code examples",
-                    "value": {
-                        "query": "From the provided code changes, extract and prepare code examples that:\n1. Directly illustrate key technical concepts\n2. Show the evolution of the implementation\n3. Highlight important technical decisions\n4. Demonstrate best practices\n5. Could help readers understand complex parts\n\nFormat and annotate the examples for clarity and learning."
-                    }
+                    "value": "From the provided code changes, extract and prepare code examples that:\n1. Directly illustrate key technical concepts\n2. Show the evolution of the implementation\n3. Highlight important technical decisions\n4. Demonstrate best practices\n5. Could help readers understand complex parts\n\nFormat and annotate the examples for clarity and learning."
                 },
                 {
                     "valueId": "input-code-changes",
@@ -185,9 +177,7 @@
                     "valueId": "outline-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for creating detailed outline",
-                    "value": {
-                        "query": "Create a detailed blog post outline that:\n1. Follows a logical progression of concepts\n2. Integrates research insights effectively\n3. Places code examples at optimal points\n4. Includes clear section objectives\n5. Balances theory and practical implementation\n6. Plans for smooth transitions between sections\n\nProvide specific subpoints and key content for each section."
-                    }
+                    "value": "Create a detailed blog post outline that:\n1. Follows a logical progression of concepts\n2. Integrates research insights effectively\n3. Places code examples at optimal points\n4. Includes clear section objectives\n5. Balances theory and practical implementation\n6. Plans for smooth transitions between sections\n\nProvide specific subpoints and key content for each section."
                 },
                 {
                     "valueId": "topic-analysis",
@@ -221,9 +211,7 @@
                     "valueId": "sections-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for writing individual sections",
-                    "value": {
-                        "query": "Write individual blog post sections that:\n1. Follow the detailed outline structure\n2. Maintain consistent technical depth\n3. Include relevant code examples\n4. Reference research insights\n5. Use clear technical explanations\n6. Build upon previous sections\n\nEnsure each section serves its specific purpose in the overall narrative."
-                    }
+                    "value": "Write individual blog post sections that:\n1. Follow the detailed outline structure\n2. Maintain consistent technical depth\n3. Include relevant code examples\n4. Reference research insights\n5. Use clear technical explanations\n6. Build upon previous sections\n\nEnsure each section serves its specific purpose in the overall narrative."
                 },
                 {
                     "valueId": "outline-detailed",
@@ -257,9 +245,7 @@
                     "valueId": "review-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for technical review",
-                    "value": {
-                        "query": "Review the draft sections for:\n1. Technical accuracy and precision\n2. Logical flow of concepts\n3. Appropriate use of technical terminology\n4. Consistency in explanations\n5. Effective use of code examples\n6. Clear technical insights\n\nProvide specific suggestions for technical improvements."
-                    }
+                    "value": "Review the draft sections for:\n1. Technical accuracy and precision\n2. Logical flow of concepts\n3. Appropriate use of technical terminology\n4. Consistency in explanations\n5. Effective use of code examples\n6. Clear technical insights\n\nProvide specific suggestions for technical improvements."
                 },
                 {
                     "valueId": "sections-draft",
@@ -288,9 +274,7 @@
                     "valueId": "revision-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for revision",
-                    "value": {
-                        "query": "Revise the blog post based on technical review feedback to:\n1. Address technical inaccuracies\n2. Clarify complex concepts\n3. Improve code example integration\n4. Strengthen technical arguments\n5. Enhance overall coherence\n6. Maintain consistent technical depth\n\nEnsure all revisions maintain the original technical focus."
-                    }
+                    "value": "Revise the blog post based on technical review feedback to:\n1. Address technical inaccuracies\n2. Clarify complex concepts\n3. Improve code example integration\n4. Strengthen technical arguments\n5. Enhance overall coherence\n6. Maintain consistent technical depth\n\nEnsure all revisions maintain the original technical focus."
                 },
                 {
                     "valueId": "sections-draft",
@@ -319,9 +303,7 @@
                     "valueId": "readability-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for checking readability",
-                    "value": {
-                        "query": "Analyze the blog post for readability:\n1. Check technical concept progression\n2. Verify prerequisite knowledge is explained\n3. Ensure technical terms are properly introduced\n4. Validate code examples are well-explained\n5. Confirm section transitions are smooth\n6. Check for appropriate use of analogies and examples\n\nProvide specific suggestions for improving clarity while maintaining technical accuracy."
-                    }
+                    "value": "Analyze the blog post for readability:\n1. Check technical concept progression\n2. Verify prerequisite knowledge is explained\n3. Ensure technical terms are properly introduced\n4. Validate code examples are well-explained\n5. Confirm section transitions are smooth\n6. Check for appropriate use of analogies and examples\n\nProvide specific suggestions for improving clarity while maintaining technical accuracy."
                 },
                 {
                     "valueId": "blog-revised",
@@ -345,9 +327,7 @@
                     "valueId": "seo-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for SEO optimization",
-                    "value": {
-                        "query": "Optimize the blog post for technical SEO:\n1. Suggest relevant technical keywords\n2. Analyze heading structure effectiveness\n3. Check internal linking opportunities\n4. Evaluate meta description\n5. Assess title optimization\n6. Review technical term usage and consistency\n\nProvide specific SEO improvements while maintaining technical integrity."
-                    }
+                    "value": "Optimize the blog post for technical SEO:\n1. Suggest relevant technical keywords\n2. Analyze heading structure effectiveness\n3. Check internal linking opportunities\n4. Evaluate meta description\n5. Assess title optimization\n6. Review technical term usage and consistency\n\nProvide specific SEO improvements while maintaining technical integrity."
                 },
                 {
                     "valueId": "blog-revised",
@@ -376,9 +356,7 @@
                     "valueId": "polish-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for final polish",
-                    "value": {
-                        "query": "Apply final improvements to the blog post:\n1. Implement readability suggestions\n2. Incorporate SEO optimizations\n3. Fine-tune technical explanations\n4. Enhance code example annotations\n5. Refine section transitions\n6. Polish technical terminology usage\n\nEnsure all improvements maintain the post's technical quality and accuracy."
-                    }
+                    "value": "Apply final improvements to the blog post:\n1. Implement readability suggestions\n2. Incorporate SEO optimizations\n3. Fine-tune technical explanations\n4. Enhance code example annotations\n5. Refine section transitions\n6. Polish technical terminology usage\n\nEnsure all improvements maintain the post's technical quality and accuracy."
                 },
                 {
                     "valueId": "blog-revised",
@@ -412,9 +390,7 @@
                     "valueId": "format-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for markdown formatting",
-                    "value": {
-                        "query": "Format the blog post in markdown with:\n1. Proper heading hierarchy\n2. Syntax-highlighted code blocks\n3. Clear section breaks\n4. Consistent styling\n5. Technical term formatting\n6. Table of contents\n7. Reference links\n8. SEO-optimized headings\n9. Enhanced code block annotations\n\nEnsure the formatting enhances technical readability while preserving SEO benefits."
-                    }
+                    "value": "Format the blog post in markdown with:\n1. Proper heading hierarchy\n2. Syntax-highlighted code blocks\n3. Clear section breaks\n4. Consistent styling\n5. Technical term formatting\n6. Table of contents\n7. Reference links\n8. SEO-optimized headings\n9. Enhanced code block annotations\n\nEnsure the formatting enhances technical readability while preserving SEO benefits."
                 },
                 {
                     "valueId": "blog-polished",
@@ -443,9 +419,7 @@
                     "valueId": "social-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for creating social media content",
-                    "value": {
-                        "query": "Create engaging social media content to promote the technical blog post:\n1. Write a compelling hook that emphasizes technical value\n2. Extract 2-3 key technical insights as bullet points\n3. Identify relevant technical hashtags\n4. Suggest a short code snippet or technical diagram to include\n5. Create platform-specific variants (Twitter, LinkedIn, etc.)\n6. Include a clear call-to-action for technical audience\n\nEnsure the content maintains technical credibility while being attention-grabbing."
-                    }
+                    "value": "Create engaging social media content to promote the technical blog post:\n1. Write a compelling hook that emphasizes technical value\n2. Extract 2-3 key technical insights as bullet points\n3. Identify relevant technical hashtags\n4. Suggest a short code snippet or technical diagram to include\n5. Create platform-specific variants (Twitter, LinkedIn, etc.)\n6. Include a clear call-to-action for technical audience\n\nEnsure the content maintains technical credibility while being attention-grabbing."
                 },
                 {
                     "valueId": "blog-markdown",
@@ -468,6 +442,112 @@
                     "valueId": "social-content",
                     "parameterName": "generatedContent",
                     "description": "Generated social media content"
+                }
+            ]
+        },
+        {
+            "id": "initial-draft",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "draft-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for writing initial draft",
+                    "value": "Write a detailed technical blog post draft that:\n1. Explains the core concepts clearly\n2. Includes relevant code examples\n3. Highlights key technical decisions\n4. Discusses implementation challenges\n5. Provides practical insights\n\nEnsure the content is technically accurate and engaging."
+                },
+                {
+                    "valueId": "input-topic",
+                    "parameterName": "contextTopic",
+                    "description": "Blog post topic"
+                },
+                {
+                    "valueId": "input-tech-stack",
+                    "parameterName": "contextTechStack",
+                    "description": "Technical stack details"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "initial-content",
+                    "parameterName": "generatedContent",
+                    "description": "Initial blog post draft"
+                }
+            ]
+        },
+        {
+            "id": "code-example-enhancement",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "code-enhance-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for enhancing code examples",
+                    "value": "Enhance the code examples in the blog post by:\n1. Adding detailed comments\n2. Including error handling\n3. Following best practices\n4. Showing alternative approaches\n5. Explaining trade-offs\n\nEnsure examples are practical and production-ready."
+                },
+                {
+                    "valueId": "initial-content",
+                    "parameterName": "contextDraft",
+                    "description": "Initial draft to enhance"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "enhanced-draft",
+                    "parameterName": "generatedContent",
+                    "description": "Draft with enhanced code examples"
+                }
+            ]
+        },
+        {
+            "id": "technical-review",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "review-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for technical review",
+                    "value": "Review the blog post for:\n1. Technical accuracy\n2. Completeness of explanations\n3. Code correctness\n4. Clarity of concepts\n5. Implementation details\n6. Best practices coverage\n\nProvide specific suggestions for improvement."
+                },
+                {
+                    "valueId": "enhanced-draft",
+                    "parameterName": "contextDraft",
+                    "description": "Draft to review"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "review-feedback",
+                    "parameterName": "generatedContent",
+                    "description": "Technical review feedback"
+                }
+            ]
+        },
+        {
+            "id": "final-revision",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "revision-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for final revision",
+                    "value": "Revise the blog post based on the technical review:\n1. Address all feedback points\n2. Improve technical explanations\n3. Enhance code examples\n4. Add missing details\n5. Ensure consistent quality\n6. Polish the overall content\n\nMaintain technical accuracy while improving readability."
+                },
+                {
+                    "valueId": "enhanced-draft",
+                    "parameterName": "contextDraft",
+                    "description": "Draft to revise"
+                },
+                {
+                    "valueId": "review-feedback",
+                    "parameterName": "contextFeedback",
+                    "description": "Review feedback to address"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "final-content",
+                    "parameterName": "generatedContent",
+                    "description": "Final revised blog post"
                 }
             ]
         }
