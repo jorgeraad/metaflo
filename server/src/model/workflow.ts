@@ -1,9 +1,9 @@
-import { Task } from '../tasks/task';
-import { WorkflowConfig, Value, ParameterMapping } from '../../../shared/types';
-import { workflowValidator } from '../validation/workflow_validator';
-import { WorkflowFactory } from '../workflow_factory';
+import { Task } from "../tasks/task";
+import { WorkflowConfig, Value, ParameterMapping } from "../../../shared/types";
+import { workflowValidator } from "../validation/workflow_validator";
+import { WorkflowFactory } from "../workflow_factory";
 
-export { WorkflowConfig } from '../../../shared/types';
+export { WorkflowConfig } from "../../../shared/types";
 
 export class WorkflowEngine {
   private valueStore: Map<string, Value>;
@@ -20,7 +20,10 @@ export class WorkflowEngine {
   public onTaskComplete?: (taskId: string, output: any) => Promise<void>;
   public onTaskError?: (taskId: string, error: Error) => Promise<void>;
 
-  constructor(readonly config: WorkflowConfig, private factory: WorkflowFactory) {
+  constructor(
+    readonly config: WorkflowConfig,
+    private factory: WorkflowFactory
+  ) {
     // Static validation of workflow structure was done in the factory, but we call it again to be safe
     workflowValidator.validateWorkflow(config);
 
@@ -45,7 +48,8 @@ export class WorkflowEngine {
    * Create task instances from the workflow configuration
    */
   private createTasksFromConfig(config: WorkflowConfig): Task<any, any>[] {
-    return config.tasks.map(taskDef => this.factory.createTask(taskDef));
+    // Static input validation is now done in WorkflowValidator
+    return config.tasks.map((taskDef) => this.factory.createTask(taskDef));
   }
 
   /**
@@ -56,14 +60,14 @@ export class WorkflowEngine {
     for (const task of this.tasks) {
       for (const mapping of task.inputParameterMappings) {
         // Only initialize static values that have a defined value
-        if ('value' in mapping && mapping.value !== undefined) {
+        if ("value" in mapping && mapping.value !== undefined) {
           // Store static values in the value store for future validation
           this.valueStore.set(mapping.valueId, {
             metadata: {
               id: mapping.valueId,
-              description: mapping.description || 'Static value'
+              description: mapping.description || "Static value",
             },
-            value: mapping.value
+            value: mapping.value,
           });
         }
       }
@@ -85,7 +89,7 @@ export class WorkflowEngine {
         const valueId = inputMapping.valueId;
 
         // Skip if there's a static value defined
-        if ('value' in inputMapping && inputMapping.value !== undefined) {
+        if ("value" in inputMapping && inputMapping.value !== undefined) {
           continue;
         }
 
@@ -104,7 +108,7 @@ export class WorkflowEngine {
     // Check if all required input values are available
     for (const inputMapping of task.inputParameterMappings) {
       // Skip if input has a static value
-      if ('value' in inputMapping && inputMapping.value !== undefined) {
+      if ("value" in inputMapping && inputMapping.value !== undefined) {
         continue;
       }
       // If any required value is missing, task cannot start
@@ -118,7 +122,11 @@ export class WorkflowEngine {
   private findReadyTasks(): Task<any, any>[] {
     const readyTasks: Task<any, any>[] = [];
     for (const [taskId, task] of this.pendingTasks.entries()) {
-      if (!this.runningTasks.has(taskId) && !this.completedTasks.has(taskId) && this.canTaskStart(task)) {
+      if (
+        !this.runningTasks.has(taskId) &&
+        !this.completedTasks.has(taskId) &&
+        this.canTaskStart(task)
+      ) {
         readyTasks.push(task);
       }
     }
@@ -136,7 +144,7 @@ export class WorkflowEngine {
       }
       const result = await task.execute(this.valueStore);
       // Add outputs to value store
-      result.forEach(value => {
+      result.forEach((value) => {
         this.valueStore.set(value.metadata.id, value);
       });
       // Mark task as completed
@@ -154,7 +162,8 @@ export class WorkflowEngine {
         await this.onTaskError(task.id, error as Error);
       }
       const enhancedError = new Error(
-        `Task execution failed for task "${task.id}": ${error instanceof Error ? error.message : String(error)}`
+        `Task execution failed for task "${task.id}": ${error instanceof Error ? error.message : String(error)
+        }`
       );
       if (error instanceof Error) {
         enhancedError.stack = error.stack;
@@ -167,9 +176,11 @@ export class WorkflowEngine {
     const readyTasks = this.findReadyTasks();
     if (readyTasks.length > 0) {
       // Start all ready tasks in parallel
-      await Promise.allSettled(readyTasks.map(task =>
-        this.startTask(task, () => this.findAndStartReadyTasks())
-      ));
+      await Promise.allSettled(
+        readyTasks.map((task) =>
+          this.startTask(task, () => this.findAndStartReadyTasks())
+        )
+      );
     }
   }
 
@@ -179,7 +190,7 @@ export class WorkflowEngine {
     const staticValueIds = new Set<string>();
     for (const task of this.tasks) {
       for (const mapping of task.inputParameterMappings) {
-        if ('value' in mapping && mapping.value !== undefined) {
+        if ("value" in mapping && mapping.value !== undefined) {
           staticValueIds.add(mapping.valueId);
         }
       }
@@ -197,7 +208,7 @@ export class WorkflowEngine {
 
     // Collect task outputs for validation
     const taskOutputMap = new Map<string, ParameterMapping[]>();
-    this.tasks.forEach(task => {
+    this.tasks.forEach((task) => {
       taskOutputMap.set(task.id, task.outputParameterMappings);
     });
 
@@ -212,14 +223,16 @@ export class WorkflowEngine {
     inputs.forEach((input, index) => {
       const mapping = this.inputMappings[index];
       if (!mapping) {
-        throw new Error(`No mapping found for workflow input at index ${index}`);
+        throw new Error(
+          `No mapping found for workflow input at index ${index}`
+        );
       }
       this.valueStore.set(mapping.valueId, {
         metadata: {
           id: mapping.valueId,
-          description: mapping.description
+          description: mapping.description,
         },
-        value: input.value
+        value: input.value,
       });
     });
 
@@ -239,9 +252,15 @@ export class WorkflowEngine {
           if (this.runningTasks.size === 0) {
             // Check for pending tasks that haven't been executed
             if (this.pendingTasks.size > 0) {
-              const missingTasks = Array.from(this.pendingTasks.keys()).join(', ');
+              const missingTasks = Array.from(this.pendingTasks.keys()).join(
+                ", "
+              );
               clearTimeout(checkTimeout);
-              reject(new Error(`Workflow could not complete. Tasks were never executed: ${missingTasks}`));
+              reject(
+                new Error(
+                  `Workflow could not complete. Tasks were never executed: ${missingTasks}`
+                )
+              );
             } else {
               // All tasks have completed successfully
               clearTimeout(checkTimeout);
@@ -258,10 +277,12 @@ export class WorkflowEngine {
     }
 
     // Map final outputs using output mappings
-    return this.outputMappings.map(mapping => {
+    return this.outputMappings.map((mapping) => {
       const value = this.valueStore.get(mapping.valueId);
       if (!value) {
-        throw new Error(`No value found for workflow output ${mapping.valueId}`);
+        throw new Error(
+          `No value found for workflow output ${mapping.valueId}`
+        );
       }
       return value;
     });

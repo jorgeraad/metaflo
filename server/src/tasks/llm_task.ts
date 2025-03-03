@@ -8,9 +8,6 @@ import {
 import {
   LlmTaskInput,
   LlmTaskOutput,
-  llmTaskInputSchema,
-  llmTaskOutputSchema,
-  taskSchemaMap,
 } from "../validation/task_schemas";
 
 export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
@@ -31,15 +28,6 @@ export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
   }
 
   async run(inputs: LlmTaskInput): Promise<LlmTaskOutput> {
-    // Keep the schema validation here since it's runtime validation
-    llmTaskInputSchema.parse(inputs);
-
-    if (!this.outputParameterMappings?.length) {
-      throw new Error(
-        "At least one output parameter mapping is required for LlmTask"
-      );
-    }
-
     const prompt: LlmMessage = {
       role: "system",
       content: createPromptText(
@@ -65,16 +53,16 @@ export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
         `LLM response incorrectly includes input keys: ${inputKeys.join(
           ", "
         )}.\n` +
-          "The response should only contain generated output content, not input data.\n" +
-          `Expected output key: "${expectedOutputId}"`
+        "The response should only contain generated output content, not input data.\n" +
+        `Expected output key: "${expectedOutputId}"`
       );
     }
 
     if (!json[expectedOutputId]) {
       throw new Error(
         `LLM response missing expected output key "${expectedOutputId}".\n` +
-          `Found keys: ${Object.keys(json).join(", ")}\n` +
-          `Full response: ${JSON.stringify(json, null, 2)}`
+        `Found keys: ${Object.keys(json).join(", ")}\n` +
+        `Full response: ${JSON.stringify(json, null, 2)}`
       );
     }
 
@@ -82,13 +70,11 @@ export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
     if (!outputValue.value) {
       throw new Error(
         `LLM response for "${expectedOutputId}" missing required 'value' property.\n` +
-          `Response structure: ${JSON.stringify(outputValue, null, 2)}\n` +
-          'Expected structure: { "description": string, "value": any }'
+        `Response structure: ${JSON.stringify(outputValue, null, 2)}\n` +
+        'Expected structure: { "description": string, "value": any }'
       );
     }
 
-    // TODO: Validate output value against schema
-    llmTaskOutputSchema.parse(outputValue);
     return {
       generatedContent: {
         metadata: {
@@ -168,14 +154,14 @@ function createPromptText(
     Response structure must be exactly:
     {
         ${outputMappings
-          .map(
-            (mapping) => `
+      .map(
+        (mapping) => `
             "${mapping.valueId}": {
                 "description": "${mapping.description}",
                 "value": YOUR_NEW_GENERATED_CONTENT_HERE
             }`
-          )
-          .join(",\n")}
+      )
+      .join(",\n")}
     }
     
     where YOUR_NEW_GENERATED_CONTENT_HERE can be a string, number, boolean, array, or JSON object, depending on the task requirements.

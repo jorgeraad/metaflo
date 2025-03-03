@@ -5,6 +5,7 @@ import {
   taskSchemaMap,
 } from "../validation/task_schemas";
 import { z } from "zod";
+import { TaskValidator } from "../validation/task_validator";
 
 export { Value, ParameterMapping, TaskConfig } from "../../../shared/types";
 
@@ -15,34 +16,17 @@ export abstract class Task<
   TInputs extends TaskInput = TaskInput,
   TOutputs extends TaskOutput = TaskOutput
 > {
+  private validator: TaskValidator;
+
   constructor(
     readonly id: string,
     readonly inputParameterMappings: InputParameterMapping[],
     readonly outputParameterMappings: OutputParameterMapping[]
   ) {
-    this.validateMappings();
+    this.validator = new TaskValidator(this.getTaskType(), this.id);
   }
 
   protected abstract getTaskType(): keyof typeof taskSchemaMap;
-
-  private validateMappings() {
-    // This entire method can be removed since Zod schemas now handle:
-    // - Unique value IDs
-    // - Required parameter validation
-    // - Unknown parameter validation
-  }
-
-  private getTaskSchemas(): {
-    inputSchema: z.ZodSchema;
-    outputSchema: z.ZodSchema;
-  } {
-    const taskType = this.getTaskType();
-    const schemas = taskSchemaMap[taskType];
-    if (!schemas) {
-      throw new Error(`No schemas found for task type: ${taskType}`);
-    }
-    return schemas;
-  }
 
   abstract run(inputs: TInputs): Promise<TOutputs>;
 
@@ -50,53 +34,49 @@ export abstract class Task<
     // Build input object based on parameter mappings
     const taskInputs = {} as Record<string, Value>;
 
-    // Populate inputs with values from mappings
+    // Populate and validate only dynamic inputs
     for (const mapping of this.inputParameterMappings) {
-      const value = availableValues.get(mapping.valueId);
-      if (!value && (!("value" in mapping) || mapping.value === undefined)) {
-        throw new Error(
-          `Required value "${mapping.valueId}" not available for task ${this.id}`
-        );
+      if ("value" in mapping && mapping.value !== undefined) {
+        // Static value was already validated at creation time
+        taskInputs[mapping.parameterName] = {
+          metadata: {
+            id: mapping.valueId,
+            description: mapping.description,
+          },
+          value: mapping.value,
+        };
+      } else {
+        // Dynamic value needs runtime validation
+        const value = availableValues.get(mapping.valueId);
+        if (!value) {
+          throw new Error(
+            `Required value "${mapping.valueId}" not available for task ${this.id}`
+          );
+        }
+        this.validator.validateSingleInput(mapping.parameterName, value);
+        taskInputs[mapping.parameterName] = value;
       }
-      // Use static value if provided, otherwise use value from store
-      taskInputs[mapping.parameterName] =
-        "value" in mapping && mapping.value !== undefined
-          ? {
-              metadata: {
-                id: mapping.valueId,
-                description: mapping.description,
-              },
-              value: mapping.value,
-            }
-          : value!;
     }
 
-    // Get task-specific schemas
-    const { inputSchema, outputSchema } = this.getTaskSchemas();
-
-    // Validate inputs using task-specific schema
+    // Execute task and validate outputs
+    let result;
     try {
-      inputSchema.parse(taskInputs);
+      result = await this.run(taskInputs as TInputs);
+      this.validator.validateOutput(result);
     } catch (error) {
       throw new Error(
-        `Input validation failed for ${this.getTaskType()} task ${this.id}: ${
-          error instanceof Error ? error.message : String(error)
-        }`
-      );
-    }
-
-    // Execute task and validate outputs using task-specific schema
-    const result = await this.run(taskInputs as TInputs);
-    try {
-      outputSchema.parse(result);
-    } catch (error) {
-      throw new Error(
-        `Output validation failed for ${this.getTaskType()} task ${this.id}: ${
-          error instanceof Error ? error.message : String(error)
+        `Task execution failed for ${this.getTaskType()} task ${this.id}: ${error instanceof Error ? error.message : String(error)
         }`
       );
     }
 
     return Object.values(result);
+  }
+
+  /**
+   * Validates static input values that are defined in the task configuration
+   */
+  validateStaticInputs(): void {
+    this.validator.validateStaticInputs(this.inputParameterMappings);
   }
 }

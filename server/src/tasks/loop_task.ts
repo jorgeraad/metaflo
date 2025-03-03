@@ -2,9 +2,6 @@ import { Task, InputParameterMapping, OutputParameterMapping } from "./task";
 import {
   LoopTaskInput,
   LoopTaskOutput,
-  loopTaskInputSchema,
-  loopTaskOutputSchema,
-  taskSchemaMap,
 } from "../validation/task_schemas";
 import { LoopReferenceResolver } from "../lib/loop_reference_resolver";
 
@@ -31,7 +28,7 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
     );
   }
 
-  protected getTaskType(): keyof typeof taskSchemaMap {
+  protected getTaskType(): "LLM" | "SEARCH" | "LOOP" {
     return "LOOP" as const;
   }
 
@@ -43,9 +40,6 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
   }
 
   async run(inputs: LoopTaskInput): Promise<LoopTaskOutput> {
-    // Validate inputs against schema
-    loopTaskInputSchema.parse(inputs);
-
     let iterationCount = 0;
     let currentCondition = this.checkCondition(inputs.condition);
 
@@ -81,7 +75,7 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
       this.iterationResults.get(iterationCount - 1)?.set("$isLast", true);
     }
 
-    const output = {
+    return {
       result: {
         metadata: {
           id: this.outputParameterMappings[0].valueId,
@@ -90,9 +84,5 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
         value: Array.from(this.iterationResults.values()),
       },
     };
-
-    // Validate output against schema
-    loopTaskOutputSchema.parse(output);
-    return output;
   }
 }

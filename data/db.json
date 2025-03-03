@@ -23,6 +23,12 @@
       "createdAt": "2025-03-03T02:37:26.376Z",
       "modifiedAt": "2025-03-03T02:37:26.376Z",
       "workflow": "{\"id\":\"8793859d-cd89-454c-ad28-7355e510c577\",\"name\":\"BP2\",\"description\":\"BP2\",\"workflowConfig\":{\"id\":\"complex-blog-workflow\",\"inputs\":[{\"valueId\":\"input-code-changes\",\"parameterName\":\"codeChanges\",\"description\":\"Input code changes\"},{\"valueId\":\"input-web-pages\",\"parameterName\":\"webPages\",\"description\":\"Input web pages\"},{\"valueId\":\"input-repo-files\",\"parameterName\":\"repoFiles\",\"description\":\"Contents of all repository files\"},{\"valueId\":\"input-user-query\",\"parameterName\":\"userQuery\",\"description\":\"The user's request for what to write about\"}],\"outputs\":[{\"valueId\":\"blog-markdown\",\"parameterName\":\"markdownPost\",\"description\":\"Final blog post in markdown format\"}],\"tasks\":[{\"id\":\"outline-generation\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"outline-query\",\"parameterName\":\"mainQuery\",\"description\":\"Instructions for generating the blog post outline\",\"value\":\"Based on the provided code changes and web pages visited, create a detailed outline for a technical blog post that addresses this topic. The outline should:\\n1. Focus on the technical implementation details and decisions specifically related to the user's request\\n2. Include sections for background/context, implementation approach, challenges faced, and lessons learned\\n3. Structure the content to flow from high-level concepts to specific technical details\\n4. Identify areas where code examples would be beneficial\\n5. Consider the target audience of technical developers\\n\\nFormat the outline with clear hierarchical sections using numbers and bullets.\"},{\"valueId\":\"input-user-query\",\"parameterName\":\"userQuery\",\"description\":\"User's blog post topic request\"},{\"valueId\":\"input-code-changes\",\"parameterName\":\"contextCodeChanges\",\"description\":\"Code changes to write about\"},{\"valueId\":\"input-web-pages\",\"parameterName\":\"contextWebPages\",\"description\":\"Web pages visited during coding\"},{\"valueId\":\"input-repo-files\",\"parameterName\":\"contextRepoFiles\",\"description\":\"Repository files for additional context\"}],\"outputs\":[{\"valueId\":\"outline-content\",\"parameterName\":\"generatedContent\",\"description\":\"Blog post outline\"}]},{\"id\":\"search-query-generation\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"search-query-prompt\",\"parameterName\":\"mainQuery\",\"description\":\"Instructions for generating the search query\",\"value\":\"Based on the provided code changes and web pages, generate a single, focused search query that will help enhance the blog post about this specific topic. Focus on:\\n1. Technical concepts and frameworks mentioned in the code\\n2. Best practices and patterns related to the implementation\\n3. Common challenges and solutions\\n4. Documentation and reference materials\\n\\nIMPORTANT: Your response must be in this exact format:\\n{\\n  \\\"search-query\\\": {\\n    \\\"description\\\": \\\"Generated search query\\\",\\n    \\\"value\\\": { \\\"searchQuery\\\": \\\"YOUR SEARCH QUERY HERE\\\" }\\n  }\\n}\"},{\"valueId\":\"input-user-query\",\"parameterName\":\"userQuery\",\"description\":\"User's blog post topic request\"},{\"valueId\":\"input-code-changes\",\"parameterName\":\"contextCodeChanges\",\"description\":\"Code changes to generate search query for\"},{\"valueId\":\"input-web-pages\",\"parameterName\":\"contextWebPages\",\"description\":\"Web pages to consider for search context\"},{\"valueId\":\"input-repo-files\",\"parameterName\":\"contextRepoFiles\",\"description\":\"Repository files for search context\"}],\"outputs\":[{\"valueId\":\"search-query\",\"parameterName\":\"generatedContent\",\"description\":\"Generated search query\"}]},{\"id\":\"search-execution\",\"type\":\"SEARCH\",\"inputs\":[{\"valueId\":\"search-query\",\"parameterName\":\"searchQuery\",\"description\":\"Query to search for\"}],\"outputs\":[{\"valueId\":\"search-results\",\"parameterName\":\"searchResults\",\"description\":\"Search results\"}]},{\"id\":\"draft-generation\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"blog-draft-query\",\"parameterName\":\"mainQuery\",\"description\":\"Instructions for writing the draft blog post\",\"value\":\"Write a technical blog post draft that follows the provided outline and incorporates insights from the search results. The draft should:\\n1. Begin with a clear introduction that sets context and explains the specific technical problem being solved\\n2. Include relevant code snippets from the provided changes that specifically relate to the user's topic\\n3. Discuss technical decisions and trade-offs made during implementation\\n4. Reference specific findings from the search results to support technical points\\n5. Maintain a technical tone while being accessible to other developers\\n6. Conclude with key takeaways and potential future improvements\\n\\nFocus on technical accuracy and providing actionable insights related to the specific topic requested.\"},{\"valueId\":\"input-user-query\",\"parameterName\":\"userQuery\",\"description\":\"User's blog post topic request\"},{\"valueId\":\"input-code-changes\",\"parameterName\":\"contextCodeChanges\",\"description\":\"Code changes to write about\"},{\"valueId\":\"outline-content\",\"parameterName\":\"contextOutline\",\"description\":\"Blog post outline to follow\"},{\"valueId\":\"search-results\",\"parameterName\":\"contextSearchResults\",\"description\":\"Search results for additional context\"},{\"valueId\":\"input-repo-files\",\"parameterName\":\"contextRepoFiles\",\"description\":\"Repository files for additional context\"}],\"outputs\":[{\"valueId\":\"blog-draft\",\"parameterName\":\"generatedContent\",\"description\":\"Draft blog post\"}]},{\"id\":\"post-refinement\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"blog-refinement-query\",\"parameterName\":\"mainQuery\",\"description\":\"Instructions for refining the blog post\",\"value\":\"Refine the draft blog post to enhance its technical quality and readability, ensuring it stays focused on the specific topic. Focus on:\\n1. Technical accuracy and precision in explanations of the requested topic\\n2. Proper use of technical terminology relevant to the subject\\n3. Logical flow between sections\\n4. Clear connections between concepts\\n5. Effective integration of code examples that demonstrate the specific implementation\\n6. Consistency in technical depth throughout the post\\n\\nAdditionally:\\n- Ensure all technical claims are supported by the search results or code\\n- Verify that code examples are properly contextualized for the specific topic\\n- Check that technical concepts build upon each other naturally\\n- Maintain the appropriate technical depth for the target audience\"},{\"valueId\":\"input-user-query\",\"parameterName\":\"userQuery\",\"description\":\"User's blog post topic request\"},{\"valueId\":\"blog-draft\",\"parameterName\":\"contextDraftPost\",\"description\":\"Draft blog post to refine\"},{\"valueId\":\"search-results\",\"parameterName\":\"contextSearchResults\",\"description\":\"Search results for additional context\"},{\"valueId\":\"input-repo-files\",\"parameterName\":\"contextRepoFiles\",\"description\":\"Repository files for additional context\"}],\"outputs\":[{\"valueId\":\"blog-final\",\"parameterName\":\"generatedContent\",\"description\":\"Final refined blog post\"}]},{\"id\":\"markdown-conversion\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"blog-markdown-prompt\",\"parameterName\":\"mainQuery\",\"description\":\"Instructions for converting the blog post to markdown\",\"value\":\"Convert the refined blog post to properly formatted markdown, ensuring:\\n1. Correct heading hierarchy (h1 for title that reflects the specific topic, h2 for major sections, h3 for subsections)\\n2. Proper code block formatting with language-specific syntax highlighting\\n3. Appropriate use of markdown features for:\\n   - Technical term emphasis\\n   - Code snippets (inline and block)\\n   - Lists and nested lists\\n   - Links to references\\n   - Block quotes for important notes\\n4. Consistent formatting throughout the document\\n5. Clear visual hierarchy that enhances readability\"},{\"valueId\":\"input-user-query\",\"parameterName\":\"userQuery\",\"description\":\"User's blog post topic request\"},{\"valueId\":\"blog-final\",\"parameterName\":\"contextBlogPost\",\"description\":\"Final blog post to convert to markdown\"}],\"outputs\":[{\"valueId\":\"blog-markdown\",\"parameterName\":\"generatedContent\",\"description\":\"Markdown version of the blog post\"}]}]},\"createdAt\":\"2025-03-03T02:37:26.376Z\",\"updatedAt\":\"2025-03-03T02:37:26.376Z\"}"
+    },
+    "f42072ef-11c8-44b9-9e5f-daabff87ce4b": {
+      "id": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-03T03:16:46.378Z",
+      "modifiedAt": "2025-03-03T03:16:46.378Z",
+      "workflow": "{\"id\":\"f42072ef-11c8-44b9-9e5f-daabff87ce4b\",\"name\":\"SS2\",\"description\":\"SS2\",\"workflowConfig\":{\"id\":\"search-summarize-workflow\",\"inputs\":[{\"valueId\":\"search-user-query\",\"parameterName\":\"searchQuery\",\"description\":\"User's search query to find content to summarize\"}],\"outputs\":[{\"valueId\":\"summary-content\",\"parameterName\":\"summary\",\"description\":\"Summarized content from the search results\"}],\"tasks\":[{\"id\":\"search-execution\",\"type\":\"SEARCH\",\"inputs\":[{\"valueId\":\"search-user-query\",\"parameterName\":\"searchQuery\",\"description\":\"Query to search for\"}],\"outputs\":[{\"valueId\":\"search-results\",\"parameterName\":\"searchResults\",\"description\":\"Search results to be summarized\"}]},{\"id\":\"summary-generation\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"summary-prompt\",\"parameterName\":\"mainQuery\",\"description\":\"Instructions to summarize the search results\",\"value\":\"Please provide a concise summary of the following search results, highlighting the key points and common themes:\"},{\"valueId\":\"search-results\",\"parameterName\":\"contextSearchResults\",\"description\":\"Search results to summarize\"}],\"outputs\":[{\"valueId\":\"summary-content\",\"parameterName\":\"generatedContent\",\"description\":\"Generated summary of the search results\"}]}]},\"createdAt\":\"2025-03-03T03:16:46.378Z\",\"updatedAt\":\"2025-03-03T03:16:46.378Z\"}"
     }
   },
   "workflowRuns": {
@@ -1360,6 +1366,522 @@
         ],
         "completedAt": "2025-03-03T02:14:07.255Z",
         "duration": "93197"
+      }
+    },
+    "9af7491c-a01b-4f61-9eb2-d5b9791765fb": {
+      "id": "9af7491c-a01b-4f61-9eb2-d5b9791765fb",
+      "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-03T03:16:56.438Z",
+      "run": {
+        "id": "9af7491c-a01b-4f61-9eb2-d5b9791765fb",
+        "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+        "status": "FAILED",
+        "startedAt": "2025-03-03T03:16:56.434Z",
+        "tasks": [
+          {
+            "id": "15439bc8-f2fe-4c2f-a5dc-61f2ce5df6a4",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T03:16:56.454Z",
+            "completedAt": "2025-03-03T03:16:56.831Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://www.lingoneo.org/learn-english/page/phrasebook/yo-whats-up-yo-whats-up/page-2685-ap1_4",
+                    "title": "Yo, what's up? - Phrasebook - Learn English with lingoneo",
+                    "description": "What's the meaning of “Yo, what's up?”? This is a very informal way to ask How are you?. Another way to say this is: ⁠How's it hanging?. You will only really ...",
+                    "content": "What&#39;s the meaning of “Yo, what&#39;s up?”? This is a very informal way to ask How are you?. Another way to say this is: ⁠How&#39;s it hanging?. You will only really&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.reddit.com/r/learn_arabic/comments/188mgrn/how_do_you_say_yo_or_whats_up/",
+                    "title": "How do you say “yo” or “what's up”? : r/learn_arabic",
+                    "description": "Dec 1, 2023 ... Here are more cute options. أهلًا can be said both formally and casually. أهلًا وسهلًا can be said both formally and casually. أهلين is more casual ...",
+                    "content": "Dec 1, 2023 ... Here are more cute options. أهلًا can be said both formally and casually. أهلًا وسهلًا can be said both formally and casually. أهلين is more casual&nbsp;..."
+                  },
+                  {
+                    "url": "https://x.com/enjoifriend/status/1252359428210221056",
+                    "title": "Andrew Mahone on X: \"Yo what's up, I'm Andrew Mahone, I'm ...",
+                    "description": "Apr 20, 2020 ... Yo what's up, I'm Andrew Mahone, I'm steaming the Pokémon trading card game online and I'm running out of jokes to make about my lack of a ...",
+                    "content": "Apr 20, 2020 ... Yo what&#39;s up, I&#39;m Andrew Mahone, I&#39;m steaming the Pokémon trading card game online and I&#39;m running out of jokes to make about my lack of a&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.reddit.com/r/TheWeeknd/comments/fovuau/yo_what_up_you_fucking_cabbage/",
+                    "title": "yo what up you fucking cabbage... : r/TheWeeknd",
+                    "description": "Mar 25, 2020 ... 5 yr. ago ... yo what up you fucking cabbage ... Meme.",
+                    "content": "Mar 25, 2020 ... 5 yr. ago ... yo what up you fucking cabbage ... Meme."
+                  },
+                  {
+                    "url": "https://www.instagram.com/mitchellhope/p/CLkjhYvA35_/?hl=en",
+                    "title": "'Yo what's up dawgs I'm seBAStian'",
+                    "description": "Feb 21, 2021 ... 'Yo what's up dawgs I'm seBAStian' · Last couple months · Party on Wayne · Chefchaouen, Morocco · First is Glühwein at Hamburg Christmas Market",
+                    "content": "Feb 21, 2021 ... &#39;Yo what&#39;s up dawgs I&#39;m seBAStian&#39; &middot; Last couple months &middot; Party on Wayne &middot; Chefchaouen, Morocco &middot; First is Glühwein at Hamburg Christmas Market"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "f1a65692-30ae-4595-9131-745ec91f4687",
+            "taskId": "summary-generation",
+            "status": "FAILED",
+            "startedAt": "2025-03-03T03:16:56.840Z",
+            "completedAt": "2025-03-03T03:16:56.849Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"contextSearchResults\" in LLM task summary-generation: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"mainQuery\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+          }
+        ],
+        "completedAt": "2025-03-03T03:16:56.965Z",
+        "duration": "531"
+      }
+    },
+    "5e90bdf7-2300-4b68-8a97-322dd311a8f6": {
+      "id": "5e90bdf7-2300-4b68-8a97-322dd311a8f6",
+      "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-03T11:38:26.845Z",
+      "run": {
+        "id": "5e90bdf7-2300-4b68-8a97-322dd311a8f6",
+        "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+        "status": "RUNNING",
+        "startedAt": "2025-03-03T11:38:26.841Z",
+        "tasks": [
+          {
+            "id": "368382bd-84b5-4764-a51c-d50c7e9dbb25",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T11:38:26.867Z",
+            "completedAt": "2025-03-03T11:38:44.154Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://www.google.co.uk/",
+                    "title": "Google",
+                    "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                    "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.google.com/",
+                    "title": "Google",
+                    "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                    "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+                  },
+                  {
+                    "url": "https://maps.google.com/",
+                    "title": "Google Maps",
+                    "description": "Find local businesses, view maps and get driving directions in Google Maps.",
+                    "content": "Find local businesses, view maps and get driving directions in Google Maps."
+                  },
+                  {
+                    "url": "https://cloud.google.com/",
+                    "title": "Google Cloud: Cloud Computing Services",
+                    "description": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security.",
+                    "content": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security."
+                  },
+                  {
+                    "url": "https://marketingplatform.google.com/analytics/",
+                    "title": "Google Analytics",
+                    "description": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications.",
+                    "content": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "2da7d53d-7bb1-4d8c-b5d9-88ab9bc00f41",
+            "taskId": "summary-generation",
+            "status": "FAILED",
+            "startedAt": "2025-03-03T11:38:44.168Z",
+            "completedAt": "2025-03-03T11:41:04.672Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"contextSearchResults\" in LLM task summary-generation: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"mainQuery\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+          }
+        ]
+      }
+    },
+    "d45e4cb4-a437-43ba-8932-a17de3c0d51f": {
+      "id": "d45e4cb4-a437-43ba-8932-a17de3c0d51f",
+      "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-03T11:51:05.193Z",
+      "run": {
+        "id": "d45e4cb4-a437-43ba-8932-a17de3c0d51f",
+        "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+        "status": "FAILED",
+        "startedAt": "2025-03-03T11:51:05.190Z",
+        "tasks": [
+          {
+            "id": "d61eb6ff-756d-4a5b-9f67-cbd9a158061c",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T11:51:05.211Z",
+            "completedAt": "2025-03-03T11:51:11.437Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://www.google.co.uk/",
+                    "title": "Google",
+                    "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                    "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.google.com/",
+                    "title": "Google",
+                    "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                    "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+                  },
+                  {
+                    "url": "https://maps.google.com/",
+                    "title": "Google Maps",
+                    "description": "Find local businesses, view maps and get driving directions in Google Maps.",
+                    "content": "Find local businesses, view maps and get driving directions in Google Maps."
+                  },
+                  {
+                    "url": "https://cloud.google.com/",
+                    "title": "Google Cloud: Cloud Computing Services",
+                    "description": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security.",
+                    "content": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security."
+                  },
+                  {
+                    "url": "https://marketingplatform.google.com/analytics/",
+                    "title": "Google Analytics",
+                    "description": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications.",
+                    "content": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "d65145b8-8912-4589-bdde-b225fddeb63f",
+            "taskId": "summary-generation",
+            "status": "FAILED",
+            "startedAt": "2025-03-03T11:51:11.450Z",
+            "completedAt": "2025-03-03T11:51:28.716Z",
+            "output": null,
+            "error": "[\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"generatedContent\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+          }
+        ],
+        "completedAt": "2025-03-03T11:51:28.837Z",
+        "duration": "23647"
+      }
+    },
+    "57b29143-b9b1-481d-a001-3cdb65cd3fb1": {
+      "id": "57b29143-b9b1-481d-a001-3cdb65cd3fb1",
+      "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-03T11:51:48.525Z",
+      "run": {
+        "id": "57b29143-b9b1-481d-a001-3cdb65cd3fb1",
+        "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+        "status": "FAILED",
+        "startedAt": "2025-03-03T11:51:48.523Z",
+        "tasks": [
+          {
+            "id": "eb4baf9e-1a17-495a-8a49-c7c5914ce6d9",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T11:51:48.550Z",
+            "completedAt": "2025-03-03T11:51:48.883Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://www.google.co.uk/",
+                    "title": "Google",
+                    "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                    "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.google.com/",
+                    "title": "Google",
+                    "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                    "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+                  },
+                  {
+                    "url": "https://maps.google.com/",
+                    "title": "Google Maps",
+                    "description": "Find local businesses, view maps and get driving directions in Google Maps.",
+                    "content": "Find local businesses, view maps and get driving directions in Google Maps."
+                  },
+                  {
+                    "url": "https://cloud.google.com/",
+                    "title": "Google Cloud: Cloud Computing Services",
+                    "description": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security.",
+                    "content": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security."
+                  },
+                  {
+                    "url": "https://marketingplatform.google.com/analytics/",
+                    "title": "Google Analytics",
+                    "description": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications.",
+                    "content": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "05a6b4b1-bb24-4deb-a132-7287f7a7fa6e",
+            "taskId": "summary-generation",
+            "status": "FAILED",
+            "startedAt": "2025-03-03T11:51:48.892Z",
+            "completedAt": "2025-03-03T11:51:52.471Z",
+            "output": null,
+            "error": "[\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"generatedContent\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+          }
+        ],
+        "completedAt": "2025-03-03T11:51:52.590Z",
+        "duration": "4067"
+      }
+    },
+    "0958cd5a-bf8c-41b6-9067-c79b4738efa2": {
+      "id": "0958cd5a-bf8c-41b6-9067-c79b4738efa2",
+      "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-03T11:53:47.639Z",
+      "run": {
+        "id": "0958cd5a-bf8c-41b6-9067-c79b4738efa2",
+        "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T11:53:47.635Z",
+        "tasks": [
+          {
+            "id": "ecb512c0-7dbb-42bc-9783-890c6aacdf77",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T11:53:47.661Z",
+            "completedAt": "2025-03-03T11:53:48.081Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://www.google.co.uk/",
+                    "title": "Google",
+                    "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                    "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.google.com/",
+                    "title": "Google",
+                    "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                    "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+                  },
+                  {
+                    "url": "https://maps.google.com/",
+                    "title": "Google Maps",
+                    "description": "Find local businesses, view maps and get driving directions in Google Maps.",
+                    "content": "Find local businesses, view maps and get driving directions in Google Maps."
+                  },
+                  {
+                    "url": "https://cloud.google.com/",
+                    "title": "Google Cloud: Cloud Computing Services",
+                    "description": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security.",
+                    "content": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security."
+                  },
+                  {
+                    "url": "https://marketingplatform.google.com/analytics/",
+                    "title": "Google Analytics",
+                    "description": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications.",
+                    "content": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "e67f044f-6d49-4be8-9903-0d66b4e8320a",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T11:53:48.091Z",
+            "completedAt": "2025-03-03T11:53:51.986Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "The search results are all related to Google and its services. They highlight Google's diverse offerings, including general web search (google.com, google.co.uk), maps and local business information (Google Maps), cloud computing services (Google Cloud), and website analytics (Google Analytics). The common theme is Google's provision of a wide range of online tools and platforms for information access, navigation, business solutions, and data analysis."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-03T11:53:51.999Z",
+        "duration": "4364"
+      }
+    },
+    "fbabf92a-c6ab-4289-9c4f-45efcb463657": {
+      "id": "fbabf92a-c6ab-4289-9c4f-45efcb463657",
+      "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-03T11:56:34.472Z",
+      "run": {
+        "id": "fbabf92a-c6ab-4289-9c4f-45efcb463657",
+        "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T11:56:34.469Z",
+        "tasks": [
+          {
+            "id": "6f675612-131d-4fef-bd61-7dac9d9e167a",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T11:56:34.495Z",
+            "completedAt": "2025-03-03T11:56:39.185Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://openai.com/",
+                    "title": "OpenAI",
+                    "description": "Plan a surf trip to Costa Rica in August, Explica por qué el maíz palomitas explota, Teach me Mahjong for beginners, Explain this code.",
+                    "content": "Plan a surf trip to Costa Rica in August, Explica por qué el maíz palomitas explota, Teach me Mahjong for beginners, Explain this code."
+                  },
+                  {
+                    "url": "https://en.wikipedia.org/wiki/OpenAI",
+                    "title": "OpenAI - Wikipedia",
+                    "description": "The organization consists of the non-profit OpenAI, Inc., registered in Delaware, and its for-profit subsidiary introduced in 2019, OpenAI Global, LLC. ... Its ...",
+                    "content": "The organization consists of the non-profit OpenAI, Inc., registered in Delaware, and its for-profit subsidiary introduced in 2019, OpenAI Global, LLC. ... Its&nbsp;..."
+                  },
+                  {
+                    "url": "https://openai.com/index/chatgpt/",
+                    "title": "Introducing ChatGPT | OpenAI",
+                    "description": "Nov 30, 2022 ... We've trained a model called ChatGPT which interacts in a conversational way. The dialogue format makes it possible for ChatGPT to answer ...",
+                    "content": "Nov 30, 2022 ... We&#39;ve trained a model called ChatGPT which interacts in a conversational way. The dialogue format makes it possible for ChatGPT to answer&nbsp;..."
+                  },
+                  {
+                    "url": "https://platform.openai.com/",
+                    "title": "OpenAI API: Overview",
+                    "description": "Explore resources, tutorials, API docs, and dynamic examples to get the most out of OpenAI's developer platform.",
+                    "content": "Explore resources, tutorials, API docs, and dynamic examples to get the most out of OpenAI&#39;s developer platform."
+                  },
+                  {
+                    "url": "https://openai.com/chatgpt/overview/",
+                    "title": "ChatGPT | OpenAI",
+                    "description": "ChatGPT helps you get answers, find inspiration and be more productive. It is free to use and easy to try. Just ask and ChatGPT can help with writing, ...",
+                    "content": "ChatGPT helps you get answers, find inspiration and be more productive. It is free to use and easy to try. Just ask and ChatGPT can help with writing,&nbsp;..."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "cc5d577e-9a4f-475b-8b5c-deaf50b34d46",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T11:56:39.194Z",
+            "completedAt": "2025-03-03T11:56:41.397Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "The search results are all about OpenAI and its ChatGPT model. OpenAI is an organization with both non-profit and for-profit entities. ChatGPT is a conversational AI model developed by OpenAI, designed to be interactive, helpful, and easy to use for a variety of tasks such as answering questions, writing, and providing inspiration. OpenAI also offers a developer API platform for broader access to their AI technologies."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-03T11:56:41.408Z",
+        "duration": "6939"
+      }
+    },
+    "83a25fb7-2151-4732-82e5-f2f71f7e754c": {
+      "id": "83a25fb7-2151-4732-82e5-f2f71f7e754c",
+      "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-03T12:07:35.890Z",
+      "run": {
+        "id": "83a25fb7-2151-4732-82e5-f2f71f7e754c",
+        "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T12:07:35.886Z",
+        "tasks": [
+          {
+            "id": "9f2f16cd-0257-407a-bf7e-bcd77fca8a17",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T12:07:35.908Z",
+            "completedAt": "2025-03-03T12:07:36.389Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://www.youtube.com/watch?v=rEq1Z0bjdwc",
+                    "title": "Obi-Wan - \"Hello there.\" - YouTube",
+                    "description": "Apr 19, 2015 ... Obi-Wan says hi to everybody. Star Wars: Revenge of the Sith is owned by Lucasfilm. No copyright infringement intended.",
+                    "content": "Apr 19, 2015 ... Obi-Wan says hi to everybody. Star Wars: Revenge of the Sith is owned by Lucasfilm. No copyright infringement intended."
+                  },
+                  {
+                    "url": "https://www.reddit.com/r/PrequelMemes/comments/8080md/when_you_say_say_hello_there_and_they_reply_with/",
+                    "title": "When you say say “Hello there” and they reply with “General Kenobi ...",
+                    "description": "Feb 25, 2018 ... When you say say “Hello there” and they reply with “General Kenobi ... General Kenobi ...",
+                    "content": "Feb 25, 2018 ... When you say say “Hello there” and they reply with “General Kenobi ... General Kenobi&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.youtube.com/watch?v=wFBB-Xp9GZI",
+                    "title": "Star Wars Obi-Wan Kenobi \"Hello there!\" OLD vs NEW | 1977-2022 ...",
+                    "description": "Jun 22, 2022 ... That one line from the old films to now. SUBSCRIBE to us for more awesome game & pop culture videos. We post new features every Wednesday ...",
+                    "content": "Jun 22, 2022 ... That one line from the old films to now. SUBSCRIBE to us for more awesome game &amp; pop culture videos. We post new features every Wednesday&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.reddit.com/r/starwarsunlimited/comments/1f8350x/twi_spoiler_hello_there/",
+                    "title": "[TWI] Spoiler: Hello There : r/starwarsunlimited",
+                    "description": "Sep 3, 2024 ... \"Its Over... I Have The High Ground!\" 10 Cost If your base has 0 damage on it and your Leader has not been deployed this game, you win the game.",
+                    "content": "Sep 3, 2024 ... &quot;Its Over... I Have The High Ground!&quot; 10 Cost If your base has 0 damage on it and your Leader has not been deployed this game, you win the game."
+                  },
+                  {
+                    "url": "https://starwars.fandom.com/wiki/Hello_there",
+                    "title": "Hello there | Wookieepedia | Fandom",
+                    "description": "\"Hello there\" is a popular phrase in Star Wars media, largely associated with the character Obi-Wan Kenobi.",
+                    "content": "&quot;Hello there&quot; is a popular phrase in Star Wars media, largely associated with the character Obi-Wan Kenobi."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "c7e4eff6-3725-4c19-a181-e43f7b3019f9",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T12:07:36.398Z",
+            "completedAt": "2025-03-03T12:07:39.745Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "The search results consistently highlight \"Hello there\" as a popular and iconic phrase from Star Wars, primarily associated with Obi-Wan Kenobi. This phrase, originating from the movies (especially *Revenge of the Sith*), has become a meme and a recognizable Star Wars reference within the fandom. Its popularity is demonstrated through YouTube videos showcasing the scene, Reddit discussions about its meme status and usage, and its continued relevance in new Star Wars content, such as the *Star Wars Unlimited* game where it appears as a powerful game mechanic."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-03T12:07:39.757Z",
+        "duration": "3871"
       }
     }
   },
@@ -2706,6 +3228,503 @@
         "taskId": "markdown-conversion",
         "status": "PENDING",
         "output": null
+      }
+    },
+    "15439bc8-f2fe-4c2f-a5dc-61f2ce5df6a4": {
+      "id": "15439bc8-f2fe-4c2f-a5dc-61f2ce5df6a4",
+      "workflowRunId": "9af7491c-a01b-4f61-9eb2-d5b9791765fb",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-03T03:16:56.446Z",
+      "run": {
+        "id": "15439bc8-f2fe-4c2f-a5dc-61f2ce5df6a4",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T03:16:56.454Z",
+        "completedAt": "2025-03-03T03:16:56.831Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://www.lingoneo.org/learn-english/page/phrasebook/yo-whats-up-yo-whats-up/page-2685-ap1_4",
+                "title": "Yo, what's up? - Phrasebook - Learn English with lingoneo",
+                "description": "What's the meaning of “Yo, what's up?”? This is a very informal way to ask How are you?. Another way to say this is: ⁠How's it hanging?. You will only really ...",
+                "content": "What&#39;s the meaning of “Yo, what&#39;s up?”? This is a very informal way to ask How are you?. Another way to say this is: ⁠How&#39;s it hanging?. You will only really&nbsp;..."
+              },
+              {
+                "url": "https://www.reddit.com/r/learn_arabic/comments/188mgrn/how_do_you_say_yo_or_whats_up/",
+                "title": "How do you say “yo” or “what's up”? : r/learn_arabic",
+                "description": "Dec 1, 2023 ... Here are more cute options. أهلًا can be said both formally and casually. أهلًا وسهلًا can be said both formally and casually. أهلين is more casual ...",
+                "content": "Dec 1, 2023 ... Here are more cute options. أهلًا can be said both formally and casually. أهلًا وسهلًا can be said both formally and casually. أهلين is more casual&nbsp;..."
+              },
+              {
+                "url": "https://x.com/enjoifriend/status/1252359428210221056",
+                "title": "Andrew Mahone on X: \"Yo what's up, I'm Andrew Mahone, I'm ...",
+                "description": "Apr 20, 2020 ... Yo what's up, I'm Andrew Mahone, I'm steaming the Pokémon trading card game online and I'm running out of jokes to make about my lack of a ...",
+                "content": "Apr 20, 2020 ... Yo what&#39;s up, I&#39;m Andrew Mahone, I&#39;m steaming the Pokémon trading card game online and I&#39;m running out of jokes to make about my lack of a&nbsp;..."
+              },
+              {
+                "url": "https://www.reddit.com/r/TheWeeknd/comments/fovuau/yo_what_up_you_fucking_cabbage/",
+                "title": "yo what up you fucking cabbage... : r/TheWeeknd",
+                "description": "Mar 25, 2020 ... 5 yr. ago ... yo what up you fucking cabbage ... Meme.",
+                "content": "Mar 25, 2020 ... 5 yr. ago ... yo what up you fucking cabbage ... Meme."
+              },
+              {
+                "url": "https://www.instagram.com/mitchellhope/p/CLkjhYvA35_/?hl=en",
+                "title": "'Yo what's up dawgs I'm seBAStian'",
+                "description": "Feb 21, 2021 ... 'Yo what's up dawgs I'm seBAStian' · Last couple months · Party on Wayne · Chefchaouen, Morocco · First is Glühwein at Hamburg Christmas Market",
+                "content": "Feb 21, 2021 ... &#39;Yo what&#39;s up dawgs I&#39;m seBAStian&#39; &middot; Last couple months &middot; Party on Wayne &middot; Chefchaouen, Morocco &middot; First is Glühwein at Hamburg Christmas Market"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "f1a65692-30ae-4595-9131-745ec91f4687": {
+      "id": "f1a65692-30ae-4595-9131-745ec91f4687",
+      "workflowRunId": "9af7491c-a01b-4f61-9eb2-d5b9791765fb",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-03T03:16:56.450Z",
+      "run": {
+        "id": "f1a65692-30ae-4595-9131-745ec91f4687",
+        "taskId": "summary-generation",
+        "status": "FAILED",
+        "startedAt": "2025-03-03T03:16:56.840Z",
+        "completedAt": "2025-03-03T03:16:56.849Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"contextSearchResults\" in LLM task summary-generation: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"mainQuery\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+      }
+    },
+    "368382bd-84b5-4764-a51c-d50c7e9dbb25": {
+      "id": "368382bd-84b5-4764-a51c-d50c7e9dbb25",
+      "workflowRunId": "5e90bdf7-2300-4b68-8a97-322dd311a8f6",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-03T11:38:26.857Z",
+      "run": {
+        "id": "368382bd-84b5-4764-a51c-d50c7e9dbb25",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T11:38:26.867Z",
+        "completedAt": "2025-03-03T11:38:44.154Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://www.google.co.uk/",
+                "title": "Google",
+                "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+              },
+              {
+                "url": "https://www.google.com/",
+                "title": "Google",
+                "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+              },
+              {
+                "url": "https://maps.google.com/",
+                "title": "Google Maps",
+                "description": "Find local businesses, view maps and get driving directions in Google Maps.",
+                "content": "Find local businesses, view maps and get driving directions in Google Maps."
+              },
+              {
+                "url": "https://cloud.google.com/",
+                "title": "Google Cloud: Cloud Computing Services",
+                "description": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security.",
+                "content": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security."
+              },
+              {
+                "url": "https://marketingplatform.google.com/analytics/",
+                "title": "Google Analytics",
+                "description": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications.",
+                "content": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "2da7d53d-7bb1-4d8c-b5d9-88ab9bc00f41": {
+      "id": "2da7d53d-7bb1-4d8c-b5d9-88ab9bc00f41",
+      "workflowRunId": "5e90bdf7-2300-4b68-8a97-322dd311a8f6",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-03T11:38:26.862Z",
+      "run": {
+        "id": "2da7d53d-7bb1-4d8c-b5d9-88ab9bc00f41",
+        "taskId": "summary-generation",
+        "status": "FAILED",
+        "startedAt": "2025-03-03T11:38:44.168Z",
+        "completedAt": "2025-03-03T11:41:04.672Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"contextSearchResults\" in LLM task summary-generation: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"mainQuery\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+      }
+    },
+    "d61eb6ff-756d-4a5b-9f67-cbd9a158061c": {
+      "id": "d61eb6ff-756d-4a5b-9f67-cbd9a158061c",
+      "workflowRunId": "d45e4cb4-a437-43ba-8932-a17de3c0d51f",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-03T11:51:05.202Z",
+      "run": {
+        "id": "d61eb6ff-756d-4a5b-9f67-cbd9a158061c",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T11:51:05.211Z",
+        "completedAt": "2025-03-03T11:51:11.437Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://www.google.co.uk/",
+                "title": "Google",
+                "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+              },
+              {
+                "url": "https://www.google.com/",
+                "title": "Google",
+                "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+              },
+              {
+                "url": "https://maps.google.com/",
+                "title": "Google Maps",
+                "description": "Find local businesses, view maps and get driving directions in Google Maps.",
+                "content": "Find local businesses, view maps and get driving directions in Google Maps."
+              },
+              {
+                "url": "https://cloud.google.com/",
+                "title": "Google Cloud: Cloud Computing Services",
+                "description": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security.",
+                "content": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security."
+              },
+              {
+                "url": "https://marketingplatform.google.com/analytics/",
+                "title": "Google Analytics",
+                "description": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications.",
+                "content": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "d65145b8-8912-4589-bdde-b225fddeb63f": {
+      "id": "d65145b8-8912-4589-bdde-b225fddeb63f",
+      "workflowRunId": "d45e4cb4-a437-43ba-8932-a17de3c0d51f",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-03T11:51:05.207Z",
+      "run": {
+        "id": "d65145b8-8912-4589-bdde-b225fddeb63f",
+        "taskId": "summary-generation",
+        "status": "FAILED",
+        "startedAt": "2025-03-03T11:51:11.450Z",
+        "completedAt": "2025-03-03T11:51:28.716Z",
+        "output": null,
+        "error": "[\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"generatedContent\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+      }
+    },
+    "eb4baf9e-1a17-495a-8a49-c7c5914ce6d9": {
+      "id": "eb4baf9e-1a17-495a-8a49-c7c5914ce6d9",
+      "workflowRunId": "57b29143-b9b1-481d-a001-3cdb65cd3fb1",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-03T11:51:48.538Z",
+      "run": {
+        "id": "eb4baf9e-1a17-495a-8a49-c7c5914ce6d9",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T11:51:48.550Z",
+        "completedAt": "2025-03-03T11:51:48.883Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://www.google.co.uk/",
+                "title": "Google",
+                "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+              },
+              {
+                "url": "https://www.google.com/",
+                "title": "Google",
+                "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+              },
+              {
+                "url": "https://maps.google.com/",
+                "title": "Google Maps",
+                "description": "Find local businesses, view maps and get driving directions in Google Maps.",
+                "content": "Find local businesses, view maps and get driving directions in Google Maps."
+              },
+              {
+                "url": "https://cloud.google.com/",
+                "title": "Google Cloud: Cloud Computing Services",
+                "description": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security.",
+                "content": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security."
+              },
+              {
+                "url": "https://marketingplatform.google.com/analytics/",
+                "title": "Google Analytics",
+                "description": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications.",
+                "content": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "05a6b4b1-bb24-4deb-a132-7287f7a7fa6e": {
+      "id": "05a6b4b1-bb24-4deb-a132-7287f7a7fa6e",
+      "workflowRunId": "57b29143-b9b1-481d-a001-3cdb65cd3fb1",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-03T11:51:48.544Z",
+      "run": {
+        "id": "05a6b4b1-bb24-4deb-a132-7287f7a7fa6e",
+        "taskId": "summary-generation",
+        "status": "FAILED",
+        "startedAt": "2025-03-03T11:51:48.892Z",
+        "completedAt": "2025-03-03T11:51:52.471Z",
+        "output": null,
+        "error": "[\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"generatedContent\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+      }
+    },
+    "ecb512c0-7dbb-42bc-9783-890c6aacdf77": {
+      "id": "ecb512c0-7dbb-42bc-9783-890c6aacdf77",
+      "workflowRunId": "0958cd5a-bf8c-41b6-9067-c79b4738efa2",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-03T11:53:47.651Z",
+      "run": {
+        "id": "ecb512c0-7dbb-42bc-9783-890c6aacdf77",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T11:53:47.661Z",
+        "completedAt": "2025-03-03T11:53:48.081Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://www.google.co.uk/",
+                "title": "Google",
+                "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+              },
+              {
+                "url": "https://www.google.com/",
+                "title": "Google",
+                "description": "Search the world's information, including webpages, images, videos and more. Google has many special features to help you find exactly what you're looking ...",
+                "content": "Search the world&#39;s information, including webpages, images, videos and more. Google has many special features to help you find exactly what you&#39;re looking&nbsp;..."
+              },
+              {
+                "url": "https://maps.google.com/",
+                "title": "Google Maps",
+                "description": "Find local businesses, view maps and get driving directions in Google Maps.",
+                "content": "Find local businesses, view maps and get driving directions in Google Maps."
+              },
+              {
+                "url": "https://cloud.google.com/",
+                "title": "Google Cloud: Cloud Computing Services",
+                "description": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security.",
+                "content": "The new way to cloud starts here ... Build with generative AI, deploy apps fast, and analyze data in seconds—all with Google-grade security."
+              },
+              {
+                "url": "https://marketingplatform.google.com/analytics/",
+                "title": "Google Analytics",
+                "description": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications.",
+                "content": "Google Analytics lets you measure your advertising ROI as well as track your Flash, video, and social networking sites and applications."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "e67f044f-6d49-4be8-9903-0d66b4e8320a": {
+      "id": "e67f044f-6d49-4be8-9903-0d66b4e8320a",
+      "workflowRunId": "0958cd5a-bf8c-41b6-9067-c79b4738efa2",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-03T11:53:47.656Z",
+      "run": {
+        "id": "e67f044f-6d49-4be8-9903-0d66b4e8320a",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T11:53:48.091Z",
+        "completedAt": "2025-03-03T11:53:51.986Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "The search results are all related to Google and its services. They highlight Google's diverse offerings, including general web search (google.com, google.co.uk), maps and local business information (Google Maps), cloud computing services (Google Cloud), and website analytics (Google Analytics). The common theme is Google's provision of a wide range of online tools and platforms for information access, navigation, business solutions, and data analysis."
+          }
+        ]
+      }
+    },
+    "6f675612-131d-4fef-bd61-7dac9d9e167a": {
+      "id": "6f675612-131d-4fef-bd61-7dac9d9e167a",
+      "workflowRunId": "fbabf92a-c6ab-4289-9c4f-45efcb463657",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-03T11:56:34.484Z",
+      "run": {
+        "id": "6f675612-131d-4fef-bd61-7dac9d9e167a",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T11:56:34.495Z",
+        "completedAt": "2025-03-03T11:56:39.185Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://openai.com/",
+                "title": "OpenAI",
+                "description": "Plan a surf trip to Costa Rica in August, Explica por qué el maíz palomitas explota, Teach me Mahjong for beginners, Explain this code.",
+                "content": "Plan a surf trip to Costa Rica in August, Explica por qué el maíz palomitas explota, Teach me Mahjong for beginners, Explain this code."
+              },
+              {
+                "url": "https://en.wikipedia.org/wiki/OpenAI",
+                "title": "OpenAI - Wikipedia",
+                "description": "The organization consists of the non-profit OpenAI, Inc., registered in Delaware, and its for-profit subsidiary introduced in 2019, OpenAI Global, LLC. ... Its ...",
+                "content": "The organization consists of the non-profit OpenAI, Inc., registered in Delaware, and its for-profit subsidiary introduced in 2019, OpenAI Global, LLC. ... Its&nbsp;..."
+              },
+              {
+                "url": "https://openai.com/index/chatgpt/",
+                "title": "Introducing ChatGPT | OpenAI",
+                "description": "Nov 30, 2022 ... We've trained a model called ChatGPT which interacts in a conversational way. The dialogue format makes it possible for ChatGPT to answer ...",
+                "content": "Nov 30, 2022 ... We&#39;ve trained a model called ChatGPT which interacts in a conversational way. The dialogue format makes it possible for ChatGPT to answer&nbsp;..."
+              },
+              {
+                "url": "https://platform.openai.com/",
+                "title": "OpenAI API: Overview",
+                "description": "Explore resources, tutorials, API docs, and dynamic examples to get the most out of OpenAI's developer platform.",
+                "content": "Explore resources, tutorials, API docs, and dynamic examples to get the most out of OpenAI&#39;s developer platform."
+              },
+              {
+                "url": "https://openai.com/chatgpt/overview/",
+                "title": "ChatGPT | OpenAI",
+                "description": "ChatGPT helps you get answers, find inspiration and be more productive. It is free to use and easy to try. Just ask and ChatGPT can help with writing, ...",
+                "content": "ChatGPT helps you get answers, find inspiration and be more productive. It is free to use and easy to try. Just ask and ChatGPT can help with writing,&nbsp;..."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "cc5d577e-9a4f-475b-8b5c-deaf50b34d46": {
+      "id": "cc5d577e-9a4f-475b-8b5c-deaf50b34d46",
+      "workflowRunId": "fbabf92a-c6ab-4289-9c4f-45efcb463657",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-03T11:56:34.490Z",
+      "run": {
+        "id": "cc5d577e-9a4f-475b-8b5c-deaf50b34d46",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T11:56:39.194Z",
+        "completedAt": "2025-03-03T11:56:41.397Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "The search results are all about OpenAI and its ChatGPT model. OpenAI is an organization with both non-profit and for-profit entities. ChatGPT is a conversational AI model developed by OpenAI, designed to be interactive, helpful, and easy to use for a variety of tasks such as answering questions, writing, and providing inspiration. OpenAI also offers a developer API platform for broader access to their AI technologies."
+          }
+        ]
+      }
+    },
+    "9f2f16cd-0257-407a-bf7e-bcd77fca8a17": {
+      "id": "9f2f16cd-0257-407a-bf7e-bcd77fca8a17",
+      "workflowRunId": "83a25fb7-2151-4732-82e5-f2f71f7e754c",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-03T12:07:35.900Z",
+      "run": {
+        "id": "9f2f16cd-0257-407a-bf7e-bcd77fca8a17",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T12:07:35.908Z",
+        "completedAt": "2025-03-03T12:07:36.389Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://www.youtube.com/watch?v=rEq1Z0bjdwc",
+                "title": "Obi-Wan - \"Hello there.\" - YouTube",
+                "description": "Apr 19, 2015 ... Obi-Wan says hi to everybody. Star Wars: Revenge of the Sith is owned by Lucasfilm. No copyright infringement intended.",
+                "content": "Apr 19, 2015 ... Obi-Wan says hi to everybody. Star Wars: Revenge of the Sith is owned by Lucasfilm. No copyright infringement intended."
+              },
+              {
+                "url": "https://www.reddit.com/r/PrequelMemes/comments/8080md/when_you_say_say_hello_there_and_they_reply_with/",
+                "title": "When you say say “Hello there” and they reply with “General Kenobi ...",
+                "description": "Feb 25, 2018 ... When you say say “Hello there” and they reply with “General Kenobi ... General Kenobi ...",
+                "content": "Feb 25, 2018 ... When you say say “Hello there” and they reply with “General Kenobi ... General Kenobi&nbsp;..."
+              },
+              {
+                "url": "https://www.youtube.com/watch?v=wFBB-Xp9GZI",
+                "title": "Star Wars Obi-Wan Kenobi \"Hello there!\" OLD vs NEW | 1977-2022 ...",
+                "description": "Jun 22, 2022 ... That one line from the old films to now. SUBSCRIBE to us for more awesome game & pop culture videos. We post new features every Wednesday ...",
+                "content": "Jun 22, 2022 ... That one line from the old films to now. SUBSCRIBE to us for more awesome game &amp; pop culture videos. We post new features every Wednesday&nbsp;..."
+              },
+              {
+                "url": "https://www.reddit.com/r/starwarsunlimited/comments/1f8350x/twi_spoiler_hello_there/",
+                "title": "[TWI] Spoiler: Hello There : r/starwarsunlimited",
+                "description": "Sep 3, 2024 ... \"Its Over... I Have The High Ground!\" 10 Cost If your base has 0 damage on it and your Leader has not been deployed this game, you win the game.",
+                "content": "Sep 3, 2024 ... &quot;Its Over... I Have The High Ground!&quot; 10 Cost If your base has 0 damage on it and your Leader has not been deployed this game, you win the game."
+              },
+              {
+                "url": "https://starwars.fandom.com/wiki/Hello_there",
+                "title": "Hello there | Wookieepedia | Fandom",
+                "description": "\"Hello there\" is a popular phrase in Star Wars media, largely associated with the character Obi-Wan Kenobi.",
+                "content": "&quot;Hello there&quot; is a popular phrase in Star Wars media, largely associated with the character Obi-Wan Kenobi."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "c7e4eff6-3725-4c19-a181-e43f7b3019f9": {
+      "id": "c7e4eff6-3725-4c19-a181-e43f7b3019f9",
+      "workflowRunId": "83a25fb7-2151-4732-82e5-f2f71f7e754c",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-03T12:07:35.904Z",
+      "run": {
+        "id": "c7e4eff6-3725-4c19-a181-e43f7b3019f9",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T12:07:36.398Z",
+        "completedAt": "2025-03-03T12:07:39.745Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "The search results consistently highlight \"Hello there\" as a popular and iconic phrase from Star Wars, primarily associated with Obi-Wan Kenobi. This phrase, originating from the movies (especially *Revenge of the Sith*), has become a meme and a recognizable Star Wars reference within the fandom. Its popularity is demonstrated through YouTube videos showcasing the scene, Reddit discussions about its meme status and usage, and its continued relevance in new Star Wars content, such as the *Star Wars Unlimited* game where it appears as a powerful game mechanic."
+          }
+        ]
       }
     }
   }

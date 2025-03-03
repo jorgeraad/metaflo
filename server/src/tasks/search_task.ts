@@ -3,9 +3,6 @@ import { SearchClient } from "../lib/search_client";
 import {
   SearchTaskInput,
   SearchTaskOutput,
-  taskSchemaMap,
-  searchTaskInputSchema,
-  searchTaskOutputSchema,
 } from "../validation/task_schemas";
 
 export class SearchTask extends Task<SearchTaskInput, SearchTaskOutput> {
@@ -25,27 +22,11 @@ export class SearchTask extends Task<SearchTaskInput, SearchTaskOutput> {
   }
 
   async run(inputs: SearchTaskInput): Promise<SearchTaskOutput> {
-    // Validate inputs against schema
-    searchTaskInputSchema.parse(inputs);
-
-    if (
-      !inputs.searchQuery?.value?.searchQuery ||
-      typeof inputs.searchQuery.value.searchQuery !== "string"
-    ) {
-      throw new Error(
-        `Invalid search query format for task ${
-          this.id
-        }. Expected { value: { searchQuery: string } } but got ${JSON.stringify(
-          inputs.searchQuery
-        )}`
-      );
-    }
-
     const results = await this.searchClient.search(
       inputs.searchQuery.value.searchQuery
     );
 
-    const output = {
+    return {
       searchResults: {
         metadata: {
           id: this.outputParameterMappings[0].valueId,
@@ -54,9 +35,5 @@ export class SearchTask extends Task<SearchTaskInput, SearchTaskOutput> {
         value: results,
       },
     };
-
-    // Validate output against schema
-    searchTaskOutputSchema.parse(output);
-    return output;
   }
 }
