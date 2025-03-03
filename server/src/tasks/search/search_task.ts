@@ -1,9 +1,9 @@
-import { Task, InputParameterMapping, OutputParameterMapping } from "./task";
-import { SearchClient } from "../lib/search_client";
+import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
+import { SearchClient } from "../../lib/search_client";
 import {
   SearchTaskInput,
   SearchTaskOutput,
-} from "../validation/task_schemas";
+} from "./search_schemas";
 
 export class SearchTask extends Task<SearchTaskInput, SearchTaskOutput> {
   private searchClient: SearchClient;

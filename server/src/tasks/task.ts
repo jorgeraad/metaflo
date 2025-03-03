@@ -2,7 +2,7 @@ import { Value, ParameterMapping, TaskConfig } from "../../../shared/types";
 import {
   TaskInput,
   TaskOutput,
-  taskSchemaMap,
+  TaskType
 } from "../validation/task_schemas";
 import { z } from "zod";
 import { TaskValidator } from "../validation/task_validator";
@@ -23,10 +23,10 @@ export abstract class Task<
     readonly inputParameterMappings: InputParameterMapping[],
     readonly outputParameterMappings: OutputParameterMapping[]
   ) {
-    this.validator = new TaskValidator(this.getTaskType(), this.id);
+    this.validator = new TaskValidator(String(this.getTaskType()), this.id);
   }
 
-  protected abstract getTaskType(): keyof typeof taskSchemaMap;
+  protected abstract getTaskType(): TaskType;
 
   abstract run(inputs: TInputs): Promise<TOutputs>;
 
@@ -65,8 +65,7 @@ export abstract class Task<
       this.validator.validateOutput(result);
     } catch (error) {
       throw new Error(
-        `Task execution failed for ${this.getTaskType()} task ${this.id}: ${error instanceof Error ? error.message : String(error)
-        }`
+        `Task execution failed for ${String(this.getTaskType())} task ${this.id}: ${error instanceof Error ? error.message : String(error)}`
       );
     }
 

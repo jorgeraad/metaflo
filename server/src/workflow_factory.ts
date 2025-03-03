@@ -4,8 +4,8 @@ import { workflowValidator } from './validation/workflow_validator';
 import * as fs from 'fs/promises';
 import { WorkflowValidationError } from '../../shared/errors';
 import { Task, TaskConfig } from './tasks/task';
-import { LlmTask } from './tasks/llm_task';
-import { SearchTask } from './tasks/search_task';
+import { LlmTask } from './tasks/llm/llm_task';
+import { SearchTask } from './tasks/search/search_task';
 
 /**
  * Factory class responsible for creating workflow instances

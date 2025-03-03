@@ -1,9 +1,6 @@
-import { Task, InputParameterMapping, OutputParameterMapping } from "./task";
-import {
-  LoopTaskInput,
-  LoopTaskOutput,
-} from "../validation/task_schemas";
-import { LoopReferenceResolver } from "../lib/loop_reference_resolver";
+import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
+import { LoopTaskInput, LoopTaskOutput } from "../../validation/task_schemas";
+import { LoopReferenceResolver } from "../../lib/loop_reference_resolver";
 
 export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
   private innerTask: Task;

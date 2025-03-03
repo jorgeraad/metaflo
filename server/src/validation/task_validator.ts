@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Value, ParameterMapping } from "../../../shared/types";
-import { taskSchemaMap } from "./task_schemas";
+import TaskRegistry from "../tasks/task_registry";
 
 export class TaskValidator {
   constructor(private taskType: string, private taskId: string) {}
@@ -9,11 +9,7 @@ export class TaskValidator {
     inputSchema: z.ZodSchema;
     outputSchema: z.ZodSchema;
   } {
-    const schemas = taskSchemaMap[this.taskType as keyof typeof taskSchemaMap];
-    if (!schemas) {
-      throw new Error(`No schemas found for task type: ${this.taskType}`);
-    }
-    return schemas;
+    return TaskRegistry.getSchemas(this.taskType);
   }
 
   validateSingleInput(parameterName: string, value: Value): void {

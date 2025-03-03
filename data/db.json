@@ -1883,6 +1883,114 @@
         "completedAt": "2025-03-03T12:07:39.757Z",
         "duration": "3871"
       }
+    },
+    "cd9f67a8-402e-4a9e-b7c8-50a0c71df8aa": {
+      "id": "cd9f67a8-402e-4a9e-b7c8-50a0c71df8aa",
+      "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-03T12:39:08.786Z",
+      "run": {
+        "id": "cd9f67a8-402e-4a9e-b7c8-50a0c71df8aa",
+        "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+        "status": "FAILED",
+        "startedAt": "2025-03-03T12:39:08.782Z",
+        "tasks": [
+          {
+            "id": "1e8e5e88-e8a4-4b9c-8cd4-ca98b972bd2b",
+            "taskId": "search-execution",
+            "status": "FAILED",
+            "startedAt": "2025-03-03T12:39:08.808Z",
+            "completedAt": "2025-03-03T12:39:08.816Z",
+            "output": null,
+            "error": "No schemas found for task type: SEARCH"
+          },
+          {
+            "id": "5418d838-de07-4567-8fd2-fe06a8ef332f",
+            "taskId": "summary-generation",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-03T12:39:08.930Z",
+        "duration": "148"
+      }
+    },
+    "539d468e-d4ef-4d9b-bf65-be8a67896635": {
+      "id": "539d468e-d4ef-4d9b-bf65-be8a67896635",
+      "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-03T13:30:39.396Z",
+      "run": {
+        "id": "539d468e-d4ef-4d9b-bf65-be8a67896635",
+        "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T13:30:39.392Z",
+        "tasks": [
+          {
+            "id": "a10f6233-b1da-472c-98e9-b9ff83f34304",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T13:30:39.419Z",
+            "completedAt": "2025-03-03T13:30:39.868Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://www.anthropic.com/",
+                    "title": "Home \\ Anthropic",
+                    "description": "Anthropic is an AI safety and research company based in San Francisco. Our interdisciplinary team has experience across ML, physics, policy, and product.",
+                    "content": "Anthropic is an AI safety and research company based in San Francisco. Our interdisciplinary team has experience across ML, physics, policy, and product."
+                  },
+                  {
+                    "url": "https://console.anthropic.com/",
+                    "title": "Anthropic Console",
+                    "description": "Get started with Anthropic's API and Claude. API Reference. Integrate and scale using Anthropic's API. Cookbooks. Practical code examples and best practices.",
+                    "content": "Get started with Anthropic&#39;s API and Claude. API Reference. Integrate and scale using Anthropic&#39;s API. Cookbooks. Practical code examples and best practices."
+                  },
+                  {
+                    "url": "https://www.anthropic.com/claude",
+                    "title": "Meet Claude \\ Anthropic",
+                    "description": "Claude is AI for all of us. Whether you're brainstorming alone or building with a team of thousands, Claude is here to help.",
+                    "content": "Claude is AI for all of us. Whether you&#39;re brainstorming alone or building with a team of thousands, Claude is here to help."
+                  },
+                  {
+                    "url": "https://console.anthropic.com/settings/keys",
+                    "title": "Anthropic Console -> Settings",
+                    "description": "Build with the Anthropic API, an AI assistant from Anthropic.",
+                    "content": "Build with the Anthropic API, an AI assistant from Anthropic."
+                  },
+                  {
+                    "url": "https://www.anthropic.com/careers",
+                    "title": "Careers \\ Anthropic",
+                    "description": "What we value and how we act · Act for the global good. We strive to make decisions that maximize positive outcomes for humanity in the long run. · Hold light ...",
+                    "content": "What we value and how we act &middot; Act for the global good. We strive to make decisions that maximize positive outcomes for humanity in the long run. &middot; Hold light&nbsp;..."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "715419ba-381f-4f17-b75c-819f3d2d3a6c",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-03T13:30:39.882Z",
+            "completedAt": "2025-03-03T13:30:43.219Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "Anthropic is an AI safety and research company located in San Francisco. They offer Claude, an AI assistant, accessible through their API. The company focuses on AI safety, research, and building products with a global positive impact. Their console provides API access, documentation, and resources for developers to integrate and utilize Claude."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-03T13:30:43.227Z",
+        "duration": "3835"
+      }
     }
   },
   "taskRuns": {
@@ -3723,6 +3831,108 @@
               "description": "Generated summary of the search results"
             },
             "value": "The search results consistently highlight \"Hello there\" as a popular and iconic phrase from Star Wars, primarily associated with Obi-Wan Kenobi. This phrase, originating from the movies (especially *Revenge of the Sith*), has become a meme and a recognizable Star Wars reference within the fandom. Its popularity is demonstrated through YouTube videos showcasing the scene, Reddit discussions about its meme status and usage, and its continued relevance in new Star Wars content, such as the *Star Wars Unlimited* game where it appears as a powerful game mechanic."
+          }
+        ]
+      }
+    },
+    "1e8e5e88-e8a4-4b9c-8cd4-ca98b972bd2b": {
+      "id": "1e8e5e88-e8a4-4b9c-8cd4-ca98b972bd2b",
+      "workflowRunId": "cd9f67a8-402e-4a9e-b7c8-50a0c71df8aa",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-03T12:39:08.797Z",
+      "run": {
+        "id": "1e8e5e88-e8a4-4b9c-8cd4-ca98b972bd2b",
+        "taskId": "search-execution",
+        "status": "FAILED",
+        "startedAt": "2025-03-03T12:39:08.808Z",
+        "completedAt": "2025-03-03T12:39:08.816Z",
+        "output": null,
+        "error": "No schemas found for task type: SEARCH"
+      }
+    },
+    "5418d838-de07-4567-8fd2-fe06a8ef332f": {
+      "id": "5418d838-de07-4567-8fd2-fe06a8ef332f",
+      "workflowRunId": "cd9f67a8-402e-4a9e-b7c8-50a0c71df8aa",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-03T12:39:08.802Z",
+      "run": {
+        "id": "5418d838-de07-4567-8fd2-fe06a8ef332f",
+        "taskId": "summary-generation",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "a10f6233-b1da-472c-98e9-b9ff83f34304": {
+      "id": "a10f6233-b1da-472c-98e9-b9ff83f34304",
+      "workflowRunId": "539d468e-d4ef-4d9b-bf65-be8a67896635",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-03T13:30:39.408Z",
+      "run": {
+        "id": "a10f6233-b1da-472c-98e9-b9ff83f34304",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T13:30:39.419Z",
+        "completedAt": "2025-03-03T13:30:39.868Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://www.anthropic.com/",
+                "title": "Home \\ Anthropic",
+                "description": "Anthropic is an AI safety and research company based in San Francisco. Our interdisciplinary team has experience across ML, physics, policy, and product.",
+                "content": "Anthropic is an AI safety and research company based in San Francisco. Our interdisciplinary team has experience across ML, physics, policy, and product."
+              },
+              {
+                "url": "https://console.anthropic.com/",
+                "title": "Anthropic Console",
+                "description": "Get started with Anthropic's API and Claude. API Reference. Integrate and scale using Anthropic's API. Cookbooks. Practical code examples and best practices.",
+                "content": "Get started with Anthropic&#39;s API and Claude. API Reference. Integrate and scale using Anthropic&#39;s API. Cookbooks. Practical code examples and best practices."
+              },
+              {
+                "url": "https://www.anthropic.com/claude",
+                "title": "Meet Claude \\ Anthropic",
+                "description": "Claude is AI for all of us. Whether you're brainstorming alone or building with a team of thousands, Claude is here to help.",
+                "content": "Claude is AI for all of us. Whether you&#39;re brainstorming alone or building with a team of thousands, Claude is here to help."
+              },
+              {
+                "url": "https://console.anthropic.com/settings/keys",
+                "title": "Anthropic Console -> Settings",
+                "description": "Build with the Anthropic API, an AI assistant from Anthropic.",
+                "content": "Build with the Anthropic API, an AI assistant from Anthropic."
+              },
+              {
+                "url": "https://www.anthropic.com/careers",
+                "title": "Careers \\ Anthropic",
+                "description": "What we value and how we act · Act for the global good. We strive to make decisions that maximize positive outcomes for humanity in the long run. · Hold light ...",
+                "content": "What we value and how we act &middot; Act for the global good. We strive to make decisions that maximize positive outcomes for humanity in the long run. &middot; Hold light&nbsp;..."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "715419ba-381f-4f17-b75c-819f3d2d3a6c": {
+      "id": "715419ba-381f-4f17-b75c-819f3d2d3a6c",
+      "workflowRunId": "539d468e-d4ef-4d9b-bf65-be8a67896635",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-03T13:30:39.413Z",
+      "run": {
+        "id": "715419ba-381f-4f17-b75c-819f3d2d3a6c",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-03T13:30:39.882Z",
+        "completedAt": "2025-03-03T13:30:43.219Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "Anthropic is an AI safety and research company located in San Francisco. They offer Claude, an AI assistant, accessible through their API. The company focuses on AI safety, research, and building products with a global positive impact. Their console provides API access, documentation, and resources for developers to integrate and utilize Claude."
           }
         ]
       }
