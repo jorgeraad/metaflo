@@ -1,7 +1,6 @@
-import { WorkflowConfig, Value, ParameterMapping, TaskConfig } from '../../../shared/types';
+import { Value, ParameterMapping, TaskConfig, WorkflowConfig } from '../../../shared/types';
 import { WorkflowValidationError } from '../../../shared/errors';
-import Ajv from 'ajv';
-import workflowSchema from '../../config/workflow-schema.json';
+import { workflowSchema } from './workflow_schema';
 import { DependencyGraph } from './dependency_graph';
 import { ValueTracker } from './value_tracker';
 import { WorkflowStructureValidator } from './workflow_structure_validator';
@@ -11,14 +10,9 @@ import { WorkflowStructureValidator } from './workflow_structure_validator';
  * This validator is shared between client and server to ensure consistent validation.
  */
 export class WorkflowValidator {
-    private readonly ajv: Ajv;
-    private readonly validate: ReturnType<Ajv['compile']>;
     private readonly structureValidator: WorkflowStructureValidator;
 
     constructor() {
-        // Add allowUnionTypes: true to fix the strict mode warning
-        this.ajv = new Ajv({ allowUnionTypes: true });
-        this.validate = this.ajv.compile(workflowSchema);
         this.structureValidator = new WorkflowStructureValidator();
     }
 
@@ -26,16 +20,21 @@ export class WorkflowValidator {
      * Validate a workflow configuration.
      * Throws WorkflowValidationError if the configuration is invalid.
      */
-    validateWorkflow(config: WorkflowConfig): void {
-        // Schema validation
-        if (!this.validate(config)) {
+    validateWorkflow(config: unknown): asserts config is WorkflowConfig {
+        try {
+            // Schema validation using Zod
+            workflowSchema.parse(config);
+        } catch (error) {
             throw new WorkflowValidationError(
-                `Invalid workflow definition: ${JSON.stringify(this.validate.errors)}`
+                `Invalid workflow definition: ${error instanceof Error ? error.message : String(error)}`
             );
         }
 
+        // After Zod validation, we know config has the correct shape
+        const typedConfig = config as WorkflowConfig;
+
         // Additional custom validations
-        this.validateConfig(config);
+        this.validateConfig(typedConfig);
     }
 
     /**
@@ -100,4 +99,4 @@ export class WorkflowValidator {
 }
 
 // Export a singleton instance for easy use
-export const workflowValidator = new WorkflowValidator();
+export const workflowValidator: WorkflowValidator = new WorkflowValidator();

@@ -1,24 +1,13 @@
-import { Value, ParameterMapping } from '../../../shared/types';
+import { Value, ParameterMapping, TaskConfig } from '../../../shared/types';
+import { TaskInput, TaskOutput, taskSchemaMap } from '../validation/task_schemas';
+import { z } from 'zod';
 
 export { Value, ParameterMapping, TaskConfig } from '../../../shared/types';
-
-export interface TaskInputs {
-  [parameterName: string]: Value;  // Map of parameter name to value
-}
-
-export interface TaskOutputs {
-  [parameterName: string]: Value;  // Map of parameter name to value
-}
 
 export type InputParameterMapping = ParameterMapping;
 export type OutputParameterMapping = ParameterMapping;
 
-export enum TaskType {
-  LLM,
-  SEARCH,
-}
-
-export abstract class Task<TInputs extends TaskInputs = TaskInputs, TOutputs extends TaskOutputs = TaskOutputs> {
+export abstract class Task<TInputs extends TaskInput = TaskInput, TOutputs extends TaskOutput = TaskOutput> {
   constructor(
     readonly id: string,
     readonly inputParameterMappings: InputParameterMapping[],
@@ -29,6 +18,7 @@ export abstract class Task<TInputs extends TaskInputs = TaskInputs, TOutputs ext
 
   protected abstract getRequiredInputParameters(): string[];
   protected abstract getRequiredOutputParameters(): string[];
+  protected abstract getTaskType(): keyof typeof taskSchemaMap;
 
   private validateMappings() {
     // Validate input mappings
@@ -75,29 +65,51 @@ export abstract class Task<TInputs extends TaskInputs = TaskInputs, TOutputs ext
     }
   }
 
+  private getTaskSchemas(): { inputSchema: z.ZodSchema, outputSchema: z.ZodSchema } {
+    const taskType = this.getTaskType();
+    const schemas = taskSchemaMap[taskType];
+    if (!schemas) {
+      throw new Error(`No schemas found for task type: ${taskType}`);
+    }
+    return schemas;
+  }
+
   abstract run(inputs: TInputs): Promise<TOutputs>;
 
   async execute(availableValues: Map<string, Value>): Promise<Value[]> {
-    // Map inputs using parameter mappings
-    const inputs = this.inputParameterMappings.reduce((acc, mapping) => {
+    // Build input object based on parameter mappings
+    const taskInputs = {} as Record<string, Value>;
+
+    // Populate inputs with values from mappings
+    for (const mapping of this.inputParameterMappings) {
       const value = availableValues.get(mapping.valueId);
-      if (!value) {
-        throw new Error(`No value found for required input ${mapping.valueId} in task ${this.id}`);
+      if (!value && (!('value' in mapping) || mapping.value === undefined)) {
+        throw new Error(`Required value "${mapping.valueId}" not available for task ${this.id}`);
       }
-      acc[mapping.parameterName] = value;
-      return acc;
-    }, {} as TaskInputs);
+      // Use static value if provided, otherwise use value from store
+      taskInputs[mapping.parameterName] = ('value' in mapping && mapping.value !== undefined)
+        ? { metadata: { id: mapping.valueId, description: mapping.description }, value: mapping.value }
+        : value!;
+    }
 
-    // Run the task
-    const outputs = await this.run(inputs as TInputs);
+    // Get task-specific schemas
+    const { inputSchema, outputSchema } = this.getTaskSchemas();
 
-    // Convert outputs back to array form using the output mappings
-    return this.outputParameterMappings.map(mapping => ({
-      metadata: {
-        id: mapping.valueId,
-        description: mapping.description
-      },
-      value: outputs[mapping.parameterName].value
-    }));
+    // Validate inputs using task-specific schema
+    try {
+      inputSchema.parse(taskInputs);
+    } catch (error) {
+      throw new Error(`Input validation failed for ${this.getTaskType()} task ${this.id}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+
+    // Execute task and validate outputs using task-specific schema
+    const result = await this.run(taskInputs as TInputs);
+    try {
+      outputSchema.parse(result);
+    } catch (error) {
+      throw new Error(`Output validation failed for ${this.getTaskType()} task ${this.id}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+
+    return Object.values(result);
   }
 }

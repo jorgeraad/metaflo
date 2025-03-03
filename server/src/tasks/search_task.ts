@@ -1,18 +1,8 @@
-import { Task, Value, TaskInputs, TaskOutputs, InputParameterMapping, OutputParameterMapping } from "./task";
+import { Task, InputParameterMapping, OutputParameterMapping } from "./task";
 import { SearchClient } from "../lib/search_client";
+import { SearchTaskInput, SearchTaskOutput, taskSchemaMap, searchTaskInputSchema, searchTaskOutputSchema } from "../validation/task_schemas";
 
-export interface SearchQueryValue extends Value<{ searchQuery: string }> { }
-export interface SearchResultsValue extends Value<Array<{ url: string; title: string; description: string; content: string }>> { }
-
-export interface SearchTaskInputs extends TaskInputs {
-  searchQuery: SearchQueryValue;
-}
-
-export interface SearchTaskOutputs extends TaskOutputs {
-  searchResults: SearchResultsValue;
-}
-
-export class SearchTask extends Task<SearchTaskInputs, SearchTaskOutputs> {
+export class SearchTask extends Task<SearchTaskInput, SearchTaskOutput> {
   private searchClient: SearchClient;
 
   constructor(
@@ -32,21 +22,32 @@ export class SearchTask extends Task<SearchTaskInputs, SearchTaskOutputs> {
     return ["searchResults"];
   }
 
-  async run(inputs: SearchTaskInputs): Promise<SearchTaskOutputs> {
+  protected getTaskType() {
+    return 'SEARCH' as const;
+  }
+
+  async run(inputs: SearchTaskInput): Promise<SearchTaskOutput> {
+    // Validate inputs against schema
+    searchTaskInputSchema.parse(inputs);
+
     if (!inputs.searchQuery?.value?.searchQuery || typeof inputs.searchQuery.value.searchQuery !== 'string') {
-      throw new Error(`Invalid search query format for task ${this.id}. Expected { value: { query: string } } but got ${JSON.stringify(inputs.searchQuery)}`);
+      throw new Error(`Invalid search query format for task ${this.id}. Expected { value: { searchQuery: string } } but got ${JSON.stringify(inputs.searchQuery)}`);
     }
 
     const results = await this.searchClient.search(inputs.searchQuery.value.searchQuery);
 
-    return {
+    const output = {
       searchResults: {
         metadata: {
           id: this.outputParameterMappings[0].valueId,
           description: this.outputParameterMappings[0].description
         },
-        value: results // Now returning all results instead of just the first one
+        value: results
       }
     };
+
+    // Validate output against schema
+    searchTaskOutputSchema.parse(output);
+    return output;
   }
 }

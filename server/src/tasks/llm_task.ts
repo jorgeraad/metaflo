@@ -1,18 +1,8 @@
-import { Task, Value, TaskInputs, TaskOutputs, InputParameterMapping, OutputParameterMapping } from "./task";
+import { Task, InputParameterMapping, OutputParameterMapping } from "./task";
 import { AiClient, AiModelType, LlmMessage, createAiClient } from "../lib/ai_client_factory";
+import { LlmTaskInput, LlmTaskOutput, llmTaskInputSchema, llmTaskOutputSchema, taskSchemaMap } from "../validation/task_schemas";
 
-export interface LlmQueryValue extends Value<{ query: string }> { }
-
-export interface LlmTaskInputs extends TaskInputs {
-  mainQuery: LlmQueryValue;
-  [key: string]: Value;  // Allow any additional inputs
-}
-
-export interface LlmTaskOutputs extends TaskOutputs {
-  generatedContent: Value;
-}
-
-export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
+export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
   aiClient: AiClient;
 
   constructor(
@@ -26,25 +16,25 @@ export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
   }
 
   protected getRequiredInputParameters(): string[] {
-    // Extract context parameter names from the mappings
     const contextParams = this.inputParameterMappings
       .map(m => m.parameterName)
       .filter(name => name !== "mainQuery");
 
-    return ["mainQuery", ...contextParams];  // Include all mapped parameters as required
+    return ["mainQuery", ...contextParams];
   }
 
   protected getRequiredOutputParameters(): string[] {
     return ["generatedContent"];
   }
 
-  async run(inputs: LlmTaskInputs): Promise<LlmTaskOutputs> {
-    // Validate that mainQuery exists
-    if (!inputs.mainQuery) {
-      throw new Error("mainQuery is required for LlmTask");
-    }
+  protected getTaskType(): "LLM" | "SEARCH" | "LOOP" {
+    return "LLM";
+  }
 
-    // Validate that we have at least one output parameter mapping
+  async run(inputs: LlmTaskInput): Promise<LlmTaskOutput> {
+    // Validate inputs against schema
+    llmTaskInputSchema.parse(inputs);
+
     if (!this.outputParameterMappings?.length) {
       throw new Error("At least one output parameter mapping is required for LlmTask");
     }
@@ -52,7 +42,7 @@ export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
     const prompt: LlmMessage = {
       role: "system",
       content: createPromptText(
-        inputs.mainQuery.value.query,
+        inputs.mainQuery.value,
         inputs,
         this.outputParameterMappings
       ),
@@ -88,9 +78,10 @@ export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
       throw new Error(
         `LLM response for "${expectedOutputId}" missing required 'value' property.\n` +
         `Response structure: ${JSON.stringify(outputValue, null, 2)}\n` +
-        'Expected structure: { "description": string, "value": any }'
-      );
+        'Expected structure: { "description": string, "value": any }')
     }
+
+    // TODO: Validate output value against schema
 
     return {
       generatedContent: {
@@ -131,7 +122,7 @@ export class LlmTask extends Task<LlmTaskInputs, LlmTaskOutputs> {
 
 function createPromptText(
   query: string,
-  inputs: LlmTaskInputs,
+  inputs: LlmTaskInput,
   outputMappings: OutputParameterMapping[]
 ): string {
   // Filter out mainQuery from the context

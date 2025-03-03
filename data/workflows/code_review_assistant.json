@@ -29,9 +29,7 @@
                     "valueId": "analysis-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for static code analysis",
-                    "value": {
-                        "query": "Analyze the provided code changes for:\n1. Code style and consistency\n2. Potential bugs or issues\n3. Performance implications\n4. Security concerns\n5. Maintainability considerations\n\nProvide a structured analysis focusing on technical aspects and best practices."
-                    }
+                    "value": "Analyze the provided code changes for:\n1. Code style and consistency\n2. Potential bugs or issues\n3. Performance implications\n4. Security concerns\n5. Maintainability considerations\n\nProvide a structured analysis focusing on technical aspects and best practices."
                 },
                 {
                     "valueId": "input-code-changes",
@@ -86,9 +84,7 @@
                     "valueId": "review-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for generating review comments",
-                    "value": {
-                        "query": "Generate constructive code review comments that:\n1. Highlight specific areas for improvement\n2. Suggest concrete solutions\n3. Reference relevant best practices\n4. Acknowledge positive aspects\n5. Prioritize feedback by importance\n\nFormat the review in a clear, professional manner with specific code references."
-                    }
+                    "value": "Generate constructive code review comments that:\n1. Highlight specific areas for improvement\n2. Suggest concrete solutions\n3. Reference relevant best practices\n4. Acknowledge positive aspects\n5. Prioritize feedback by importance\n\nFormat the review in a clear, professional manner with specific code references."
                 },
                 {
                     "valueId": "analysis-results",
@@ -125,9 +121,7 @@
                     "valueId": "format-prompt",
                     "parameterName": "mainQuery",
                     "description": "Instructions for formatting review in markdown",
-                    "value": {
-                        "query": "Format the code review as markdown with:\n1. Clear section headings\n2. Properly formatted code blocks\n3. Bulleted lists for suggestions\n4. Appropriate emphasis for key points\n5. Organized by priority\n\nEnsure the format is consistent and professional."
-                    }
+                    "value": "Format the code review as markdown with:\n1. Clear section headings\n2. Properly formatted code blocks\n3. Bulleted lists for suggestions\n4. Appropriate emphasis for key points\n5. Organized by priority\n\nEnsure the format is consistent and professional."
                 },
                 {
                     "valueId": "review-draft",
