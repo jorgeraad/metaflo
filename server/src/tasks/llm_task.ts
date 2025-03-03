@@ -1,6 +1,17 @@
 import { Task, InputParameterMapping, OutputParameterMapping } from "./task";
-import { AiClient, AiModelType, LlmMessage, createAiClient } from "../lib/ai_client_factory";
-import { LlmTaskInput, LlmTaskOutput, llmTaskInputSchema, llmTaskOutputSchema, taskSchemaMap } from "../validation/task_schemas";
+import {
+  AiClient,
+  AiModelType,
+  LlmMessage,
+  createAiClient,
+} from "../lib/ai_client_factory";
+import {
+  LlmTaskInput,
+  LlmTaskOutput,
+  llmTaskInputSchema,
+  llmTaskOutputSchema,
+  taskSchemaMap,
+} from "../validation/task_schemas";
 
 export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
   aiClient: AiClient;
@@ -15,28 +26,18 @@ export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
     this.aiClient = createAiClient(model);
   }
 
-  protected getRequiredInputParameters(): string[] {
-    const contextParams = this.inputParameterMappings
-      .map(m => m.parameterName)
-      .filter(name => name !== "mainQuery");
-
-    return ["mainQuery", ...contextParams];
-  }
-
-  protected getRequiredOutputParameters(): string[] {
-    return ["generatedContent"];
-  }
-
   protected getTaskType(): "LLM" | "SEARCH" | "LOOP" {
     return "LLM";
   }
 
   async run(inputs: LlmTaskInput): Promise<LlmTaskOutput> {
-    // Validate inputs against schema
+    // Keep the schema validation here since it's runtime validation
     llmTaskInputSchema.parse(inputs);
 
     if (!this.outputParameterMappings?.length) {
-      throw new Error("At least one output parameter mapping is required for LlmTask");
+      throw new Error(
+        "At least one output parameter mapping is required for LlmTask"
+      );
     }
 
     const prompt: LlmMessage = {
@@ -56,20 +57,24 @@ export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
     const expectedOutputId = this.outputParameterMappings[0].valueId;
 
     // Check for input keys being incorrectly returned as outputs
-    const inputKeys = Object.keys(json).filter(key => key.startsWith('input.'));
+    const inputKeys = Object.keys(json).filter((key) =>
+      key.startsWith("input.")
+    );
     if (inputKeys.length > 0) {
       throw new Error(
-        `LLM response incorrectly includes input keys: ${inputKeys.join(', ')}.\n` +
-        'The response should only contain generated output content, not input data.\n' +
-        `Expected output key: "${expectedOutputId}"`
+        `LLM response incorrectly includes input keys: ${inputKeys.join(
+          ", "
+        )}.\n` +
+          "The response should only contain generated output content, not input data.\n" +
+          `Expected output key: "${expectedOutputId}"`
       );
     }
 
     if (!json[expectedOutputId]) {
       throw new Error(
         `LLM response missing expected output key "${expectedOutputId}".\n` +
-        `Found keys: ${Object.keys(json).join(', ')}\n` +
-        `Full response: ${JSON.stringify(json, null, 2)}`
+          `Found keys: ${Object.keys(json).join(", ")}\n` +
+          `Full response: ${JSON.stringify(json, null, 2)}`
       );
     }
 
@@ -77,26 +82,27 @@ export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
     if (!outputValue.value) {
       throw new Error(
         `LLM response for "${expectedOutputId}" missing required 'value' property.\n` +
-        `Response structure: ${JSON.stringify(outputValue, null, 2)}\n` +
-        'Expected structure: { "description": string, "value": any }')
+          `Response structure: ${JSON.stringify(outputValue, null, 2)}\n` +
+          'Expected structure: { "description": string, "value": any }'
+      );
     }
 
     // TODO: Validate output value against schema
-
+    llmTaskOutputSchema.parse(outputValue);
     return {
       generatedContent: {
         metadata: {
           id: expectedOutputId,
-          description: this.outputParameterMappings[0].description
+          description: this.outputParameterMappings[0].description,
         },
-        value: outputValue.value
-      }
+        value: outputValue.value,
+      },
     };
   }
 
   private parseLlmOutput(text: string): any {
-    const JSON_MARKER = '```json';
-    const BACKTICK_MARKER = '```';
+    const JSON_MARKER = "```json";
+    const BACKTICK_MARKER = "```";
 
     // Remove triple backticks if they exist
     let cleanedText = text.trim();
@@ -115,7 +121,9 @@ export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
     try {
       return JSON.parse(cleanedText);
     } catch (error: any) {
-      throw new Error(`Failed to parse LLM output as JSON: ${error.message}\nReceived: ${text}`);
+      throw new Error(
+        `Failed to parse LLM output as JSON: ${error.message}\nReceived: ${text}`
+      );
     }
   }
 }
@@ -126,15 +134,23 @@ function createPromptText(
   outputMappings: OutputParameterMapping[]
 ): string {
   // Filter out mainQuery from the context
-  const contextInputs = Object.entries(inputs).filter(([key]) => key !== "mainQuery");
-  const contextText = contextInputs.map(([key, value]) => `
+  const contextInputs = Object.entries(inputs).filter(
+    ([key]) => key !== "mainQuery"
+  );
+  const contextText = contextInputs
+    .map(
+      ([key, value]) => `
     ${key}:
     id: ${value.metadata.id}
     description: ${value.metadata.description}
     value: ${JSON.stringify(value.value)}
-  `).join('\n');
+  `
+    )
+    .join("\n");
 
-  const expectedOutputs = outputMappings.map(mapping => `"${mapping.valueId}"`).join(', ');
+  const expectedOutputs = outputMappings
+    .map((mapping) => `"${mapping.valueId}"`)
+    .join(", ");
 
   return `
     ${query}
@@ -152,18 +168,17 @@ function createPromptText(
     Response structure must be exactly:
     {
         ${outputMappings
-      .map(
-        (mapping) => `
+          .map(
+            (mapping) => `
             "${mapping.valueId}": {
                 "description": "${mapping.description}",
                 "value": YOUR_NEW_GENERATED_CONTENT_HERE
             }`
-      )
-      .join(",\n")}
+          )
+          .join(",\n")}
     }
     
     where YOUR_NEW_GENERATED_CONTENT_HERE can be a string, number, boolean, array, or JSON object, depending on the task requirements.
 
     Remember: Your response should contain new generated content, not mirror back the input data.`;
 }
-
