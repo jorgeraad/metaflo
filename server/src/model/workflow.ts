@@ -21,6 +21,7 @@ export class WorkflowEngine {
   public onTaskError?: (taskId: string, error: Error) => Promise<void>;
 
   constructor(readonly config: WorkflowConfig, private factory: WorkflowFactory) {
+    // Static validation of workflow structure was done in the factory, but we call it again to be safe
     workflowValidator.validateWorkflow(config);
 
     this.valueStore = new Map();
@@ -35,6 +36,9 @@ export class WorkflowEngine {
 
     // Create task instances from config
     this.tasks = this.createTasksFromConfig(config);
+
+    // Initialize and validate static input values at workflow creation time
+    this.initializeStaticValues();
   }
 
   /**
@@ -42,6 +46,28 @@ export class WorkflowEngine {
    */
   private createTasksFromConfig(config: WorkflowConfig): Task<any, any>[] {
     return config.tasks.map(taskDef => this.factory.createTask(taskDef));
+  }
+
+  /**
+   * Initialize static values from task input mappings at workflow creation time
+   */
+  private initializeStaticValues(): void {
+    // Initialize any static values from task input mappings
+    for (const task of this.tasks) {
+      for (const mapping of task.inputParameterMappings) {
+        // Only initialize static values that have a defined value
+        if ('value' in mapping && mapping.value !== undefined) {
+          // Store static values in the value store for future validation
+          this.valueStore.set(mapping.valueId, {
+            metadata: {
+              id: mapping.valueId,
+              description: mapping.description || 'Static value'
+            },
+            value: mapping.value
+          });
+        }
+      }
+    }
   }
 
   private setupTaskDependencies(): void {
@@ -148,21 +174,38 @@ export class WorkflowEngine {
   }
 
   async evaluate(inputs: Value[]): Promise<Value[]> {
-    // Reset workflow state
-    this.valueStore.clear();
+    // Don't reset the entire valueStore as it already contains static values
+    // Instead, remove only dynamic values (those that are not from static inputs)
+    const staticValueIds = new Set<string>();
+    for (const task of this.tasks) {
+      for (const mapping of task.inputParameterMappings) {
+        if ('value' in mapping && mapping.value !== undefined) {
+          staticValueIds.add(mapping.valueId);
+        }
+      }
+    }
+
+    // Clear non-static values from previous runs
+    for (const valueId of Array.from(this.valueStore.keys())) {
+      if (!staticValueIds.has(valueId)) {
+        this.valueStore.delete(valueId);
+      }
+    }
+
     this.completedTasks.clear();
     this.runningTasks.clear();
 
-    // Use the external validator for input validation
+    // Collect task outputs for validation
     const taskOutputMap = new Map<string, ParameterMapping[]>();
     this.tasks.forEach(task => {
       taskOutputMap.set(task.id, task.outputParameterMappings);
     });
 
+    // Validate dynamic workflow inputs
     workflowValidator.validateWorkflowInputs(
       inputs,
       this.inputMappings,
-      taskOutputMap
+      this.config.tasks
     );
 
     // Initialize value store with workflow inputs
@@ -180,20 +223,7 @@ export class WorkflowEngine {
       });
     });
 
-    // Initialize any static values from task input mappings
-    for (const task of this.tasks) {
-      for (const mapping of task.inputParameterMappings) {
-        if ('value' in mapping && mapping.value !== undefined && !this.valueStore.has(mapping.valueId)) {
-          this.valueStore.set(mapping.valueId, {
-            metadata: {
-              id: mapping.valueId,
-              description: mapping.description
-            },
-            value: mapping.value
-          });
-        }
-      }
-    }
+    // We no longer need to initialize static values here as it's done in the constructor
 
     // Set up the task dependencies based on values
     this.setupTaskDependencies();
