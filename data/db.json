@@ -29,6 +29,12 @@
       "createdAt": "2025-03-03T03:16:46.378Z",
       "modifiedAt": "2025-03-03T03:16:46.378Z",
       "workflow": "{\"id\":\"f42072ef-11c8-44b9-9e5f-daabff87ce4b\",\"name\":\"SS2\",\"description\":\"SS2\",\"workflowConfig\":{\"id\":\"search-summarize-workflow\",\"inputs\":[{\"valueId\":\"search-user-query\",\"parameterName\":\"searchQuery\",\"description\":\"User's search query to find content to summarize\"}],\"outputs\":[{\"valueId\":\"summary-content\",\"parameterName\":\"summary\",\"description\":\"Summarized content from the search results\"}],\"tasks\":[{\"id\":\"search-execution\",\"type\":\"SEARCH\",\"inputs\":[{\"valueId\":\"search-user-query\",\"parameterName\":\"searchQuery\",\"description\":\"Query to search for\"}],\"outputs\":[{\"valueId\":\"search-results\",\"parameterName\":\"searchResults\",\"description\":\"Search results to be summarized\"}]},{\"id\":\"summary-generation\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"summary-prompt\",\"parameterName\":\"mainQuery\",\"description\":\"Instructions to summarize the search results\",\"value\":\"Please provide a concise summary of the following search results, highlighting the key points and common themes:\"},{\"valueId\":\"search-results\",\"parameterName\":\"contextSearchResults\",\"description\":\"Search results to summarize\"}],\"outputs\":[{\"valueId\":\"summary-content\",\"parameterName\":\"generatedContent\",\"description\":\"Generated summary of the search results\"}]}]},\"createdAt\":\"2025-03-03T03:16:46.378Z\",\"updatedAt\":\"2025-03-03T03:16:46.378Z\"}"
+    },
+    "88282daf-3fc7-48bf-902b-0c8a5e82827d": {
+      "id": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T02:30:02.350Z",
+      "modifiedAt": "2025-03-04T14:30:59.208Z",
+      "workflow": "{\"id\":\"88282daf-3fc7-48bf-902b-0c8a5e82827d\",\"name\":\"Loop Test\",\"description\":\"Used to test the new loop task.\",\"workflowConfig\":{\"id\":\"loop-test\",\"inputs\":[{\"valueId\":\"initial-draft\",\"parameterName\":\"initialDraft\",\"description\":\"Initial draft to be iteratively improved\"},{\"valueId\":\"max-iterations\",\"parameterName\":\"maxIterations\",\"description\":\"Maximum number of iterations to run\",\"value\":3}],\"outputs\":[{\"valueId\":\"loop-results\",\"parameterName\":\"results\",\"description\":\"Results\"}],\"tasks\":[{\"id\":\"loop\",\"type\":\"LOOP\",\"inputs\":[{\"valueId\":\"loop-workflow\",\"parameterName\":\"workflow\",\"description\":\"Workflow to execute in a loop\",\"value\":{\"id\":\"refine-draft\",\"inputs\":[{\"valueId\":\"draft\",\"parameterName\":\"draft\",\"description\":\"Draft to refine\"},{\"valueId\":\"previous-drafts\",\"parameterName\":\"previousDrafts\",\"description\":\"Previous iterations of drafts\",\"value\":{\"loopRefs\":\"loop.$all.refined-draft\"}},{\"valueId\":\"last-draft\",\"parameterName\":\"lastDraft\",\"description\":\"Previous iteration draft\",\"value\":{\"loopRef\":\"loop.$current-1.refined-draft\"}},{\"valueId\":\"specific-draft\",\"parameterName\":\"specificDraft\",\"description\":\"First iteration draft\",\"value\":{\"loopRef\":\"loop.0.refined-draft\"}},{\"valueId\":\"nested-example\",\"parameterName\":\"nestedExample\",\"description\":\"Example of accessing a nested loop output\",\"value\":{\"loopRef\":\"outer-loop.2.inner-loop.$current-1.some-output\"}},{\"valueId\":\"relative-ref\",\"parameterName\":\"relativeRef\",\"description\":\"Reference relative to current iteration\",\"value\":{\"loopRef\":\"loop.$current-1.refined-draft\"}},{\"valueId\":\"compare-versions\",\"parameterName\":\"compareVersions\",\"description\":\"Compare the current draft with the original draft\",\"value\":{\"loopRefs\":\"loop.0.refined-draft, loop.$current.refined-draft\"}},{\"valueId\":\"improvement-history\",\"parameterName\":\"improvementHistory\",\"description\":\"History of all improvement summaries\",\"value\":{\"loopRefs\":\"loop.$all.improvement-summary\"}},{\"valueId\":\"recent-improvements\",\"parameterName\":\"recentImprovements\",\"description\":\"Last three improvement summaries\",\"value\":{\"loopRefs\":\"loop.$current-3:$current.improvement-summary\"}}],\"outputs\":[{\"valueId\":\"refined-draft\",\"parameterName\":\"refinedDraft\",\"description\":\"Refined draft\"},{\"valueId\":\"improvement-summary\",\"parameterName\":\"improvementSummary\",\"description\":\"Summary of improvements made\"}],\"tasks\":[{\"id\":\"refine\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"refine-prompt\",\"parameterName\":\"mainQuery\",\"description\":\"Instructions to refine the draft\",\"value\":\"Please refine the provided draft by addressing the following aspects:\\n1. Clarity and readability\\n2. Structure and organization\\n3. Grammar and punctuation\\n4. Tone and style\\n5. Consistency and coherence\\n\\nEnsure that the refined draft is well-structured, coherent, and engaging.\"},{\"valueId\":\"draft\",\"parameterName\":\"contextDraft\",\"description\":\"Draft to refine\"},{\"valueId\":\"previous-drafts\",\"parameterName\":\"contextPreviousDrafts\",\"description\":\"All previous drafts for reference\"},{\"valueId\":\"iteration-number\",\"parameterName\":\"currentIteration\",\"description\":\"Current iteration number\",\"value\":{\"loopMetadata\":\"loop.$currentIndex\"}},{\"valueId\":\"iteration-history\",\"parameterName\":\"iterationHistory\",\"description\":\"Complete history of all previous iterations and their outputs\",\"value\":{\"loopMetadata\":\"loop.$iterationHistory\"}}],\"outputs\":[{\"valueId\":\"refined-draft\",\"parameterName\":\"generatedContent\",\"description\":\"Refined draft\"},{\"valueId\":\"improvement-summary\",\"parameterName\":\"improvementSummary\",\"description\":\"Summary of improvements made\"}]}]}},{\"valueId\":\"initial-draft\",\"parameterName\":\"initialInput\",\"description\":\"Initial input for the first loop iteration\"},{\"valueId\":\"max-iterations\",\"parameterName\":\"maxIterations\",\"description\":\"Maximum number of iterations to run\"},{\"valueId\":\"loop-condition\",\"parameterName\":\"condition\",\"description\":\"Condition to determine when to continue looping\",\"value\":{\"condition\":true}}],\"outputs\":[{\"valueId\":\"loop-results\",\"parameterName\":\"allLoopResults\",\"description\":\"All results from each iteration\"},{\"valueId\":\"final-draft\",\"parameterName\":\"finalLoopResult\",\"description\":\"Final output from the last iteration\"}]}]},\"createdAt\":\"2025-03-04T02:30:02.350Z\",\"updatedAt\":\"2025-03-04T14:30:59.208Z\"}"
     }
   },
   "workflowRuns": {
@@ -1991,6 +1997,1281 @@
         "completedAt": "2025-03-03T13:30:43.227Z",
         "duration": "3835"
       }
+    },
+    "58fa834e-37d9-4e5c-9ec8-1ada2ac6dd42": {
+      "id": "58fa834e-37d9-4e5c-9ec8-1ada2ac6dd42",
+      "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-04T02:25:43.242Z",
+      "run": {
+        "id": "58fa834e-37d9-4e5c-9ec8-1ada2ac6dd42",
+        "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T02:25:43.239Z",
+        "tasks": [
+          {
+            "id": "ae7adebb-ea98-456d-9fef-17a66c58e435",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T02:25:43.262Z",
+            "completedAt": "2025-03-04T02:25:43.627Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://www.youtube.com/watch?v=YQHsXMglC9A",
+                    "title": "Adele - Hello (Official Music Video) - YouTube",
+                    "description": "Oct 22, 2015 ... Listen to \"Easy On Me\" here: http://Adele.lnk.to/EOM Pre-order Adele's new album \"30\" before its release on November 19: ...",
+                    "content": "Oct 22, 2015 ... Listen to &quot;Easy On Me&quot; here: http://Adele.lnk.to/EOM Pre-order Adele&#39;s new album &quot;30&quot; before its release on November 19:&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.hello-products.com/",
+                    "title": "Hello Products",
+                    "description": "A fresh take on oral care that's all about the good vibes. We're the ones, mixing up delightful ingredients that'll have you doing a happy dance.",
+                    "content": "A fresh take on oral care that&#39;s all about the good vibes. We&#39;re the ones, mixing up delightful ingredients that&#39;ll have you doing a happy dance."
+                  },
+                  {
+                    "url": "https://www.hellofresh.com/",
+                    "title": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50 ...",
+                    "description": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription.",
+                    "content": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription."
+                  },
+                  {
+                    "url": "https://www.hellomagazine.com/",
+                    "title": "HELLO! - Daily royal, celebrity, fashion, beauty & lifestyle news",
+                    "description": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a ...",
+                    "content": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a&nbsp;..."
+                  },
+                  {
+                    "url": "https://nohello.net/en",
+                    "title": "no hello",
+                    "description": "no hi| · Imagine calling someone on the phone, going hello! then putting them on hold... ‍♀️ · ❌ Don't do this · ✓ Instead try this.",
+                    "content": "no hi| &middot; Imagine calling someone on the phone, going hello! then putting them on hold... ‍♀️ &middot; ❌ Don&#39;t do this &middot; ✓ Instead try this."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "e15c3ea6-dc54-4301-8013-306c785c3ba0",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T02:25:43.636Z",
+            "completedAt": "2025-03-04T02:25:46.323Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "The search results are centered around the word \"Hello\" and showcase its diverse applications across different domains.  These include: Adele's popular song \"Hello\"; \"Hello Products\", an oral care brand; \"HelloFresh\", a meal kit delivery service; \"HELLO! Magazine\", a celebrity and lifestyle publication; and a website \"nohello.net\" which discourages the use of \"hello\" in certain digital communication contexts.  The results demonstrate the word's widespread recognition and positive associations, except for the nuanced perspective offered by \"nohello.net\"."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T02:25:46.333Z",
+        "duration": "3094"
+      }
+    },
+    "f092a696-db89-4950-83a5-8174f7058b4d": {
+      "id": "f092a696-db89-4950-83a5-8174f7058b4d",
+      "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+      "createdAt": "2025-03-04T02:28:11.833Z",
+      "run": {
+        "id": "f092a696-db89-4950-83a5-8174f7058b4d",
+        "workflowId": "f42072ef-11c8-44b9-9e5f-daabff87ce4b",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T02:28:11.829Z",
+        "tasks": [
+          {
+            "id": "263bd15a-b5ad-4a1b-bb17-bb3c1e6fc99f",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T02:28:11.852Z",
+            "completedAt": "2025-03-04T02:28:12.344Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://en.wikipedia.org/wiki/Brooklyn_Nine-Nine",
+                    "title": "Brooklyn Nine-Nine - Wikipedia",
+                    "description": "Brooklyn Nine-Nine ... Brooklyn Nine-Nine is an American police procedural sitcom television series that aired on Fox, and later on NBC, from September 17, 2013, ...",
+                    "content": "Brooklyn Nine-Nine ... Brooklyn Nine-Nine is an American police procedural sitcom television series that aired on Fox, and later on NBC, from September 17, 2013,&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.imdb.com/title/tt2467372/",
+                    "title": "Brooklyn Nine-Nine (TV Series 2013–2021) - IMDb",
+                    "description": "Storyline. Edit. Captain Ray Holt takes over Brooklyn's 99th precinct, which includes Detective Jake Peralta, a talented but carefree detective who's used to ...",
+                    "content": "Storyline. Edit. Captain Ray Holt takes over Brooklyn&#39;s 99th precinct, which includes Detective Jake Peralta, a talented but carefree detective who&#39;s used to&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.netflix.com/title/70281562",
+                    "title": "Watch Brooklyn Nine-Nine | Netflix",
+                    "description": "Easygoing Brooklyn police detective Jake Peralta must learn to follow the rules and be a team player when his squad gets an exacting new captain.",
+                    "content": "Easygoing Brooklyn police detective Jake Peralta must learn to follow the rules and be a team player when his squad gets an exacting new captain."
+                  },
+                  {
+                    "url": "https://www.reddit.com/r/psych/comments/827jo6/brooklyn_99/",
+                    "title": "Brooklyn 99 : r/psych",
+                    "description": "Mar 5, 2018 ... Main character played by Samberg reminds me of Shawn, irreverent, goofy, doesn't take his job seriously but always solves the crimes others can't.",
+                    "content": "Mar 5, 2018 ... Main character played by Samberg reminds me of Shawn, irreverent, goofy, doesn&#39;t take his job seriously but always solves the crimes others can&#39;t."
+                  },
+                  {
+                    "url": "https://ideas.lego.com/projects/92702ac1-9d75-4770-bd87-9b32eadd7fc1",
+                    "title": "Brooklyn Nine-Nine - LEGO IDEAS",
+                    "description": "Nov 29, 2024 ... This set includes: Iconic Locations, The Squad, This set comes with the 9 main characters from the show, Easter Eggs and Info.",
+                    "content": "Nov 29, 2024 ... This set includes: Iconic Locations, The Squad, This set comes with the 9 main characters from the show, Easter Eggs and Info."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "70e39dc2-ec01-43bf-87f0-90362dddc63a",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T02:28:12.357Z",
+            "completedAt": "2025-03-04T02:28:16.567Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "Brooklyn Nine-Nine is an American police procedural sitcom that aired from 2013 to 2021, initially on Fox and later on NBC. The show centers on the 99th precinct in Brooklyn and the dynamic between its detectives, particularly the talented but immature Jake Peralta and his new, exacting captain, Ray Holt.  Peralta must learn to be a team player and follow rules under Holt's leadership. The series is characterized by its comedic nature, featuring an irreverent and goofy main character who, despite his antics, is a capable detective. The show's popularity is further highlighted by the existence of a fan-created LEGO set based on its iconic locations and characters."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T02:28:16.580Z",
+        "duration": "4751"
+      }
+    },
+    "94be7ba8-5ad7-4d5b-91d2-406a28134042": {
+      "id": "94be7ba8-5ad7-4d5b-91d2-406a28134042",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T02:33:03.587Z",
+      "run": {
+        "id": "94be7ba8-5ad7-4d5b-91d2-406a28134042",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T02:33:03.582Z",
+        "tasks": [
+          {
+            "id": "25a2f2c5-076b-45b3-9fd2-6e00f12fd522",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "05bf0426-1bf0-4e61-b734-550d285f65d2",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T02:33:03.610Z",
+        "duration": "28"
+      }
+    },
+    "91774b62-468c-4f80-9a34-bc4f08b10c77": {
+      "id": "91774b62-468c-4f80-9a34-bc4f08b10c77",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T02:37:20.277Z",
+      "run": {
+        "id": "91774b62-468c-4f80-9a34-bc4f08b10c77",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T02:37:20.274Z",
+        "tasks": [
+          {
+            "id": "fefa3083-08a5-4be1-bde4-750da3a918b8",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "3332ba3d-3914-4667-91fc-5d1895e8bc25",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T02:37:20.298Z",
+        "duration": "24"
+      }
+    },
+    "96731b1f-1cff-4f80-a04c-5bf0cf30ad1d": {
+      "id": "96731b1f-1cff-4f80-a04c-5bf0cf30ad1d",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T02:37:41.909Z",
+      "run": {
+        "id": "96731b1f-1cff-4f80-a04c-5bf0cf30ad1d",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T02:37:41.904Z",
+        "tasks": [
+          {
+            "id": "d3d90e89-3759-4225-9ec2-33ca93ebad75",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "fe696939-9588-4040-881c-82c06c6ad111",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T02:37:41.933Z",
+        "duration": "29"
+      }
+    },
+    "1ed3ad8b-0adf-4459-95d2-278695ebf5d8": {
+      "id": "1ed3ad8b-0adf-4459-95d2-278695ebf5d8",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T02:40:41.881Z",
+      "run": {
+        "id": "1ed3ad8b-0adf-4459-95d2-278695ebf5d8",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T02:40:41.842Z",
+        "tasks": [
+          {
+            "id": "428980bb-318d-4d2a-ba62-72ed30c957be",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "e6898475-6d60-4d2f-9fda-d07002691693",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T02:40:41.911Z",
+        "duration": "69"
+      }
+    },
+    "06764907-2ccd-41d3-8d5e-390ac7204564": {
+      "id": "06764907-2ccd-41d3-8d5e-390ac7204564",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T02:53:32.779Z",
+      "run": {
+        "id": "06764907-2ccd-41d3-8d5e-390ac7204564",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T02:53:32.775Z",
+        "tasks": [
+          {
+            "id": "bfce0d91-9974-4f37-858f-0e687dcab45e",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "180a97d8-2e71-491a-9b2d-5d220eef57d9",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T02:53:32.802Z",
+        "duration": "27"
+      }
+    },
+    "c6887de0-c12b-4403-94d1-593093327348": {
+      "id": "c6887de0-c12b-4403-94d1-593093327348",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T03:02:25.442Z",
+      "run": {
+        "id": "c6887de0-c12b-4403-94d1-593093327348",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T03:02:25.436Z",
+        "tasks": [
+          {
+            "id": "cfb03591-ba74-4ebd-aa1b-3a6645ec64f3",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "c885010e-4b21-4876-8331-937227511d93",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T03:02:25.468Z",
+        "duration": "32"
+      }
+    },
+    "73b9d147-604d-4bd0-95a2-629f2b93f8f6": {
+      "id": "73b9d147-604d-4bd0-95a2-629f2b93f8f6",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T03:05:56.794Z",
+      "run": {
+        "id": "73b9d147-604d-4bd0-95a2-629f2b93f8f6",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T03:05:56.786Z",
+        "tasks": [
+          {
+            "id": "9f8ecc70-9909-4ffb-b584-10f7a8d8250c",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "30a0020f-6619-419b-8e22-6a3f50b0813f",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T03:05:56.819Z",
+        "duration": "33"
+      }
+    },
+    "bcea6359-30a7-4591-b163-ecd0b9aca1b6": {
+      "id": "bcea6359-30a7-4591-b163-ecd0b9aca1b6",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T12:48:08.401Z",
+      "run": {
+        "id": "bcea6359-30a7-4591-b163-ecd0b9aca1b6",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T12:48:08.391Z",
+        "tasks": [
+          {
+            "id": "26350022-3119-45da-9765-bf8a25606379",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "284f6884-7165-4b34-bbfb-db452dd8ffd8",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T12:48:08.435Z",
+        "duration": "44"
+      }
+    },
+    "b63fec4c-05b2-4568-aa10-aa7b8fcd16a7": {
+      "id": "b63fec4c-05b2-4568-aa10-aa7b8fcd16a7",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T12:53:15.255Z",
+      "run": {
+        "id": "b63fec4c-05b2-4568-aa10-aa7b8fcd16a7",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T12:49:31.671Z",
+        "tasks": [
+          {
+            "id": "56243117-40b2-48c6-8be0-68b404e7b661",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "cf98bbe6-ccea-462e-b6db-b9a9ea35d229",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T12:53:22.781Z",
+        "duration": "231110"
+      }
+    },
+    "3bda668a-6f8b-47ef-b987-6cf0b9a9ec5a": {
+      "id": "3bda668a-6f8b-47ef-b987-6cf0b9a9ec5a",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T12:54:26.526Z",
+      "run": {
+        "id": "3bda668a-6f8b-47ef-b987-6cf0b9a9ec5a",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T12:54:26.522Z",
+        "tasks": [
+          {
+            "id": "0b64cce0-2335-4037-b5f2-eba7923cb5a9",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "86c169a0-74c4-43f1-9ecd-dd8526c814f7",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T12:54:37.223Z",
+        "duration": "10701"
+      }
+    },
+    "33d8f209-fd7f-4152-8bcc-08fe18b4fa49": {
+      "id": "33d8f209-fd7f-4152-8bcc-08fe18b4fa49",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T12:55:44.524Z",
+      "run": {
+        "id": "33d8f209-fd7f-4152-8bcc-08fe18b4fa49",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T12:55:20.994Z",
+        "tasks": [
+          {
+            "id": "ba36f3fa-1503-4ad0-bdd4-5e96fc050c9b",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "fe05e7a9-f8f3-4ef4-b9ae-40eab85ff3a1",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T12:56:02.974Z",
+        "duration": "41980"
+      }
+    },
+    "57539edf-5779-433c-ba5c-20f21b23f749": {
+      "id": "57539edf-5779-433c-ba5c-20f21b23f749",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:09:07.607Z",
+      "run": {
+        "id": "57539edf-5779-433c-ba5c-20f21b23f749",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:06:01.210Z",
+        "tasks": [
+          {
+            "id": "5e19bba4-a7f7-44c7-8b51-f38507f06d22",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "88160ca6-0682-45cd-9088-f7fd3957aac9",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T13:10:18.840Z",
+        "duration": "257630"
+      }
+    },
+    "04530b4e-3cd5-40ea-9125-6d45cd9f36e2": {
+      "id": "04530b4e-3cd5-40ea-9125-6d45cd9f36e2",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:10:39.080Z",
+      "run": {
+        "id": "04530b4e-3cd5-40ea-9125-6d45cd9f36e2",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:10:39.079Z",
+        "tasks": [
+          {
+            "id": "e56893f7-e46d-4842-842d-57afe81acf92",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "1f481ec8-302e-4341-ad04-e39be71b5e9d",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T13:10:44.224Z",
+        "duration": "5145"
+      }
+    },
+    "b779a072-06c7-47a3-bdc7-5d9d7c81e083": {
+      "id": "b779a072-06c7-47a3-bdc7-5d9d7c81e083",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:11:20.746Z",
+      "run": {
+        "id": "b779a072-06c7-47a3-bdc7-5d9d7c81e083",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:11:08.574Z",
+        "tasks": [
+          {
+            "id": "51803a27-424d-4f5a-a7e4-1b08745cda0c",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "fadd393a-df24-42f0-b47f-7b2a9d53a96a",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T13:11:21.253Z",
+        "duration": "12679"
+      }
+    },
+    "b3fe055a-3c65-489d-9506-ec064657b8a5": {
+      "id": "b3fe055a-3c65-489d-9506-ec064657b8a5",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:12:37.364Z",
+      "run": {
+        "id": "b3fe055a-3c65-489d-9506-ec064657b8a5",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "RUNNING",
+        "startedAt": "2025-03-04T13:12:08.727Z",
+        "tasks": [
+          {
+            "id": "8f4b9c0e-7e73-49a2-9c65-c1b4dfcfdd8c",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "aa906df2-8aa3-4896-984c-7b2fdc1c926f",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ]
+      }
+    },
+    "84acce8b-4218-4dac-b617-6c5da4f12215": {
+      "id": "84acce8b-4218-4dac-b617-6c5da4f12215",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:21:07.560Z",
+      "run": {
+        "id": "84acce8b-4218-4dac-b617-6c5da4f12215",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:20:43.862Z",
+        "tasks": [
+          {
+            "id": "2c2add1b-ebc8-4940-b257-b06f6204e342",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "f64fcd67-aa78-4dbc-a59e-b7d12389ee18",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T13:21:07.598Z",
+        "duration": "23736"
+      }
+    },
+    "b6a3100c-3daf-44a3-a563-d7060732e402": {
+      "id": "b6a3100c-3daf-44a3-a563-d7060732e402",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:23:59.558Z",
+      "run": {
+        "id": "b6a3100c-3daf-44a3-a563-d7060732e402",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:23:59.554Z",
+        "tasks": [
+          {
+            "id": "51c6858c-1f9d-4e8d-89a2-cbcb9af3b12a",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "de8c0181-f349-4b2a-a2d5-b1daba03394c",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T13:23:59.588Z",
+        "duration": "34"
+      }
+    },
+    "89b97ddd-954e-4174-8012-e20d4bbba6d6": {
+      "id": "89b97ddd-954e-4174-8012-e20d4bbba6d6",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:29:45.451Z",
+      "run": {
+        "id": "89b97ddd-954e-4174-8012-e20d4bbba6d6",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:29:45.448Z",
+        "tasks": [
+          {
+            "id": "99a8be1c-e03f-402d-9ee4-daba4d685dd1",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "36473fc9-14fe-4268-bad2-94c39c2c36c5",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T13:29:47.934Z",
+        "duration": "2486"
+      }
+    },
+    "5f9b54af-5b23-46f7-9326-76038608fce3": {
+      "id": "5f9b54af-5b23-46f7-9326-76038608fce3",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:29:54.652Z",
+      "run": {
+        "id": "5f9b54af-5b23-46f7-9326-76038608fce3",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:29:54.650Z",
+        "tasks": [
+          {
+            "id": "86f8619f-3392-431d-835c-c001a643be54",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "66b5445b-bbfa-4a9e-86af-d7be4f2b900a",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T13:31:29.122Z",
+        "duration": "94472"
+      }
+    },
+    "03cb4cfe-56c3-4669-9f84-3158d86f3bac": {
+      "id": "03cb4cfe-56c3-4669-9f84-3158d86f3bac",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:31:31.479Z",
+      "run": {
+        "id": "03cb4cfe-56c3-4669-9f84-3158d86f3bac",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:31:31.476Z",
+        "tasks": [
+          {
+            "id": "45635387-10de-45aa-9584-2992485ed521",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "3769fed3-394e-4a1f-adfb-262d6418df83",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T13:31:49.618Z",
+        "duration": "18142"
+      }
+    },
+    "3edc0899-7d4e-4dff-ac03-a21e9eaa6b55": {
+      "id": "3edc0899-7d4e-4dff-ac03-a21e9eaa6b55",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:31:51.415Z",
+      "run": {
+        "id": "3edc0899-7d4e-4dff-ac03-a21e9eaa6b55",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:31:51.413Z",
+        "tasks": [
+          {
+            "id": "26a902de-9fe3-462f-a5b3-3fbf6167f513",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "a36c35bc-a4f3-45b7-ba75-360c69b175ca",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T13:37:08.748Z",
+        "duration": "317335"
+      }
+    },
+    "b7264a41-8a3a-4f02-850e-219e8f2e3ab6": {
+      "id": "b7264a41-8a3a-4f02-850e-219e8f2e3ab6",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:37:19.515Z",
+      "run": {
+        "id": "b7264a41-8a3a-4f02-850e-219e8f2e3ab6",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:37:19.510Z",
+        "tasks": [
+          {
+            "id": "fb9b21c7-daea-4ec8-9861-c3511d6a36d4",
+            "taskId": "loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T13:37:30.887Z",
+            "completedAt": "2025-03-04T13:37:30.898Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"object\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received object\"\n  }\n]"
+          },
+          {
+            "id": "6ca6fc08-0ac9-40cd-919d-f6e8d308feb3",
+            "taskId": "nested-loop-example",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T13:37:19.537Z",
+            "completedAt": "2025-03-04T13:37:30.873Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "loop-ref-explanation",
+                  "description": "Explanation of loop reference system"
+                },
+                "value": "The nested loop reference system is a mechanism for accessing data elements within iterative processes, often used in templating engines, data transformation pipelines, or configuration systems. It provides a way to dynamically refer to data points based on their position within nested loops or hierarchical data structures. \n\nIn the example `{\"loopRefs\":\"loop.$all.refined-draft\"}`, we can break down the reference syntax:\n\n- **`loop`**: This keyword typically signifies that we are operating within a loop context. It acts as an entry point to access elements related to the current iteration or a collection of iterations.\n- **`$all`**: This component usually denotes 'all elements' or 'all items' within the scope defined by 'loop'.  Its specific meaning can vary depending on the system's implementation. It might refer to all items in the current loop, all items in a parent loop, or all items in a specific collection associated with the loop context.\n- **`refined-draft`**: This is likely a property or attribute name. It indicates the specific piece of data you want to retrieve from the elements selected by `loop.$all`. \n\n**Here are a few examples to illustrate how this system might work:**\n\n**Example 1: Accessing 'refined-draft' for all items in a loop**\n\nImagine you have a list of items being processed in a loop, and each item has a 'refined-draft' property:\n\n```json\n[\n  {\"id\": \"item1\", \"name\": \"Product A\", \"refined-draft\": \"Refined description of Product A\"},\n  {\"id\": \"item2\", \"name\": \"Product B\", \"refined-draft\": \"Refined description of Product B\"}\n]\n```\n\nUsing the reference `loop.$all.refined-draft` within this loop context might retrieve an array of all 'refined-draft' values:\n\n```json\n[\n  \"Refined description of Product A\",\n  \"Refined description of Product B\"\n]\n```\n\n**Example 2: Nested Loops and Contextual `$all`**\n\nConsider nested data:\n\n```json\n{\n  \"categories\": [\n    {\n      \"name\": \"Electronics\",\n      \"products\": [\n        {\"name\": \"Laptop\", \"refined-draft\": \"Laptop - final version\"},\n        {\"name\": \"Smartphone\", \"refined-draft\": \"Smartphone - latest draft\"}\n      ]\n    },\n    {\n      \"name\": \"Clothing\",\n      \"products\": [\n        {\"name\": \"Shirt\", \"refined-draft\": \"Shirt - approved version\"}\n      ]\n    }\n  ]\n}\n```\n\nIf you are iterating through 'categories' (outer loop), and then 'products' within each category (inner loop), the meaning of `loop.$all.refined-draft` could depend on where you use it:\n\n- **Outer Loop Context (categories):**  `loop.$all.refined-draft` might not be directly applicable or might refer to all 'refined-draft' properties across all categories (depending on the system's design, it could be ambiguous here).\n- **Inner Loop Context (products within a category):**  Within the loop iterating over 'products' of a category, `loop.$all.refined-draft` could potentially extract all 'refined-draft' values for products within *that specific category*.  However, in this context `$all` might be redundant as you are already in the product loop. A more likely usage would be to access the 'refined-draft' of the *current* product in the inner loop, perhaps using a different syntax (e.g., `loop.current.refined-draft` or just `loop.refined-draft`).\n\n**Example 3: Accessing a specific element (less likely with `$all`)**\n\nWhile `$all` implies all elements, in some systems, `loop` might be combined with other selectors to target specific elements. For instance, a hypothetical `loop.first.refined-draft` could access the 'refined-draft' of the first item in the loop's collection.\n\n**In summary:**\n\nThe nested loop reference system, as exemplified by `loop.$all.refined-draft`, provides a way to access data dynamically within iterative or hierarchical contexts. The exact behavior of `loop` and `$all` depends heavily on the specific system implementing this reference mechanism. It is crucial to consult the documentation of the particular system you are using to understand the precise semantics of these keywords and how they interact with your data structures and processing logic.  The example suggests a way to retrieve a collection of 'refined-draft' values from elements within a defined 'loop' context, but the precise scope and behavior require more context from the system it is used in."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T13:37:31.011Z",
+        "duration": "11501"
+      }
+    },
+    "e948a43c-162c-45a3-9675-4f2755e3e8fa": {
+      "id": "e948a43c-162c-45a3-9675-4f2755e3e8fa",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:45:36.771Z",
+      "run": {
+        "id": "e948a43c-162c-45a3-9675-4f2755e3e8fa",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:45:36.769Z",
+        "tasks": [
+          {
+            "id": "9159bdbe-79f9-49b0-b212-21cbfb29cb5a",
+            "taskId": "loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T13:46:38.821Z",
+            "completedAt": "2025-03-04T13:51:08.623Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"object\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received object\"\n  }\n]"
+          },
+          {
+            "id": "e1e7cbe3-3994-49aa-8889-547515e30ab3",
+            "taskId": "nested-loop-example",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T13:45:36.801Z",
+            "completedAt": "2025-03-04T13:46:38.802Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "loop-ref-explanation",
+                  "description": "Explanation of loop reference system"
+                },
+                "value": "Nested loop reference systems provide a way to access data and context from different levels of nested loops within a program or configuration. Imagine you have loops inside loops, and you need to refer to something from an outer loop while you are currently inside an inner loop.\n\nLet's break down how this works, using a hypothetical syntax similar to the example 'loop.$all.refined-draft'.\n\n**Core Concept: Loop Context and Scope**\nIn nested loops, each loop creates its own scope or context.  Variables or data defined within a loop are typically scoped to that loop.  A nested loop reference system allows you to 'reach out' from an inner loop's scope to access data in an outer loop's scope.\n\n**Hypothetical Syntax Breakdown (using 'loop.$all.refined-draft' as a guide):**\n\n* **`loop`**: This keyword likely indicates that we are dealing with loop references. It's the starting point for accessing loop-related context.\n* **`.$all`**: This part suggests a way to access all iterations or all available data related to a particular loop.  The `$` symbol often signifies a special variable or keyword, and `.all` implies accessing all elements or a collection.\n* **`.refined-draft`**: This is the specific piece of data or variable you want to access within the loop's context.  In this example, it seems to be referring to something called 'refined-draft'.\n\n**Illustrative Examples (Conceptual):**\n\n**Example 1: Accessing Data from All Iterations of a Loop**\n\nLet's say you have a loop that processes a list of documents and refines drafts for each.\n\n```\ndocuments = [{\"id\": \"doc1\", \"initial-draft\": \"...\"}, {\"id\": \"doc2\", \"initial-draft\": \"...\"}]\n\nloop documents as document:\n  # Process document to create refined draft\n  refined_draft = refine(document[\"initial-draft\"])\n\n  # Store refined draft in the loop's context, maybe accessible via 'loop' reference\n  loop_context.store(\"refined-draft\", refined_draft)\n\n  # ... later, potentially in another step or nested loop ...\n  # Access ALL refined drafts generated in the loop\n  all_refined_drafts = loop.$all.refined-draft  # Hypothetical syntax\n  # all_refined_drafts would be something like [\"refined draft for doc1\", \"refined draft for doc2\"]\n```\nIn this example, `loop.$all.refined-draft` would collect all the `refined_draft` values generated during each iteration of the `documents` loop.\n\n**Example 2: Nested Loops and Referencing Outer Loop Data**\n\nImagine nested loops processing sections and subsections of a document.\n\n```\nsections = [{\"id\": \"sec1\", \"title\": \"Section 1\"}, {\"id\": \"sec2\", \"title\": \"Section 2\"}]\n\nloop sections as section:\n  subsections = get_subsections(section[\"id\"])\n  loop subsections as subsection:\n    # Process subsection\n    processed_subsection = process(subsection, section[\"title\"]) # Accessing section title from outer loop\n\n    # Using a nested loop reference system, you might access the outer section title like:\n    outer_section_title = loop.$parent.section.title # Hypothetical -  accessing parent loop's 'section' and its 'title'\n    print(f\"Processing subsection in section: {outer_section_title}\")\n```\nIn this nested loop scenario, a more sophisticated reference system might allow you to use something like `loop.$parent.section.title` to explicitly access data from the *parent* loop's `section` variable, specifically its `title` property.  `$parent` would indicate moving up one level in the loop nesting.\n\n**Possible Reference Types (Expanding on the Hypothetical):**\n\n* **`loop.$current.<variable>`**: Access the current value of `<variable>` in the current loop iteration.\n* **`loop.$parent.<loop_name>.<variable>`**: Access `<variable>` from the parent loop named `<loop_name>`.\n* **`loop.$all.<variable>`**: Collect all values of `<variable>` generated across all iterations of the current loop.\n* **`loop.$index`**: Get the current loop iteration index.\n* **`loop.$first` / `loop.$last`**: Access data from the first or last iteration.\n\n**In summary, nested loop reference systems are designed to provide structured access to data and context across different levels of nested loops. They offer a powerful way to manage and utilize data generated within loop structures, enabling more complex and interconnected processing within iterative workflows.**\n\nThe specific syntax and available references (like `$all`, `$parent`, etc.) would depend entirely on the particular system or language implementing this feature."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T13:51:08.745Z",
+        "duration": "331976"
+      }
+    },
+    "8ccaedcf-27b9-4ab5-bef6-a2572f291c61": {
+      "id": "8ccaedcf-27b9-4ab5-bef6-a2572f291c61",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:51:17.415Z",
+      "run": {
+        "id": "8ccaedcf-27b9-4ab5-bef6-a2572f291c61",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:51:10.714Z",
+        "tasks": [
+          {
+            "id": "ee6a835f-478f-4bbc-9c8a-7858f0945394",
+            "taskId": "loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T13:53:30.414Z",
+            "completedAt": "2025-03-04T13:53:33.787Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"object\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received object\"\n  }\n]"
+          },
+          {
+            "id": "76a6bc04-b3b3-44eb-be11-0f52ae877e24",
+            "taskId": "nested-loop-example",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T13:51:43.889Z",
+            "completedAt": "2025-03-04T13:53:30.393Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "loop-ref-explanation",
+                  "description": "Explanation of loop reference system"
+                },
+                "value": "The nested loop reference system allows you to access and utilize data generated or processed within loop structures, including nested loops. It provides a way to refer to specific iterations or collections of data from loops using a defined syntax. The general format is `loop.[selector].[variable]`, where:\n\n- `loop`:  Indicates that you are referencing a loop's context.\n- `[selector]`: Specifies which iterations or data points within the loop you want to access. Common selectors include:\n    - `$all`: Refers to all iterations of the loop, typically returning a list or array of values.\n    - `$first`: Refers to the first iteration's data.\n    - `$last`: Refers to the last iteration's data.\n    - `[index]`: Refers to a specific iteration by its index (e.g., `loop.0.variable` for the first iteration).\n- `[variable]`: The name of the variable or property you want to retrieve from each selected loop iteration.\n\nFor nested loops, the reference syntax extends to reflect the nesting structure. You might see references like `outerLoop.[selector].innerLoop.[selector].[variable]`, or simplified forms if the context implicitly understands nesting.  Using `loop` repeatedly can often imply navigating through nested loops.\n\n**Example 1: Simple Loop**\n\nImagine a loop processing a list of product names to generate refined descriptions. Let's say the loop variable within each iteration is named `refinedDraft`.\n\nInput Product Names: `[\"Product Alpha\", \"Product Beta\", \"Product Gamma\"]`\n\nLoop Process (Conceptual):\n```\nfor productName in [\"Product Alpha\", \"Product Beta\", \"Product Gamma\"]:\n  refinedDraft = generate_refined_description(productName)\n  # ... loop continues ...\n```\n\nUsing the reference `loop.$all.refined-draft` would retrieve a list containing all the `refinedDraft` values generated in each loop iteration. For instance, it might result in:\n\nOutput (from `loop.$all.refined-draft`):\n`[\"Refined description of Product Alpha\", \"Refined description of Product Beta\", \"Refined description of Product Gamma\"]`\n\n\n**Example 2: Nested Loop**\n\nConsider a scenario with nested loops. An outer loop iterates through regions, and an inner loop iterates through cities within each region. Let's say the inner loop generates a `cityReport` for each city.\n\nRegions: `[\"Region X\", \"Region Y\"]`\nCities in Region X: `[\"City X1\", \"City X2\"]`\nCities in Region Y: `[\"City Y1\", \"City Y2\"]`\n\nLoop Structure (Conceptual):\n```\nfor region in [\"Region X\", \"Region Y\"]:\n  for city in get_cities_in_region(region):\n    cityReport = generate_city_report(city)\n    # ... inner loop continues ...\n  # ... outer loop continues ...\n```\n\nTo access all `cityReport` values generated from *all* cities across *all* regions, you might use a nested loop reference like `loop.$all.loop.$all.cityReport`. This could be interpreted as: \"For all iterations of the outer loop (regions), and for all iterations of the inner loop (cities within each region), get the `cityReport` variable.\"\n\nOutput (from `loop.$all.loop.$all.cityReport`):\n`[\"Report for City X1\", \"Report for City X2\", \"Report for City Y1\", \"Report for City Y2\"]`\n\nIn essence, nested loop references provide a powerful mechanism to access and aggregate data produced during loop processing, enabling you to work with collections of results generated within iterative structures, including complex nested iterations."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T13:53:33.921Z",
+        "duration": "143207"
+      }
+    },
+    "1448caf8-1537-460f-bf04-db9c7a6d0db5": {
+      "id": "1448caf8-1537-460f-bf04-db9c7a6d0db5",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T13:53:54.777Z",
+      "run": {
+        "id": "1448caf8-1537-460f-bf04-db9c7a6d0db5",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "RUNNING",
+        "startedAt": "2025-03-04T13:53:36.879Z",
+        "tasks": [
+          {
+            "id": "aad6beaa-d3f4-4f59-9bfa-e49b0cc3fb06",
+            "taskId": "loop",
+            "status": "RUNNING",
+            "startedAt": "2025-03-04T13:54:12.461Z",
+            "completedAt": "2025-03-04T13:54:02.663Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"object\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received object\"\n  }\n]"
+          },
+          {
+            "id": "44586c54-6f72-4a86-8e80-2a0669d1cdc6",
+            "taskId": "nested-loop-example",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T13:53:58.311Z",
+            "completedAt": "2025-03-04T13:54:12.444Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "loop-ref-explanation",
+                  "description": "Explanation of loop reference system"
+                },
+                "value": {
+                  "explanation": "Nested loop references provide a mechanism to access data generated or processed within loops, especially in nested loop scenarios. They allow you to dynamically refer to outputs from previous loop iterations or specific elements within a loop's scope. The provided example 'loop.$all.refined-draft' demonstrates a common pattern.",
+                  "syntax_breakdown": {
+                    "loop_keyword": "\"loop\"",
+                    "all_selector": "\"$all\"",
+                    "property_name": "\"refined-draft\""
+                  },
+                  "interpretation": "The reference 'loop.$all.refined-draft' is interpreted as follows:\n\n1. **\"loop\"**:  This keyword signifies that you are referencing data from a loop context. It usually refers to the nearest enclosing loop in scope where this reference is used.\n2. **\"$all\"**: This is a selector that specifies *which* items from the loop's output you want to access. \"$all\" typically indicates that you want to access all the items generated or processed in the current loop iteration.\n3. **\"refined-draft\"**: This is the name of a property or attribute that you want to extract from each item selected by \"$all\".  It assumes that each item in the loop's output is an object or a structure that contains a property named \"refined-draft\".",
+                  "example_scenario": {
+                    "description": "Consider a scenario where you have a loop that processes a list of documents. Within this loop, there's a nested loop that refines each document draft multiple times. You want to access the 'refined-draft' from the *outer loop* for all processed documents.",
+                    "conceptual_loop_structure": "Outer Loop (Documents):\n  - For each document:\n    - Nested Loop (Refinement):\n      - ... refine draft ...\n    - Output from Nested Loop: 'refined-draft' for the document\n\nReference: 'loop.$all.refined-draft' (used outside the loops, but in a context where loop data is accessible)",
+                    "json_context_example": {
+                      "loop_data": [
+                        {
+                          "documentId": "doc1",
+                          "refined-draft": "Refined draft of document 1"
+                        },
+                        {
+                          "documentId": "doc2",
+                          "refined-draft": "Refined draft of document 2"
+                        },
+                        {
+                          "documentId": "doc3",
+                          "refined-draft": "Refined draft of document 3"
+                        }
+                      ],
+                      "reference_evaluation": "When 'loop.$all.refined-draft' is evaluated in a context where 'loop_data' represents the output of a loop, it would resolve to an array of 'refined-draft' values:"
+                    },
+                    "reference_result": [
+                      "Refined draft of document 1",
+                      "Refined draft of document 2",
+                      "Refined draft of document 3"
+                    ],
+                    "nested_loop_context": "In a true nested loop scenario, the 'loop' keyword would typically refer to the *innermost* loop by default. To access data from an *outer* loop, the reference syntax might be extended (e.g., using parent loop identifiers or indexed loop access if the system supports it). However, in the given example 'loop.$all.refined-draft' without further context, it's most likely referring to accessing 'refined-draft' from the immediate loop context where this reference is being used."
+                  },
+                  "summary": "Nested loop references, like 'loop.$all.refined-draft', are powerful tools for accessing and manipulating data generated within iterative processes. The specific syntax and behavior can vary depending on the system implementing them, but the core idea is to provide a way to dynamically refer to loop outputs, making complex data transformations and workflows easier to manage."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "933222c8-5334-4563-8aee-efca83b91911": {
+      "id": "933222c8-5334-4563-8aee-efca83b91911",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T14:03:00.602Z",
+      "run": {
+        "id": "933222c8-5334-4563-8aee-efca83b91911",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:02:04.242Z",
+        "tasks": [
+          {
+            "id": "733b2a9b-528b-42a4-b831-1e6dc0acca84",
+            "taskId": "loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T14:04:58.386Z",
+            "completedAt": "2025-03-04T14:05:14.407Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"object\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received object\"\n  }\n]"
+          },
+          {
+            "id": "92f72120-f408-42c6-a4e8-e79daab115fe",
+            "taskId": "nested-loop-example",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T14:03:13.117Z",
+            "completedAt": "2025-03-04T14:04:58.368Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "loop-ref-explanation",
+                  "description": "Explanation of loop reference system"
+                },
+                "value": "The nested loop reference system, as exemplified by `loop.$all.refined-draft`, provides a way to access data or elements generated within nested iterative processes, often represented as loops in programming or hierarchical data structures. It uses a dot-notation syntax to navigate and specify elements within these nested contexts.\n\nLet's break down the example `loop.$all.refined-draft`:\n\n*   **`loop`**: This generally signifies the outermost loop or the current iterative context. It acts as the starting point for the reference.\n*   **`$all`**: This is likely a special keyword indicating 'all' elements or iterations within the scope of the preceding level (`loop` in this case). It suggests selecting from all iterations of the loop.\n*   **`refined-draft`**: This is a specific identifier or property name. It refers to a particular element or attribute being targeted within the loop's iterations.  It could represent a stage in a process, a type of data generated, or a specific output.\n\n**In essence, `loop.$all.refined-draft` means: \"Within each iteration of the 'loop' context, select all elements that are identified as 'refined-draft'.\"\n\nHere are a few examples to illustrate how this system might work in different scenarios:\n\n**Example 1: Document Drafting Process**\nImagine a process that generates document drafts in categories:\n\n*   **Outer Loop (Categories):**  'reports', 'proposals', 'memos'\n*   **Inner Process (Draft Stages within each category):** 'initial-draft', 'revised-draft', 'refined-draft', 'final-draft'\n\nUsing the reference system:\n    *   `loop.$all.refined-draft`:  Would retrieve all 'refined-draft' versions from 'reports', 'proposals', and 'memos'.\n    *   `loop.$all.final-draft`: Would retrieve all 'final-draft' versions from all categories.\n\n**Example 2: Data Processing in Nested Loops**\nConsider processing data with nested loops:\n\n```\nfor each dataset in datasets:\n    for each item in dataset:\n        process(item)\n        generate output as 'processed-item'\n        if condition_met(processed_item):\n            generate output as 'refined-item'\n```\n\nIn this scenario:\n    *   `loop.$all.processed-item`: Might refer to all 'processed-item' outputs generated in the inner loop across all datasets.\n    *   `loop.$all.refined-item`: Might refer to all 'refined-item' outputs generated when the condition is met, across all datasets.\n\n**Key Takeaways:**\n\n*   **Hierarchical Access:** The system allows accessing data within nested contexts using dot notation.\n*   **Keyword-Based Selection:** Keywords like `$all` provide flexible ways to select groups of elements within loops.\n*   **Contextual References:**  'loop' serves as a starting point, establishing the context of iteration for the reference.\n\nThe exact behavior of `$all` and other potential keywords would depend on the specific implementation of this nested loop reference system. However, the core principle is to provide a structured way to access elements generated within iterative, potentially nested, processes."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T14:05:14.532Z",
+        "duration": "190290"
+      }
+    },
+    "45d5c857-2169-40f1-91f7-c09c3aa1ad14": {
+      "id": "45d5c857-2169-40f1-91f7-c09c3aa1ad14",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T14:05:52.435Z",
+      "run": {
+        "id": "45d5c857-2169-40f1-91f7-c09c3aa1ad14",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "RUNNING",
+        "startedAt": "2025-03-04T14:05:52.432Z",
+        "tasks": [
+          {
+            "id": "52a7189f-f453-47d2-8b27-cb147e5c74f7",
+            "taskId": "loop",
+            "status": "PENDING",
+            "output": null
+          },
+          {
+            "id": "363922bb-942b-43d3-9992-857ff0c44e05",
+            "taskId": "nested-loop-example",
+            "status": "PENDING",
+            "output": null
+          }
+        ]
+      }
+    },
+    "61d983fa-1666-4600-a06b-69b911667e67": {
+      "id": "61d983fa-1666-4600-a06b-69b911667e67",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T14:11:05.985Z",
+      "run": {
+        "id": "61d983fa-1666-4600-a06b-69b911667e67",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:11:05.980Z",
+        "tasks": [
+          {
+            "id": "e6a6dafc-9589-4273-b384-9c18256070d5",
+            "taskId": "loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T14:11:15.163Z",
+            "completedAt": "2025-03-04T14:11:15.175Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"string\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received string\"\n  }\n]"
+          },
+          {
+            "id": "a7fc63e7-0afd-4cc3-b63a-8f0af5156a5f",
+            "taskId": "nested-loop-example",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T14:11:06.015Z",
+            "completedAt": "2025-03-04T14:11:15.149Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "loop-ref-explanation",
+                  "description": "Explanation of loop reference system"
+                },
+                "value": "The nested loop reference system, as hinted by the example 'loop.$all.refined-draft', provides a string-based way to access specific data points generated within loops, particularly in scenarios involving iterative processes or nested loop structures.  It acts as a path to pinpoint desired information within the loop's execution context.\n\nLet's break down the example 'loop.$all.refined-draft':\n\n* **`loop`**: This likely represents the loop context itself. It signifies that the reference is related to data generated within a loop. It's the starting point of the reference path.\n* **`$all`**: This keyword suggests 'all iterations' or 'all elements' of the loop. It indicates that we are interested in data from every element processed by the loop.\n* **`refined-draft`**: This is likely a specific property, stage, or identifier within each loop iteration.  It represents the particular piece of data we want to access from each element in the loop. In this case, it probably refers to a 'refined draft' generated or associated with each loop element.\n\n**Analogy and Example:**\n\nImagine a process that iterates through a list of documents, and for each document, it generates an initial draft and then refines it. Let's represent this conceptually:\n\n```\ndocuments = [\"Document A\", \"Document B\", \"Document C\"]\nloop:\n  for document in documents:\n    initial_draft = generate_initial_draft(document)\n    refined_draft = refine_draft(initial_draft)\n    # ... (store or process drafts)\n```\n\nIn this scenario, `\"loop.$all.refined-draft\"` would be interpreted as:\n\n\"For every iteration of the 'loop' (i.e., for each document), retrieve the 'refined_draft' that was generated.\"\n\n**Conceptual Result:**\n\nUsing the reference `\"loop.$all.refined-draft\"` would effectively give you a collection of all the 'refined drafts' generated for each document in the 'documents' list.  It's a concise way to access a specific piece of data ('refined-draft') across all elements processed within the 'loop'.\n\n**In summary, the nested loop reference system uses a structured string to navigate and extract data from loop iterations, allowing for targeted access to information generated during iterative processes. The components of the string define the scope (loop), the extent ($all), and the specific data point (refined-draft) of interest.**"
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T14:11:15.290Z",
+        "duration": "9310"
+      }
+    },
+    "31499a53-4607-4fa2-b7a9-004bb5e88cff": {
+      "id": "31499a53-4607-4fa2-b7a9-004bb5e88cff",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T14:14:00.981Z",
+      "run": {
+        "id": "31499a53-4607-4fa2-b7a9-004bb5e88cff",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:14:00.978Z",
+        "tasks": [
+          {
+            "id": "16ab1607-0630-45e8-bd32-bb0f4f94c041",
+            "taskId": "loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T14:14:08.822Z",
+            "completedAt": "2025-03-04T14:14:08.836Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"string\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received string\"\n  }\n]"
+          },
+          {
+            "id": "2356b10c-fdb9-4d7a-9dbe-698d9d60b616",
+            "taskId": "nested-loop-example",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T14:14:01.013Z",
+            "completedAt": "2025-03-04T14:14:08.803Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "loop-ref-explanation",
+                  "description": "Explanation of loop reference system"
+                },
+                "value": "Nested loop reference systems provide a way to access data generated or processed within loops, particularly in situations where loops are nested or data is structured hierarchically within loop iterations. They offer a dynamic and flexible way to refer to specific outputs from different loop stages without hardcoding indices or assuming a fixed structure beforehand.\n\n**Core Concepts:**\n\n* **Loop Context:** Within a loop execution, there's a 'context' that holds the data generated or processed in that iteration. This context can be referenced using a designated keyword, often `loop`.\n* **Loop Stages/Names:**  Loops might be named or implicitly staged (e.g., outer and inner loops). These names or stages become part of the reference path.\n* **Selectors/Filters:** To pinpoint specific data within a loop's context, selectors or filters are used. Common selectors include:\n    * `$all`: Refers to all iterations or outputs within a loop.\n    * `$last`: Refers to the output of the last iteration.\n    * `$index(N)`: Refers to the output of the N-th iteration (0-indexed).\n    * Named outputs:  Loops can be designed to produce named outputs (e.g., `refined-draft` in the example), which can be directly referenced.\n* **Nested References:** For nested loops, references are chained together to navigate through the loop hierarchy. Outer loop references precede inner loop references in the path.\n\n**Example Breakdown (using the provided context `{\"loopRefs\":\"loop.$all.refined-draft\"}`):**\n\nLet's imagine a scenario with a nested loop:\n\n```\nOuter Loop (generating 'drafts'):\n  For each item in 'ideas':\n    Inner Loop (refining 'drafts'):\n      For each refinement step:\n        Generate 'refined-draft'\n    Output: 'refined-draft' (last refined version)\n```\n\nIn this structure:\n\n* **`loop`**:  Represents the current loop context (could be outer or inner loop depending on where the reference is used).\n* **`$all`**:  In this context, applied to the *outer* loop, `$all` would mean 'access data from *all iterations* of the outer loop'.\n* **`.refined-draft`**: This part specifies that we are interested in the output named 'refined-draft' from each iteration. It's assumed that each iteration of the *outer* loop produces a 'refined-draft' (likely the output of the inner refinement loop).\n\n**Putting it together: `loop.$all.refined-draft`**\n\nThis reference, when evaluated in a context *outside* of the loops, effectively means:\n\n\"Get the 'refined-draft' output from *each iteration* of the loop (presumably the outer loop in this scenario).\"\n\n**Concrete Example:**\n\nLet's say the outer loop iterates through ideas 'A', 'B', and 'C'. And for each idea, the inner loop refines it, producing a 'refined-draft'.\n\nIf the outer loop iterations produce these 'refined-draft' values:\n\n* Idea 'A' -> Refined Draft: \"Draft A Refined\"\n* Idea 'B' -> Refined Draft: \"Draft B Refined\"\n* Idea 'C' -> Refined Draft: \"Draft C Refined\"\n\nThen, the reference `loop.$all.refined-draft` would resolve to a list (or array) containing:\n\n`[\"Draft A Refined\", \"Draft B Refined\", \"Draft C Refined\"]`\n\n**More Complex Nested Example:**\n\n```\nMain Loop (groups):\n  For each 'group' in 'groups_list':\n    Sub Loop (users):\n      For each 'user' in 'group.users':\n        Process user data\n        Output: 'user-summary'\n    Output (for each group): 'group-summary' (containing list of 'user-summary' values)\n```\n\nReferences:\n\n* `loop.$all.group-summary`:  Gets all 'group-summary' outputs from the main 'groups' loop.\n* `loop.$last.group-summary`: Gets the 'group-summary' from the *last* group processed.\n* `loop.$all.group-summary.$all.user-summary`:  This is a *nested* reference. It means:\n    1. `loop.$all.group-summary`: Get all 'group-summary' outputs (which are themselves likely lists of user summaries).\n    2. `.$all.user-summary`:  *For each* 'group-summary' obtained in step 1, access *all* 'user-summary' values within it.\n\nThis nested reference would effectively flatten the nested structure and provide a list of *all* 'user-summary' values across all groups.\n\n**In summary:** Nested loop references are powerful tools for accessing and manipulating data generated within iterative processes. Understanding the loop context, stages, and selectors is key to effectively using them to extract the desired information from complex loop structures."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T14:14:08.949Z",
+        "duration": "7971"
+      }
+    },
+    "bef0fe2b-8a39-4d01-a0bf-c277cc9849e2": {
+      "id": "bef0fe2b-8a39-4d01-a0bf-c277cc9849e2",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T14:17:11.851Z",
+      "run": {
+        "id": "bef0fe2b-8a39-4d01-a0bf-c277cc9849e2",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:17:11.846Z",
+        "tasks": [
+          {
+            "id": "e602d15b-28aa-4e7d-870b-2cbc01da0647",
+            "taskId": "loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T14:17:19.808Z",
+            "completedAt": "2025-03-04T14:17:19.821Z",
+            "output": null,
+            "error": "Task execution failed for LOOP task loop: Loop iteration 0 failed: Error: Invalid loop reference format: outer-loop.2.inner-loop.$current-1.some-output"
+          },
+          {
+            "id": "5d8d0afd-7174-4158-845f-2711fbfffdca",
+            "taskId": "nested-loop-example",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T14:17:11.876Z",
+            "completedAt": "2025-03-04T14:17:19.794Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "loop-ref-explanation",
+                  "description": "Explanation of loop reference system"
+                },
+                "value": {
+                  "explanation": "A nested loop reference system allows you to access data generated within loops, including nested loops, by using a structured referencing syntax. This system is particularly useful when you need to utilize outputs or intermediate values from loop iterations in subsequent steps or outside of the loop's immediate scope. The syntax typically involves a keyword (like 'loop') followed by selectors that specify the target loop and the desired data within that loop iteration.",
+                  "syntax": "The general syntax often follows a pattern like: `loop.<loop_selector>.<data_selector>`. \n\n- `loop`:  Keyword indicating a loop reference.\n- `<loop_selector>`:  Specifies which loop to target. Common selectors include:\n    - `$all`: Refers to all iterations of the loop.\n    - `$last`: Refers to the last iteration of the loop.\n    - `$first`: Refers to the first iteration of the loop.\n    - `$index[n]`: Refers to the nth iteration (e.g., `$index[0]` for the first).\n- `<data_selector>`: Specifies the data to retrieve from the selected loop iteration(s). This could be a variable name, output field, or a predefined keyword like 'result', 'draft', 'refined-draft', etc. representing different stages of processing within the loop.",
+                  "examples": [
+                    {
+                      "scenario": "Referencing all 'refined-draft' outputs from all iterations of a single loop.",
+                      "reference": "`loop.$all.refined-draft`",
+                      "meaning": "This reference retrieves all 'refined-draft' outputs generated in each iteration of the loop. The result would typically be an array or list containing the 'refined-draft' values from every loop iteration."
+                    },
+                    {
+                      "scenario": "Referencing the 'refined-draft' output from the last iteration of a single loop.",
+                      "reference": "`loop.$last.refined-draft`",
+                      "meaning": "This reference retrieves only the 'refined-draft' output from the final iteration of the loop. This is useful when you are interested in the result of the loop after it has completed all its iterations."
+                    },
+                    {
+                      "scenario": "Referencing a specific output ('intermediate-result') from the second iteration (index 1) of a single loop.",
+                      "reference": "`loop.$index[1].intermediate-result`",
+                      "meaning": "This reference targets the 'intermediate-result' generated specifically in the second iteration of the loop (remembering that indexing usually starts from 0). This allows access to data from a particular iteration."
+                    },
+                    {
+                      "scenario": "Referencing outputs from a nested loop scenario (assuming an outer loop and an inner loop). Let's say the inner loop's outputs are needed and are named 'inner-loop-output'. To access all 'inner-loop-output' from all iterations of the inner loop within each iteration of the outer loop (or after all outer loop iterations have completed, depending on context), you might use a reference like:",
+                      "reference": "`loop.$all.inner-loop.$all.inner-loop-output`",
+                      "meaning": "This example demonstrates a potential syntax for nested loops. It attempts to access 'inner-loop-output' from all iterations (`$all`) of the 'inner-loop' within all iterations (`$all`) of the 'outer' loop (represented by the first 'loop' and `$all`). The exact interpretation and validity of such a nested reference would depend on the specific implementation of the loop reference system.  A simpler approach in some systems might be to directly target the inner loop if it's uniquely identifiable, e.g., if 'inner-loop' is a defined name for the inner loop itself.  In that case, `inner-loop.$all.inner-loop-output` might be sufficient if 'inner-loop' is a valid identifier for the inner loop context."
+                    },
+                    {
+                      "scenario": "Accessing a summary statistic (e.g., 'average') calculated across all iterations of a loop. This assumes the loop system provides built-in aggregations.",
+                      "reference": "`loop.$all.average.refined-draft` (Illustrative, system dependent)",
+                      "meaning": "Some advanced loop reference systems might support aggregate functions. This illustrative example suggests accessing the 'average' of 'refined-draft' values across all iterations. The availability and syntax of such features are system-specific."
+                    }
+                  ],
+                  "note": "The exact syntax and available selectors may vary depending on the specific loop reference system being used. Always consult the documentation for your particular system to understand the supported features and syntax conventions."
+                }
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T14:17:19.935Z",
+        "duration": "8089"
+      }
+    },
+    "b47d5f57-5909-42b1-a858-ec2127b527e3": {
+      "id": "b47d5f57-5909-42b1-a858-ec2127b527e3",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T14:20:23.570Z",
+      "run": {
+        "id": "b47d5f57-5909-42b1-a858-ec2127b527e3",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:20:23.566Z",
+        "tasks": [
+          {
+            "id": "52e2b9a7-fb9b-4a4a-baca-43294eefa09c",
+            "taskId": "loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T14:20:31.998Z",
+            "completedAt": "2025-03-04T14:20:32.008Z",
+            "output": null,
+            "error": "Task execution failed for LOOP task loop: Loop iteration 0 failed: Error: Invalid loop reference format: outer-loop.2.inner-loop.$current-1.some-output"
+          },
+          {
+            "id": "ed661c1b-7cbb-4998-98bb-9b866b66dc5e",
+            "taskId": "nested-loop-example",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T14:20:23.594Z",
+            "completedAt": "2025-03-04T14:20:31.989Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "loop-ref-explanation",
+                  "description": "Explanation of loop reference system"
+                },
+                "value": "The nested loop reference system allows you to access data generated or processed within iterative loops. It uses a dot-notation string to pinpoint specific elements or properties within these loops.  The provided example `loop.$all.refined-draft` illustrates a common pattern.\n\nLet's break down how it typically works:\n\n**1. `loop` Keyword:** This keyword is the starting point of the reference. It signifies that you are referring to something within the context of a loop.  It indicates that the system needs to look for data generated by a loop construct.\n\n**2. Loop Scope Specifier (e.g., `$all`):**  This part specifies *which* elements from the loop you want to access.  `$all` is a common specifier meaning 'all elements' or 'all iterations' of the loop. Other possible specifiers (though not explicitly in the example, but conceptually possible) could be:\n    * `$first`:  The first element of the loop.\n    * `$last`: The last element of the loop.\n    * `$index[n]`: The element at a specific index `n` (e.g., `$index[0]` for the first, `$index[1]` for the second).\n    * `$condition[expression]`: Elements that satisfy a certain condition (e.g., `$condition[status=completed]`).\n\n**3. Property Name (e.g., `refined-draft`):** This is the name of the property or attribute you want to extract from each element selected by the loop scope specifier. In the example, it's assumed that each element in the loop has a property called `refined-draft`.\n\n**Example 1: Accessing 'refined-draft' from all elements of a single loop**\n\nImagine a loop that processes a list of draft documents. In each iteration, the loop refines the draft. Let's say the loop produces a collection of objects like this:\n\n```json\n[\n  {\"id\": \"draft1\", \"initial-draft\": \"...\", \"refined-draft\": \"...refined content of draft1...\"},\n  {\"id\": \"draft2\", \"initial-draft\": \"...\", \"refined-draft\": \"...refined content of draft2...\"},\n  {\"id\": \"draft3\", \"initial-draft\": \"...\", \"refined-draft\": \"...refined content of draft3...\"}\n]\n```\n\nThe reference `loop.$all.refined-draft` would extract the `refined-draft` property from *each* object in this loop's output, resulting in something like:\n\n```json\n[\n  \"...refined content of draft1...\",\n  \"...refined content of draft2...\",\n  \"...refined content of draft3...\"\n]\n```\n\n**Example 2:  Hypothetical Nested Loops (Conceptual)**\n\nWhile the example context only shows a single level `loop.$all...`, let's imagine a scenario with nested loops for demonstration. Suppose you have a loop processing projects, and within each project, there's a nested loop processing tasks.\n\nTo access a property from a nested loop, the reference system *might* extend like this (this is speculative as the initial example is single-level):\n\n`loop.projects.$all.tasks.$all.task-description`\n\nHere, `loop.projects.$all` could refer to all projects processed in the outer loop.  Then, `.tasks.$all` within that context might refer to all tasks within each project. Finally, `.task-description` would extract the 'task-description' from each task.\n\n**In summary:**\n\nThe nested loop reference system provides a way to dynamically access data produced within loops.  The `loop` keyword initiates the reference, followed by specifiers to define the scope within the loop (like `$all`, `$first`, etc.), and finally, the property name to extract. The dot notation allows navigating potentially nested loop structures to access specific data points generated during iterative processes.  The exact syntax and available specifiers would depend on the specific implementation of the reference system."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T14:20:32.120Z",
+        "duration": "8554"
+      }
+    },
+    "c1e0eb89-14f6-4a2f-96a6-299ba24f21e3": {
+      "id": "c1e0eb89-14f6-4a2f-96a6-299ba24f21e3",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T14:22:14.614Z",
+      "run": {
+        "id": "c1e0eb89-14f6-4a2f-96a6-299ba24f21e3",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:22:14.609Z",
+        "tasks": [
+          {
+            "id": "e86865d3-b34f-4c1b-ab32-c91949d84ce6",
+            "taskId": "loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T14:22:27.225Z",
+            "completedAt": "2025-03-04T14:22:27.238Z",
+            "output": null,
+            "error": "Task execution failed for LOOP task loop: Loop iteration 0 failed: Error: Invalid loop reference format: outer-loop.2.inner-loop.$current-1.some-output"
+          },
+          {
+            "id": "7d60cab2-b6cd-48f0-9d4d-580b10b317d4",
+            "taskId": "nested-loop-example",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T14:22:14.638Z",
+            "completedAt": "2025-03-04T14:22:27.208Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "loop-ref-explanation",
+                  "description": "Explanation of loop reference system"
+                },
+                "value": "A nested loop reference system, as exemplified by `loop.$all.refined-draft`, provides a way to access and utilize data generated within loops. It allows you to refer to specific properties of items processed or created during iterative processes. The system is designed to extract data from loops in a structured and accessible manner, making it possible to use the output of loops in subsequent operations or configurations.\n\nThe general structure of a loop reference is typically `loop.<selector>.<property>`. Let's break down each part:\n\n- `loop`: This keyword is the entry point to the loop referencing system. It signals that you are intending to access data from within a loop context.\n- `<selector>`: This component determines *which* items from the loop's iterations you want to target. In the example `loop.$all.refined-draft`, `$all` is the selector. `$all` typically means 'select all items' generated or processed within each iteration of the loop. Other selectors might exist in more complex systems (like `$first`, `$last`, or index-based selectors), but `$all` is highlighted in the provided example.\n- `<property>`: This specifies the name of the particular attribute or piece of data you want to retrieve from the selected loop items. In `loop.$all.refined-draft`, `refined-draft` is the property name. It indicates that you are interested in the value of the 'refined-draft' property for each item selected by the `$all` selector.\n\n**Example Scenario:**\n\nImagine a loop that iterates over a list of documents. For each document, the loop performs a drafting process, generating both a 'draft' version and a 'refined-draft' version. Let's say the loop processes three documents and generates the following 'refined-draft' values:\n\n- Document 1: \"Initial refined draft for document 1\"\n- Document 2: \"Improved refined draft for document 2\"\n- Document 3: \"Final refined draft for document 3\"\n\nUsing the loop reference `loop.$all.refined-draft`, the system would effectively collect the 'refined-draft' values from each iteration of the loop, resulting in a list or array like this:\n\n`[\"Initial refined draft for document 1\", \"Improved refined draft for document 2\", \"Final refined draft for document 3\"]`\n\nThis list of 'refined-draft' values can then be used as input for subsequent steps, such as further processing, aggregation, or output generation. In essence, the nested loop reference system provides a powerful way to extract and reuse data produced within iterative processes, making workflows more dynamic and data-driven."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T14:22:27.352Z",
+        "duration": "12743"
+      }
+    },
+    "cba279fc-76c5-43e2-a7a1-ee956ff58771": {
+      "id": "cba279fc-76c5-43e2-a7a1-ee956ff58771",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T14:27:04.317Z",
+      "run": {
+        "id": "cba279fc-76c5-43e2-a7a1-ee956ff58771",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:27:04.314Z",
+        "tasks": [
+          {
+            "id": "a08f9bb1-47cb-4ecd-b1b3-f09b4cf29123",
+            "taskId": "loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T14:27:11.934Z",
+            "completedAt": "2025-03-04T14:27:11.948Z",
+            "output": null,
+            "error": "Task execution failed for LOOP task loop: Loop iteration 0 failed: Error: Invalid loop reference format: outer-loop.2.inner-loop.$current-1.some-output"
+          },
+          {
+            "id": "9401c1f3-03eb-450c-a183-fdf35cf97ec5",
+            "taskId": "nested-loop-example",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-04T14:27:04.352Z",
+            "completedAt": "2025-03-04T14:27:11.916Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "loop-ref-explanation",
+                  "description": "Explanation of loop reference system"
+                },
+                "value": "Nested loop reference systems provide a way to access data and properties generated or manipulated within loops, especially when dealing with nested loop structures or iterative processes. They use a specific syntax to point to data at different loop levels and iterations.  \n\nImagine you have a process that involves nested loops, perhaps for generating variations of text or processing data in a hierarchical manner.  A loop reference system allows you to refer back to the output or intermediate values from different stages or iterations of these loops.\n\n**Syntax Structure (Illustrative Example):**\n`loop.<loop_scope>.<element_name>`\n\n- `loop`:  Indicates that we are referencing within a loop context.\n- `<loop_scope>`: Specifies which loop scope or iteration to access. Common scopes include:\n    - `$all`: Refers to all iterations across all loops within the context. This might collect all values of `<element_name>` generated in every iteration of all loops.\n    - `$current`: Refers to the current iteration of the loop in which the reference is being made. This is context-dependent and usually refers to the innermost loop if nested.\n    - `$parent`: Refers to the current iteration of the immediately enclosing (parent) loop. You might use `$parent.parent` to go further up in nesting levels, if supported.\n    - (Potentially loop indices like `$0`, `$1`, `$2` if loops are indexed or named, but `$all`, `$current`, `$parent` are more common for general nested loop references).\n- `<element_name>`:  The name of the data or property you want to access within the specified loop iteration.\n\n**Examples:**\n\n**Example 1: Accessing all 'refined-draft' elements from all loop iterations.**\nReference: `loop.$all.refined-draft`\n\n*Scenario:* Imagine a process that first generates initial drafts in an outer loop and then refines each draft in an inner loop. If each inner loop iteration produces a 'refined-draft', `loop.$all.refined-draft` would collect all 'refined-draft' values generated from every single inner loop iteration across all outer loop iterations.\n\n*Result:* This reference would likely return a list or array containing all 'refined-draft' values.\n\n**Example 2: Accessing 'refined-draft' from the current loop iteration.**\nReference: `loop.$current.refined-draft`\n\n*Scenario:* Inside an inner loop, you want to use the 'refined-draft' generated in the *current* iteration of *this inner loop*. \n\n*Result:* This reference would resolve to the 'refined-draft' value produced in the present iteration of the inner loop.\n\n**Example 3: Accessing 'input-text' from the parent loop iteration.**\nReference: `loop.$parent.input-text`\n\n*Scenario:*  You are in an inner loop that is processing text based on an 'input-text' value from the outer (parent) loop.  You need to access the 'input-text' that was active when the *current iteration of the parent loop* started.\n\n*Result:* This reference would give you the 'input-text' value from the ongoing iteration of the parent loop.\n\n**Context Example Breakdown:**\nGiven the context:\n`{\"loopRefs\":\"loop.$all.refined-draft\"}`\n\nThis indicates a configuration where the system is instructed to collect all values of 'refined-draft' that are generated within any loop context and make them available under the key 'loopRefs'. This is useful for aggregating outputs from iterative processes."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-04T14:27:12.061Z",
+        "duration": "7747"
+      }
+    },
+    "0a7c5b9d-9523-496b-8421-5fa1e9e76edf": {
+      "id": "0a7c5b9d-9523-496b-8421-5fa1e9e76edf",
+      "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+      "createdAt": "2025-03-04T14:31:05.800Z",
+      "run": {
+        "id": "0a7c5b9d-9523-496b-8421-5fa1e9e76edf",
+        "workflowId": "88282daf-3fc7-48bf-902b-0c8a5e82827d",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:31:05.796Z",
+        "tasks": [
+          {
+            "id": "77203520-ffdb-41a7-94d8-6558ce5762cf",
+            "taskId": "loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T14:31:05.819Z",
+            "completedAt": "2025-03-04T14:31:05.832Z",
+            "output": null,
+            "error": "Task execution failed for LOOP task loop: Loop iteration 0 failed: Error: Referenced task outer-loop is not supported yet. Only self-references are supported."
+          }
+        ],
+        "completedAt": "2025-03-04T14:31:05.949Z",
+        "duration": "153"
+      }
     }
   },
   "taskRuns": {
@@ -3935,6 +5216,1173 @@
             "value": "Anthropic is an AI safety and research company located in San Francisco. They offer Claude, an AI assistant, accessible through their API. The company focuses on AI safety, research, and building products with a global positive impact. Their console provides API access, documentation, and resources for developers to integrate and utilize Claude."
           }
         ]
+      }
+    },
+    "ae7adebb-ea98-456d-9fef-17a66c58e435": {
+      "id": "ae7adebb-ea98-456d-9fef-17a66c58e435",
+      "workflowRunId": "58fa834e-37d9-4e5c-9ec8-1ada2ac6dd42",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-04T02:25:43.253Z",
+      "run": {
+        "id": "ae7adebb-ea98-456d-9fef-17a66c58e435",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T02:25:43.262Z",
+        "completedAt": "2025-03-04T02:25:43.627Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://www.youtube.com/watch?v=YQHsXMglC9A",
+                "title": "Adele - Hello (Official Music Video) - YouTube",
+                "description": "Oct 22, 2015 ... Listen to \"Easy On Me\" here: http://Adele.lnk.to/EOM Pre-order Adele's new album \"30\" before its release on November 19: ...",
+                "content": "Oct 22, 2015 ... Listen to &quot;Easy On Me&quot; here: http://Adele.lnk.to/EOM Pre-order Adele&#39;s new album &quot;30&quot; before its release on November 19:&nbsp;..."
+              },
+              {
+                "url": "https://www.hello-products.com/",
+                "title": "Hello Products",
+                "description": "A fresh take on oral care that's all about the good vibes. We're the ones, mixing up delightful ingredients that'll have you doing a happy dance.",
+                "content": "A fresh take on oral care that&#39;s all about the good vibes. We&#39;re the ones, mixing up delightful ingredients that&#39;ll have you doing a happy dance."
+              },
+              {
+                "url": "https://www.hellofresh.com/",
+                "title": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50 ...",
+                "description": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription.",
+                "content": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription."
+              },
+              {
+                "url": "https://www.hellomagazine.com/",
+                "title": "HELLO! - Daily royal, celebrity, fashion, beauty & lifestyle news",
+                "description": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a ...",
+                "content": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a&nbsp;..."
+              },
+              {
+                "url": "https://nohello.net/en",
+                "title": "no hello",
+                "description": "no hi| · Imagine calling someone on the phone, going hello! then putting them on hold... ‍♀️ · ❌ Don't do this · ✓ Instead try this.",
+                "content": "no hi| &middot; Imagine calling someone on the phone, going hello! then putting them on hold... ‍♀️ &middot; ❌ Don&#39;t do this &middot; ✓ Instead try this."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "e15c3ea6-dc54-4301-8013-306c785c3ba0": {
+      "id": "e15c3ea6-dc54-4301-8013-306c785c3ba0",
+      "workflowRunId": "58fa834e-37d9-4e5c-9ec8-1ada2ac6dd42",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-04T02:25:43.257Z",
+      "run": {
+        "id": "e15c3ea6-dc54-4301-8013-306c785c3ba0",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T02:25:43.636Z",
+        "completedAt": "2025-03-04T02:25:46.323Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "The search results are centered around the word \"Hello\" and showcase its diverse applications across different domains.  These include: Adele's popular song \"Hello\"; \"Hello Products\", an oral care brand; \"HelloFresh\", a meal kit delivery service; \"HELLO! Magazine\", a celebrity and lifestyle publication; and a website \"nohello.net\" which discourages the use of \"hello\" in certain digital communication contexts.  The results demonstrate the word's widespread recognition and positive associations, except for the nuanced perspective offered by \"nohello.net\"."
+          }
+        ]
+      }
+    },
+    "263bd15a-b5ad-4a1b-bb17-bb3c1e6fc99f": {
+      "id": "263bd15a-b5ad-4a1b-bb17-bb3c1e6fc99f",
+      "workflowRunId": "f092a696-db89-4950-83a5-8174f7058b4d",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-04T02:28:11.841Z",
+      "run": {
+        "id": "263bd15a-b5ad-4a1b-bb17-bb3c1e6fc99f",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T02:28:11.852Z",
+        "completedAt": "2025-03-04T02:28:12.344Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://en.wikipedia.org/wiki/Brooklyn_Nine-Nine",
+                "title": "Brooklyn Nine-Nine - Wikipedia",
+                "description": "Brooklyn Nine-Nine ... Brooklyn Nine-Nine is an American police procedural sitcom television series that aired on Fox, and later on NBC, from September 17, 2013, ...",
+                "content": "Brooklyn Nine-Nine ... Brooklyn Nine-Nine is an American police procedural sitcom television series that aired on Fox, and later on NBC, from September 17, 2013,&nbsp;..."
+              },
+              {
+                "url": "https://www.imdb.com/title/tt2467372/",
+                "title": "Brooklyn Nine-Nine (TV Series 2013–2021) - IMDb",
+                "description": "Storyline. Edit. Captain Ray Holt takes over Brooklyn's 99th precinct, which includes Detective Jake Peralta, a talented but carefree detective who's used to ...",
+                "content": "Storyline. Edit. Captain Ray Holt takes over Brooklyn&#39;s 99th precinct, which includes Detective Jake Peralta, a talented but carefree detective who&#39;s used to&nbsp;..."
+              },
+              {
+                "url": "https://www.netflix.com/title/70281562",
+                "title": "Watch Brooklyn Nine-Nine | Netflix",
+                "description": "Easygoing Brooklyn police detective Jake Peralta must learn to follow the rules and be a team player when his squad gets an exacting new captain.",
+                "content": "Easygoing Brooklyn police detective Jake Peralta must learn to follow the rules and be a team player when his squad gets an exacting new captain."
+              },
+              {
+                "url": "https://www.reddit.com/r/psych/comments/827jo6/brooklyn_99/",
+                "title": "Brooklyn 99 : r/psych",
+                "description": "Mar 5, 2018 ... Main character played by Samberg reminds me of Shawn, irreverent, goofy, doesn't take his job seriously but always solves the crimes others can't.",
+                "content": "Mar 5, 2018 ... Main character played by Samberg reminds me of Shawn, irreverent, goofy, doesn&#39;t take his job seriously but always solves the crimes others can&#39;t."
+              },
+              {
+                "url": "https://ideas.lego.com/projects/92702ac1-9d75-4770-bd87-9b32eadd7fc1",
+                "title": "Brooklyn Nine-Nine - LEGO IDEAS",
+                "description": "Nov 29, 2024 ... This set includes: Iconic Locations, The Squad, This set comes with the 9 main characters from the show, Easter Eggs and Info.",
+                "content": "Nov 29, 2024 ... This set includes: Iconic Locations, The Squad, This set comes with the 9 main characters from the show, Easter Eggs and Info."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "70e39dc2-ec01-43bf-87f0-90362dddc63a": {
+      "id": "70e39dc2-ec01-43bf-87f0-90362dddc63a",
+      "workflowRunId": "f092a696-db89-4950-83a5-8174f7058b4d",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-04T02:28:11.845Z",
+      "run": {
+        "id": "70e39dc2-ec01-43bf-87f0-90362dddc63a",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T02:28:12.357Z",
+        "completedAt": "2025-03-04T02:28:16.567Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "Brooklyn Nine-Nine is an American police procedural sitcom that aired from 2013 to 2021, initially on Fox and later on NBC. The show centers on the 99th precinct in Brooklyn and the dynamic between its detectives, particularly the talented but immature Jake Peralta and his new, exacting captain, Ray Holt.  Peralta must learn to be a team player and follow rules under Holt's leadership. The series is characterized by its comedic nature, featuring an irreverent and goofy main character who, despite his antics, is a capable detective. The show's popularity is further highlighted by the existence of a fan-created LEGO set based on its iconic locations and characters."
+          }
+        ]
+      }
+    },
+    "25a2f2c5-076b-45b3-9fd2-6e00f12fd522": {
+      "id": "25a2f2c5-076b-45b3-9fd2-6e00f12fd522",
+      "workflowRunId": "94be7ba8-5ad7-4d5b-91d2-406a28134042",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T02:33:03.598Z",
+      "run": {
+        "id": "25a2f2c5-076b-45b3-9fd2-6e00f12fd522",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "05bf0426-1bf0-4e61-b734-550d285f65d2": {
+      "id": "05bf0426-1bf0-4e61-b734-550d285f65d2",
+      "workflowRunId": "94be7ba8-5ad7-4d5b-91d2-406a28134042",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T02:33:03.602Z",
+      "run": {
+        "id": "05bf0426-1bf0-4e61-b734-550d285f65d2",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "fefa3083-08a5-4be1-bde4-750da3a918b8": {
+      "id": "fefa3083-08a5-4be1-bde4-750da3a918b8",
+      "workflowRunId": "91774b62-468c-4f80-9a34-bc4f08b10c77",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T02:37:20.285Z",
+      "run": {
+        "id": "fefa3083-08a5-4be1-bde4-750da3a918b8",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "3332ba3d-3914-4667-91fc-5d1895e8bc25": {
+      "id": "3332ba3d-3914-4667-91fc-5d1895e8bc25",
+      "workflowRunId": "91774b62-468c-4f80-9a34-bc4f08b10c77",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T02:37:20.289Z",
+      "run": {
+        "id": "3332ba3d-3914-4667-91fc-5d1895e8bc25",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "d3d90e89-3759-4225-9ec2-33ca93ebad75": {
+      "id": "d3d90e89-3759-4225-9ec2-33ca93ebad75",
+      "workflowRunId": "96731b1f-1cff-4f80-a04c-5bf0cf30ad1d",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T02:37:41.919Z",
+      "run": {
+        "id": "d3d90e89-3759-4225-9ec2-33ca93ebad75",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "fe696939-9588-4040-881c-82c06c6ad111": {
+      "id": "fe696939-9588-4040-881c-82c06c6ad111",
+      "workflowRunId": "96731b1f-1cff-4f80-a04c-5bf0cf30ad1d",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T02:37:41.923Z",
+      "run": {
+        "id": "fe696939-9588-4040-881c-82c06c6ad111",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "428980bb-318d-4d2a-ba62-72ed30c957be": {
+      "id": "428980bb-318d-4d2a-ba62-72ed30c957be",
+      "workflowRunId": "1ed3ad8b-0adf-4459-95d2-278695ebf5d8",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T02:40:41.897Z",
+      "run": {
+        "id": "428980bb-318d-4d2a-ba62-72ed30c957be",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "e6898475-6d60-4d2f-9fda-d07002691693": {
+      "id": "e6898475-6d60-4d2f-9fda-d07002691693",
+      "workflowRunId": "1ed3ad8b-0adf-4459-95d2-278695ebf5d8",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T02:40:41.902Z",
+      "run": {
+        "id": "e6898475-6d60-4d2f-9fda-d07002691693",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "bfce0d91-9974-4f37-858f-0e687dcab45e": {
+      "id": "bfce0d91-9974-4f37-858f-0e687dcab45e",
+      "workflowRunId": "06764907-2ccd-41d3-8d5e-390ac7204564",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T02:53:32.790Z",
+      "run": {
+        "id": "bfce0d91-9974-4f37-858f-0e687dcab45e",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "180a97d8-2e71-491a-9b2d-5d220eef57d9": {
+      "id": "180a97d8-2e71-491a-9b2d-5d220eef57d9",
+      "workflowRunId": "06764907-2ccd-41d3-8d5e-390ac7204564",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T02:53:32.794Z",
+      "run": {
+        "id": "180a97d8-2e71-491a-9b2d-5d220eef57d9",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "cfb03591-ba74-4ebd-aa1b-3a6645ec64f3": {
+      "id": "cfb03591-ba74-4ebd-aa1b-3a6645ec64f3",
+      "workflowRunId": "c6887de0-c12b-4403-94d1-593093327348",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T03:02:25.454Z",
+      "run": {
+        "id": "cfb03591-ba74-4ebd-aa1b-3a6645ec64f3",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "c885010e-4b21-4876-8331-937227511d93": {
+      "id": "c885010e-4b21-4876-8331-937227511d93",
+      "workflowRunId": "c6887de0-c12b-4403-94d1-593093327348",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T03:02:25.459Z",
+      "run": {
+        "id": "c885010e-4b21-4876-8331-937227511d93",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "9f8ecc70-9909-4ffb-b584-10f7a8d8250c": {
+      "id": "9f8ecc70-9909-4ffb-b584-10f7a8d8250c",
+      "workflowRunId": "73b9d147-604d-4bd0-95a2-629f2b93f8f6",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T03:05:56.804Z",
+      "run": {
+        "id": "9f8ecc70-9909-4ffb-b584-10f7a8d8250c",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "30a0020f-6619-419b-8e22-6a3f50b0813f": {
+      "id": "30a0020f-6619-419b-8e22-6a3f50b0813f",
+      "workflowRunId": "73b9d147-604d-4bd0-95a2-629f2b93f8f6",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T03:05:56.809Z",
+      "run": {
+        "id": "30a0020f-6619-419b-8e22-6a3f50b0813f",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "26350022-3119-45da-9765-bf8a25606379": {
+      "id": "26350022-3119-45da-9765-bf8a25606379",
+      "workflowRunId": "bcea6359-30a7-4591-b163-ecd0b9aca1b6",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T12:48:08.414Z",
+      "run": {
+        "id": "26350022-3119-45da-9765-bf8a25606379",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "284f6884-7165-4b34-bbfb-db452dd8ffd8": {
+      "id": "284f6884-7165-4b34-bbfb-db452dd8ffd8",
+      "workflowRunId": "bcea6359-30a7-4591-b163-ecd0b9aca1b6",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T12:48:08.420Z",
+      "run": {
+        "id": "284f6884-7165-4b34-bbfb-db452dd8ffd8",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "56243117-40b2-48c6-8be0-68b404e7b661": {
+      "id": "56243117-40b2-48c6-8be0-68b404e7b661",
+      "workflowRunId": "b63fec4c-05b2-4568-aa10-aa7b8fcd16a7",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T12:53:15.282Z",
+      "run": {
+        "id": "56243117-40b2-48c6-8be0-68b404e7b661",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "cf98bbe6-ccea-462e-b6db-b9a9ea35d229": {
+      "id": "cf98bbe6-ccea-462e-b6db-b9a9ea35d229",
+      "workflowRunId": "b63fec4c-05b2-4568-aa10-aa7b8fcd16a7",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T12:53:15.288Z",
+      "run": {
+        "id": "cf98bbe6-ccea-462e-b6db-b9a9ea35d229",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "0b64cce0-2335-4037-b5f2-eba7923cb5a9": {
+      "id": "0b64cce0-2335-4037-b5f2-eba7923cb5a9",
+      "workflowRunId": "3bda668a-6f8b-47ef-b987-6cf0b9a9ec5a",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T12:54:26.535Z",
+      "run": {
+        "id": "0b64cce0-2335-4037-b5f2-eba7923cb5a9",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "86c169a0-74c4-43f1-9ecd-dd8526c814f7": {
+      "id": "86c169a0-74c4-43f1-9ecd-dd8526c814f7",
+      "workflowRunId": "3bda668a-6f8b-47ef-b987-6cf0b9a9ec5a",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T12:54:26.540Z",
+      "run": {
+        "id": "86c169a0-74c4-43f1-9ecd-dd8526c814f7",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "ba36f3fa-1503-4ad0-bdd4-5e96fc050c9b": {
+      "id": "ba36f3fa-1503-4ad0-bdd4-5e96fc050c9b",
+      "workflowRunId": "33d8f209-fd7f-4152-8bcc-08fe18b4fa49",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T12:55:44.539Z",
+      "run": {
+        "id": "ba36f3fa-1503-4ad0-bdd4-5e96fc050c9b",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "fe05e7a9-f8f3-4ef4-b9ae-40eab85ff3a1": {
+      "id": "fe05e7a9-f8f3-4ef4-b9ae-40eab85ff3a1",
+      "workflowRunId": "33d8f209-fd7f-4152-8bcc-08fe18b4fa49",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T12:55:44.544Z",
+      "run": {
+        "id": "fe05e7a9-f8f3-4ef4-b9ae-40eab85ff3a1",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "5e19bba4-a7f7-44c7-8b51-f38507f06d22": {
+      "id": "5e19bba4-a7f7-44c7-8b51-f38507f06d22",
+      "workflowRunId": "57539edf-5779-433c-ba5c-20f21b23f749",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:09:07.621Z",
+      "run": {
+        "id": "5e19bba4-a7f7-44c7-8b51-f38507f06d22",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "88160ca6-0682-45cd-9088-f7fd3957aac9": {
+      "id": "88160ca6-0682-45cd-9088-f7fd3957aac9",
+      "workflowRunId": "57539edf-5779-433c-ba5c-20f21b23f749",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:09:07.626Z",
+      "run": {
+        "id": "88160ca6-0682-45cd-9088-f7fd3957aac9",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "e56893f7-e46d-4842-842d-57afe81acf92": {
+      "id": "e56893f7-e46d-4842-842d-57afe81acf92",
+      "workflowRunId": "04530b4e-3cd5-40ea-9125-6d45cd9f36e2",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:10:39.094Z",
+      "run": {
+        "id": "e56893f7-e46d-4842-842d-57afe81acf92",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "1f481ec8-302e-4341-ad04-e39be71b5e9d": {
+      "id": "1f481ec8-302e-4341-ad04-e39be71b5e9d",
+      "workflowRunId": "04530b4e-3cd5-40ea-9125-6d45cd9f36e2",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:10:39.101Z",
+      "run": {
+        "id": "1f481ec8-302e-4341-ad04-e39be71b5e9d",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "51803a27-424d-4f5a-a7e4-1b08745cda0c": {
+      "id": "51803a27-424d-4f5a-a7e4-1b08745cda0c",
+      "workflowRunId": "b779a072-06c7-47a3-bdc7-5d9d7c81e083",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:11:20.758Z",
+      "run": {
+        "id": "51803a27-424d-4f5a-a7e4-1b08745cda0c",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "fadd393a-df24-42f0-b47f-7b2a9d53a96a": {
+      "id": "fadd393a-df24-42f0-b47f-7b2a9d53a96a",
+      "workflowRunId": "b779a072-06c7-47a3-bdc7-5d9d7c81e083",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:11:20.764Z",
+      "run": {
+        "id": "fadd393a-df24-42f0-b47f-7b2a9d53a96a",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "8f4b9c0e-7e73-49a2-9c65-c1b4dfcfdd8c": {
+      "id": "8f4b9c0e-7e73-49a2-9c65-c1b4dfcfdd8c",
+      "workflowRunId": "b3fe055a-3c65-489d-9506-ec064657b8a5",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:12:37.379Z",
+      "run": {
+        "id": "8f4b9c0e-7e73-49a2-9c65-c1b4dfcfdd8c",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "aa906df2-8aa3-4896-984c-7b2fdc1c926f": {
+      "id": "aa906df2-8aa3-4896-984c-7b2fdc1c926f",
+      "workflowRunId": "b3fe055a-3c65-489d-9506-ec064657b8a5",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:12:37.384Z",
+      "run": {
+        "id": "aa906df2-8aa3-4896-984c-7b2fdc1c926f",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "2c2add1b-ebc8-4940-b257-b06f6204e342": {
+      "id": "2c2add1b-ebc8-4940-b257-b06f6204e342",
+      "workflowRunId": "84acce8b-4218-4dac-b617-6c5da4f12215",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:21:07.579Z",
+      "run": {
+        "id": "2c2add1b-ebc8-4940-b257-b06f6204e342",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "f64fcd67-aa78-4dbc-a59e-b7d12389ee18": {
+      "id": "f64fcd67-aa78-4dbc-a59e-b7d12389ee18",
+      "workflowRunId": "84acce8b-4218-4dac-b617-6c5da4f12215",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:21:07.584Z",
+      "run": {
+        "id": "f64fcd67-aa78-4dbc-a59e-b7d12389ee18",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "51c6858c-1f9d-4e8d-89a2-cbcb9af3b12a": {
+      "id": "51c6858c-1f9d-4e8d-89a2-cbcb9af3b12a",
+      "workflowRunId": "b6a3100c-3daf-44a3-a563-d7060732e402",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:23:59.572Z",
+      "run": {
+        "id": "51c6858c-1f9d-4e8d-89a2-cbcb9af3b12a",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "de8c0181-f349-4b2a-a2d5-b1daba03394c": {
+      "id": "de8c0181-f349-4b2a-a2d5-b1daba03394c",
+      "workflowRunId": "b6a3100c-3daf-44a3-a563-d7060732e402",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:23:59.577Z",
+      "run": {
+        "id": "de8c0181-f349-4b2a-a2d5-b1daba03394c",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "99a8be1c-e03f-402d-9ee4-daba4d685dd1": {
+      "id": "99a8be1c-e03f-402d-9ee4-daba4d685dd1",
+      "workflowRunId": "89b97ddd-954e-4174-8012-e20d4bbba6d6",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:29:45.467Z",
+      "run": {
+        "id": "99a8be1c-e03f-402d-9ee4-daba4d685dd1",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "36473fc9-14fe-4268-bad2-94c39c2c36c5": {
+      "id": "36473fc9-14fe-4268-bad2-94c39c2c36c5",
+      "workflowRunId": "89b97ddd-954e-4174-8012-e20d4bbba6d6",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:29:45.474Z",
+      "run": {
+        "id": "36473fc9-14fe-4268-bad2-94c39c2c36c5",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "86f8619f-3392-431d-835c-c001a643be54": {
+      "id": "86f8619f-3392-431d-835c-c001a643be54",
+      "workflowRunId": "5f9b54af-5b23-46f7-9326-76038608fce3",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:29:54.667Z",
+      "run": {
+        "id": "86f8619f-3392-431d-835c-c001a643be54",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "66b5445b-bbfa-4a9e-86af-d7be4f2b900a": {
+      "id": "66b5445b-bbfa-4a9e-86af-d7be4f2b900a",
+      "workflowRunId": "5f9b54af-5b23-46f7-9326-76038608fce3",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:29:54.673Z",
+      "run": {
+        "id": "66b5445b-bbfa-4a9e-86af-d7be4f2b900a",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "45635387-10de-45aa-9584-2992485ed521": {
+      "id": "45635387-10de-45aa-9584-2992485ed521",
+      "workflowRunId": "03cb4cfe-56c3-4669-9f84-3158d86f3bac",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:31:31.496Z",
+      "run": {
+        "id": "45635387-10de-45aa-9584-2992485ed521",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "3769fed3-394e-4a1f-adfb-262d6418df83": {
+      "id": "3769fed3-394e-4a1f-adfb-262d6418df83",
+      "workflowRunId": "03cb4cfe-56c3-4669-9f84-3158d86f3bac",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:31:31.502Z",
+      "run": {
+        "id": "3769fed3-394e-4a1f-adfb-262d6418df83",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "26a902de-9fe3-462f-a5b3-3fbf6167f513": {
+      "id": "26a902de-9fe3-462f-a5b3-3fbf6167f513",
+      "workflowRunId": "3edc0899-7d4e-4dff-ac03-a21e9eaa6b55",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:31:51.431Z",
+      "run": {
+        "id": "26a902de-9fe3-462f-a5b3-3fbf6167f513",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "a36c35bc-a4f3-45b7-ba75-360c69b175ca": {
+      "id": "a36c35bc-a4f3-45b7-ba75-360c69b175ca",
+      "workflowRunId": "3edc0899-7d4e-4dff-ac03-a21e9eaa6b55",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:31:51.438Z",
+      "run": {
+        "id": "a36c35bc-a4f3-45b7-ba75-360c69b175ca",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "fb9b21c7-daea-4ec8-9861-c3511d6a36d4": {
+      "id": "fb9b21c7-daea-4ec8-9861-c3511d6a36d4",
+      "workflowRunId": "b7264a41-8a3a-4f02-850e-219e8f2e3ab6",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:37:19.525Z",
+      "run": {
+        "id": "fb9b21c7-daea-4ec8-9861-c3511d6a36d4",
+        "taskId": "loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:37:30.887Z",
+        "completedAt": "2025-03-04T13:37:30.898Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"object\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received object\"\n  }\n]"
+      }
+    },
+    "6ca6fc08-0ac9-40cd-919d-f6e8d308feb3": {
+      "id": "6ca6fc08-0ac9-40cd-919d-f6e8d308feb3",
+      "workflowRunId": "b7264a41-8a3a-4f02-850e-219e8f2e3ab6",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:37:19.530Z",
+      "run": {
+        "id": "6ca6fc08-0ac9-40cd-919d-f6e8d308feb3",
+        "taskId": "nested-loop-example",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T13:37:19.537Z",
+        "completedAt": "2025-03-04T13:37:30.873Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "loop-ref-explanation",
+              "description": "Explanation of loop reference system"
+            },
+            "value": "The nested loop reference system is a mechanism for accessing data elements within iterative processes, often used in templating engines, data transformation pipelines, or configuration systems. It provides a way to dynamically refer to data points based on their position within nested loops or hierarchical data structures. \n\nIn the example `{\"loopRefs\":\"loop.$all.refined-draft\"}`, we can break down the reference syntax:\n\n- **`loop`**: This keyword typically signifies that we are operating within a loop context. It acts as an entry point to access elements related to the current iteration or a collection of iterations.\n- **`$all`**: This component usually denotes 'all elements' or 'all items' within the scope defined by 'loop'.  Its specific meaning can vary depending on the system's implementation. It might refer to all items in the current loop, all items in a parent loop, or all items in a specific collection associated with the loop context.\n- **`refined-draft`**: This is likely a property or attribute name. It indicates the specific piece of data you want to retrieve from the elements selected by `loop.$all`. \n\n**Here are a few examples to illustrate how this system might work:**\n\n**Example 1: Accessing 'refined-draft' for all items in a loop**\n\nImagine you have a list of items being processed in a loop, and each item has a 'refined-draft' property:\n\n```json\n[\n  {\"id\": \"item1\", \"name\": \"Product A\", \"refined-draft\": \"Refined description of Product A\"},\n  {\"id\": \"item2\", \"name\": \"Product B\", \"refined-draft\": \"Refined description of Product B\"}\n]\n```\n\nUsing the reference `loop.$all.refined-draft` within this loop context might retrieve an array of all 'refined-draft' values:\n\n```json\n[\n  \"Refined description of Product A\",\n  \"Refined description of Product B\"\n]\n```\n\n**Example 2: Nested Loops and Contextual `$all`**\n\nConsider nested data:\n\n```json\n{\n  \"categories\": [\n    {\n      \"name\": \"Electronics\",\n      \"products\": [\n        {\"name\": \"Laptop\", \"refined-draft\": \"Laptop - final version\"},\n        {\"name\": \"Smartphone\", \"refined-draft\": \"Smartphone - latest draft\"}\n      ]\n    },\n    {\n      \"name\": \"Clothing\",\n      \"products\": [\n        {\"name\": \"Shirt\", \"refined-draft\": \"Shirt - approved version\"}\n      ]\n    }\n  ]\n}\n```\n\nIf you are iterating through 'categories' (outer loop), and then 'products' within each category (inner loop), the meaning of `loop.$all.refined-draft` could depend on where you use it:\n\n- **Outer Loop Context (categories):**  `loop.$all.refined-draft` might not be directly applicable or might refer to all 'refined-draft' properties across all categories (depending on the system's design, it could be ambiguous here).\n- **Inner Loop Context (products within a category):**  Within the loop iterating over 'products' of a category, `loop.$all.refined-draft` could potentially extract all 'refined-draft' values for products within *that specific category*.  However, in this context `$all` might be redundant as you are already in the product loop. A more likely usage would be to access the 'refined-draft' of the *current* product in the inner loop, perhaps using a different syntax (e.g., `loop.current.refined-draft` or just `loop.refined-draft`).\n\n**Example 3: Accessing a specific element (less likely with `$all`)**\n\nWhile `$all` implies all elements, in some systems, `loop` might be combined with other selectors to target specific elements. For instance, a hypothetical `loop.first.refined-draft` could access the 'refined-draft' of the first item in the loop's collection.\n\n**In summary:**\n\nThe nested loop reference system, as exemplified by `loop.$all.refined-draft`, provides a way to access data dynamically within iterative or hierarchical contexts. The exact behavior of `loop` and `$all` depends heavily on the specific system implementing this reference mechanism. It is crucial to consult the documentation of the particular system you are using to understand the precise semantics of these keywords and how they interact with your data structures and processing logic.  The example suggests a way to retrieve a collection of 'refined-draft' values from elements within a defined 'loop' context, but the precise scope and behavior require more context from the system it is used in."
+          }
+        ]
+      }
+    },
+    "9159bdbe-79f9-49b0-b212-21cbfb29cb5a": {
+      "id": "9159bdbe-79f9-49b0-b212-21cbfb29cb5a",
+      "workflowRunId": "e948a43c-162c-45a3-9675-4f2755e3e8fa",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:45:36.787Z",
+      "run": {
+        "id": "9159bdbe-79f9-49b0-b212-21cbfb29cb5a",
+        "taskId": "loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:46:38.821Z",
+        "completedAt": "2025-03-04T13:51:08.623Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"object\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received object\"\n  }\n]"
+      }
+    },
+    "e1e7cbe3-3994-49aa-8889-547515e30ab3": {
+      "id": "e1e7cbe3-3994-49aa-8889-547515e30ab3",
+      "workflowRunId": "e948a43c-162c-45a3-9675-4f2755e3e8fa",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:45:36.794Z",
+      "run": {
+        "id": "e1e7cbe3-3994-49aa-8889-547515e30ab3",
+        "taskId": "nested-loop-example",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T13:45:36.801Z",
+        "completedAt": "2025-03-04T13:46:38.802Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "loop-ref-explanation",
+              "description": "Explanation of loop reference system"
+            },
+            "value": "Nested loop reference systems provide a way to access data and context from different levels of nested loops within a program or configuration. Imagine you have loops inside loops, and you need to refer to something from an outer loop while you are currently inside an inner loop.\n\nLet's break down how this works, using a hypothetical syntax similar to the example 'loop.$all.refined-draft'.\n\n**Core Concept: Loop Context and Scope**\nIn nested loops, each loop creates its own scope or context.  Variables or data defined within a loop are typically scoped to that loop.  A nested loop reference system allows you to 'reach out' from an inner loop's scope to access data in an outer loop's scope.\n\n**Hypothetical Syntax Breakdown (using 'loop.$all.refined-draft' as a guide):**\n\n* **`loop`**: This keyword likely indicates that we are dealing with loop references. It's the starting point for accessing loop-related context.\n* **`.$all`**: This part suggests a way to access all iterations or all available data related to a particular loop.  The `$` symbol often signifies a special variable or keyword, and `.all` implies accessing all elements or a collection.\n* **`.refined-draft`**: This is the specific piece of data or variable you want to access within the loop's context.  In this example, it seems to be referring to something called 'refined-draft'.\n\n**Illustrative Examples (Conceptual):**\n\n**Example 1: Accessing Data from All Iterations of a Loop**\n\nLet's say you have a loop that processes a list of documents and refines drafts for each.\n\n```\ndocuments = [{\"id\": \"doc1\", \"initial-draft\": \"...\"}, {\"id\": \"doc2\", \"initial-draft\": \"...\"}]\n\nloop documents as document:\n  # Process document to create refined draft\n  refined_draft = refine(document[\"initial-draft\"])\n\n  # Store refined draft in the loop's context, maybe accessible via 'loop' reference\n  loop_context.store(\"refined-draft\", refined_draft)\n\n  # ... later, potentially in another step or nested loop ...\n  # Access ALL refined drafts generated in the loop\n  all_refined_drafts = loop.$all.refined-draft  # Hypothetical syntax\n  # all_refined_drafts would be something like [\"refined draft for doc1\", \"refined draft for doc2\"]\n```\nIn this example, `loop.$all.refined-draft` would collect all the `refined_draft` values generated during each iteration of the `documents` loop.\n\n**Example 2: Nested Loops and Referencing Outer Loop Data**\n\nImagine nested loops processing sections and subsections of a document.\n\n```\nsections = [{\"id\": \"sec1\", \"title\": \"Section 1\"}, {\"id\": \"sec2\", \"title\": \"Section 2\"}]\n\nloop sections as section:\n  subsections = get_subsections(section[\"id\"])\n  loop subsections as subsection:\n    # Process subsection\n    processed_subsection = process(subsection, section[\"title\"]) # Accessing section title from outer loop\n\n    # Using a nested loop reference system, you might access the outer section title like:\n    outer_section_title = loop.$parent.section.title # Hypothetical -  accessing parent loop's 'section' and its 'title'\n    print(f\"Processing subsection in section: {outer_section_title}\")\n```\nIn this nested loop scenario, a more sophisticated reference system might allow you to use something like `loop.$parent.section.title` to explicitly access data from the *parent* loop's `section` variable, specifically its `title` property.  `$parent` would indicate moving up one level in the loop nesting.\n\n**Possible Reference Types (Expanding on the Hypothetical):**\n\n* **`loop.$current.<variable>`**: Access the current value of `<variable>` in the current loop iteration.\n* **`loop.$parent.<loop_name>.<variable>`**: Access `<variable>` from the parent loop named `<loop_name>`.\n* **`loop.$all.<variable>`**: Collect all values of `<variable>` generated across all iterations of the current loop.\n* **`loop.$index`**: Get the current loop iteration index.\n* **`loop.$first` / `loop.$last`**: Access data from the first or last iteration.\n\n**In summary, nested loop reference systems are designed to provide structured access to data and context across different levels of nested loops. They offer a powerful way to manage and utilize data generated within loop structures, enabling more complex and interconnected processing within iterative workflows.**\n\nThe specific syntax and available references (like `$all`, `$parent`, etc.) would depend entirely on the particular system or language implementing this feature."
+          }
+        ]
+      }
+    },
+    "ee6a835f-478f-4bbc-9c8a-7858f0945394": {
+      "id": "ee6a835f-478f-4bbc-9c8a-7858f0945394",
+      "workflowRunId": "8ccaedcf-27b9-4ab5-bef6-a2572f291c61",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:51:17.435Z",
+      "run": {
+        "id": "ee6a835f-478f-4bbc-9c8a-7858f0945394",
+        "taskId": "loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T13:53:30.414Z",
+        "completedAt": "2025-03-04T13:53:33.787Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"object\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received object\"\n  }\n]"
+      }
+    },
+    "76a6bc04-b3b3-44eb-be11-0f52ae877e24": {
+      "id": "76a6bc04-b3b3-44eb-be11-0f52ae877e24",
+      "workflowRunId": "8ccaedcf-27b9-4ab5-bef6-a2572f291c61",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:51:17.442Z",
+      "run": {
+        "id": "76a6bc04-b3b3-44eb-be11-0f52ae877e24",
+        "taskId": "nested-loop-example",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T13:51:43.889Z",
+        "completedAt": "2025-03-04T13:53:30.393Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "loop-ref-explanation",
+              "description": "Explanation of loop reference system"
+            },
+            "value": "The nested loop reference system allows you to access and utilize data generated or processed within loop structures, including nested loops. It provides a way to refer to specific iterations or collections of data from loops using a defined syntax. The general format is `loop.[selector].[variable]`, where:\n\n- `loop`:  Indicates that you are referencing a loop's context.\n- `[selector]`: Specifies which iterations or data points within the loop you want to access. Common selectors include:\n    - `$all`: Refers to all iterations of the loop, typically returning a list or array of values.\n    - `$first`: Refers to the first iteration's data.\n    - `$last`: Refers to the last iteration's data.\n    - `[index]`: Refers to a specific iteration by its index (e.g., `loop.0.variable` for the first iteration).\n- `[variable]`: The name of the variable or property you want to retrieve from each selected loop iteration.\n\nFor nested loops, the reference syntax extends to reflect the nesting structure. You might see references like `outerLoop.[selector].innerLoop.[selector].[variable]`, or simplified forms if the context implicitly understands nesting.  Using `loop` repeatedly can often imply navigating through nested loops.\n\n**Example 1: Simple Loop**\n\nImagine a loop processing a list of product names to generate refined descriptions. Let's say the loop variable within each iteration is named `refinedDraft`.\n\nInput Product Names: `[\"Product Alpha\", \"Product Beta\", \"Product Gamma\"]`\n\nLoop Process (Conceptual):\n```\nfor productName in [\"Product Alpha\", \"Product Beta\", \"Product Gamma\"]:\n  refinedDraft = generate_refined_description(productName)\n  # ... loop continues ...\n```\n\nUsing the reference `loop.$all.refined-draft` would retrieve a list containing all the `refinedDraft` values generated in each loop iteration. For instance, it might result in:\n\nOutput (from `loop.$all.refined-draft`):\n`[\"Refined description of Product Alpha\", \"Refined description of Product Beta\", \"Refined description of Product Gamma\"]`\n\n\n**Example 2: Nested Loop**\n\nConsider a scenario with nested loops. An outer loop iterates through regions, and an inner loop iterates through cities within each region. Let's say the inner loop generates a `cityReport` for each city.\n\nRegions: `[\"Region X\", \"Region Y\"]`\nCities in Region X: `[\"City X1\", \"City X2\"]`\nCities in Region Y: `[\"City Y1\", \"City Y2\"]`\n\nLoop Structure (Conceptual):\n```\nfor region in [\"Region X\", \"Region Y\"]:\n  for city in get_cities_in_region(region):\n    cityReport = generate_city_report(city)\n    # ... inner loop continues ...\n  # ... outer loop continues ...\n```\n\nTo access all `cityReport` values generated from *all* cities across *all* regions, you might use a nested loop reference like `loop.$all.loop.$all.cityReport`. This could be interpreted as: \"For all iterations of the outer loop (regions), and for all iterations of the inner loop (cities within each region), get the `cityReport` variable.\"\n\nOutput (from `loop.$all.loop.$all.cityReport`):\n`[\"Report for City X1\", \"Report for City X2\", \"Report for City Y1\", \"Report for City Y2\"]`\n\nIn essence, nested loop references provide a powerful mechanism to access and aggregate data produced during loop processing, enabling you to work with collections of results generated within iterative structures, including complex nested iterations."
+          }
+        ]
+      }
+    },
+    "aad6beaa-d3f4-4f59-9bfa-e49b0cc3fb06": {
+      "id": "aad6beaa-d3f4-4f59-9bfa-e49b0cc3fb06",
+      "workflowRunId": "1448caf8-1537-460f-bf04-db9c7a6d0db5",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T13:53:54.804Z",
+      "run": {
+        "id": "aad6beaa-d3f4-4f59-9bfa-e49b0cc3fb06",
+        "taskId": "loop",
+        "status": "RUNNING",
+        "startedAt": "2025-03-04T13:54:12.461Z",
+        "completedAt": "2025-03-04T13:54:02.663Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"object\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received object\"\n  }\n]"
+      }
+    },
+    "44586c54-6f72-4a86-8e80-2a0669d1cdc6": {
+      "id": "44586c54-6f72-4a86-8e80-2a0669d1cdc6",
+      "workflowRunId": "1448caf8-1537-460f-bf04-db9c7a6d0db5",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T13:53:54.813Z",
+      "run": {
+        "id": "44586c54-6f72-4a86-8e80-2a0669d1cdc6",
+        "taskId": "nested-loop-example",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T13:53:58.311Z",
+        "completedAt": "2025-03-04T13:54:12.444Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "loop-ref-explanation",
+              "description": "Explanation of loop reference system"
+            },
+            "value": {
+              "explanation": "Nested loop references provide a mechanism to access data generated or processed within loops, especially in nested loop scenarios. They allow you to dynamically refer to outputs from previous loop iterations or specific elements within a loop's scope. The provided example 'loop.$all.refined-draft' demonstrates a common pattern.",
+              "syntax_breakdown": {
+                "loop_keyword": "\"loop\"",
+                "all_selector": "\"$all\"",
+                "property_name": "\"refined-draft\""
+              },
+              "interpretation": "The reference 'loop.$all.refined-draft' is interpreted as follows:\n\n1. **\"loop\"**:  This keyword signifies that you are referencing data from a loop context. It usually refers to the nearest enclosing loop in scope where this reference is used.\n2. **\"$all\"**: This is a selector that specifies *which* items from the loop's output you want to access. \"$all\" typically indicates that you want to access all the items generated or processed in the current loop iteration.\n3. **\"refined-draft\"**: This is the name of a property or attribute that you want to extract from each item selected by \"$all\".  It assumes that each item in the loop's output is an object or a structure that contains a property named \"refined-draft\".",
+              "example_scenario": {
+                "description": "Consider a scenario where you have a loop that processes a list of documents. Within this loop, there's a nested loop that refines each document draft multiple times. You want to access the 'refined-draft' from the *outer loop* for all processed documents.",
+                "conceptual_loop_structure": "Outer Loop (Documents):\n  - For each document:\n    - Nested Loop (Refinement):\n      - ... refine draft ...\n    - Output from Nested Loop: 'refined-draft' for the document\n\nReference: 'loop.$all.refined-draft' (used outside the loops, but in a context where loop data is accessible)",
+                "json_context_example": {
+                  "loop_data": [
+                    {
+                      "documentId": "doc1",
+                      "refined-draft": "Refined draft of document 1"
+                    },
+                    {
+                      "documentId": "doc2",
+                      "refined-draft": "Refined draft of document 2"
+                    },
+                    {
+                      "documentId": "doc3",
+                      "refined-draft": "Refined draft of document 3"
+                    }
+                  ],
+                  "reference_evaluation": "When 'loop.$all.refined-draft' is evaluated in a context where 'loop_data' represents the output of a loop, it would resolve to an array of 'refined-draft' values:"
+                },
+                "reference_result": [
+                  "Refined draft of document 1",
+                  "Refined draft of document 2",
+                  "Refined draft of document 3"
+                ],
+                "nested_loop_context": "In a true nested loop scenario, the 'loop' keyword would typically refer to the *innermost* loop by default. To access data from an *outer* loop, the reference syntax might be extended (e.g., using parent loop identifiers or indexed loop access if the system supports it). However, in the given example 'loop.$all.refined-draft' without further context, it's most likely referring to accessing 'refined-draft' from the immediate loop context where this reference is being used."
+              },
+              "summary": "Nested loop references, like 'loop.$all.refined-draft', are powerful tools for accessing and manipulating data generated within iterative processes. The specific syntax and behavior can vary depending on the system implementing them, but the core idea is to provide a way to dynamically refer to loop outputs, making complex data transformations and workflows easier to manage."
+            }
+          }
+        ]
+      }
+    },
+    "733b2a9b-528b-42a4-b831-1e6dc0acca84": {
+      "id": "733b2a9b-528b-42a4-b831-1e6dc0acca84",
+      "workflowRunId": "933222c8-5334-4563-8aee-efca83b91911",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T14:03:00.626Z",
+      "run": {
+        "id": "733b2a9b-528b-42a4-b831-1e6dc0acca84",
+        "taskId": "loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:04:58.386Z",
+        "completedAt": "2025-03-04T14:05:14.407Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"object\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received object\"\n  }\n]"
+      }
+    },
+    "92f72120-f408-42c6-a4e8-e79daab115fe": {
+      "id": "92f72120-f408-42c6-a4e8-e79daab115fe",
+      "workflowRunId": "933222c8-5334-4563-8aee-efca83b91911",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T14:03:00.634Z",
+      "run": {
+        "id": "92f72120-f408-42c6-a4e8-e79daab115fe",
+        "taskId": "nested-loop-example",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T14:03:13.117Z",
+        "completedAt": "2025-03-04T14:04:58.368Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "loop-ref-explanation",
+              "description": "Explanation of loop reference system"
+            },
+            "value": "The nested loop reference system, as exemplified by `loop.$all.refined-draft`, provides a way to access data or elements generated within nested iterative processes, often represented as loops in programming or hierarchical data structures. It uses a dot-notation syntax to navigate and specify elements within these nested contexts.\n\nLet's break down the example `loop.$all.refined-draft`:\n\n*   **`loop`**: This generally signifies the outermost loop or the current iterative context. It acts as the starting point for the reference.\n*   **`$all`**: This is likely a special keyword indicating 'all' elements or iterations within the scope of the preceding level (`loop` in this case). It suggests selecting from all iterations of the loop.\n*   **`refined-draft`**: This is a specific identifier or property name. It refers to a particular element or attribute being targeted within the loop's iterations.  It could represent a stage in a process, a type of data generated, or a specific output.\n\n**In essence, `loop.$all.refined-draft` means: \"Within each iteration of the 'loop' context, select all elements that are identified as 'refined-draft'.\"\n\nHere are a few examples to illustrate how this system might work in different scenarios:\n\n**Example 1: Document Drafting Process**\nImagine a process that generates document drafts in categories:\n\n*   **Outer Loop (Categories):**  'reports', 'proposals', 'memos'\n*   **Inner Process (Draft Stages within each category):** 'initial-draft', 'revised-draft', 'refined-draft', 'final-draft'\n\nUsing the reference system:\n    *   `loop.$all.refined-draft`:  Would retrieve all 'refined-draft' versions from 'reports', 'proposals', and 'memos'.\n    *   `loop.$all.final-draft`: Would retrieve all 'final-draft' versions from all categories.\n\n**Example 2: Data Processing in Nested Loops**\nConsider processing data with nested loops:\n\n```\nfor each dataset in datasets:\n    for each item in dataset:\n        process(item)\n        generate output as 'processed-item'\n        if condition_met(processed_item):\n            generate output as 'refined-item'\n```\n\nIn this scenario:\n    *   `loop.$all.processed-item`: Might refer to all 'processed-item' outputs generated in the inner loop across all datasets.\n    *   `loop.$all.refined-item`: Might refer to all 'refined-item' outputs generated when the condition is met, across all datasets.\n\n**Key Takeaways:**\n\n*   **Hierarchical Access:** The system allows accessing data within nested contexts using dot notation.\n*   **Keyword-Based Selection:** Keywords like `$all` provide flexible ways to select groups of elements within loops.\n*   **Contextual References:**  'loop' serves as a starting point, establishing the context of iteration for the reference.\n\nThe exact behavior of `$all` and other potential keywords would depend on the specific implementation of this nested loop reference system. However, the core principle is to provide a structured way to access elements generated within iterative, potentially nested, processes."
+          }
+        ]
+      }
+    },
+    "52a7189f-f453-47d2-8b27-cb147e5c74f7": {
+      "id": "52a7189f-f453-47d2-8b27-cb147e5c74f7",
+      "workflowRunId": "45d5c857-2169-40f1-91f7-c09c3aa1ad14",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T14:05:52.450Z",
+      "run": {
+        "id": "52a7189f-f453-47d2-8b27-cb147e5c74f7",
+        "taskId": "loop",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "363922bb-942b-43d3-9992-857ff0c44e05": {
+      "id": "363922bb-942b-43d3-9992-857ff0c44e05",
+      "workflowRunId": "45d5c857-2169-40f1-91f7-c09c3aa1ad14",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T14:05:52.457Z",
+      "run": {
+        "id": "363922bb-942b-43d3-9992-857ff0c44e05",
+        "taskId": "nested-loop-example",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "e6a6dafc-9589-4273-b384-9c18256070d5": {
+      "id": "e6a6dafc-9589-4273-b384-9c18256070d5",
+      "workflowRunId": "61d983fa-1666-4600-a06b-69b911667e67",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T14:11:06.002Z",
+      "run": {
+        "id": "e6a6dafc-9589-4273-b384-9c18256070d5",
+        "taskId": "loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:11:15.163Z",
+        "completedAt": "2025-03-04T14:11:15.175Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"string\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received string\"\n  }\n]"
+      }
+    },
+    "a7fc63e7-0afd-4cc3-b63a-8f0af5156a5f": {
+      "id": "a7fc63e7-0afd-4cc3-b63a-8f0af5156a5f",
+      "workflowRunId": "61d983fa-1666-4600-a06b-69b911667e67",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T14:11:06.007Z",
+      "run": {
+        "id": "a7fc63e7-0afd-4cc3-b63a-8f0af5156a5f",
+        "taskId": "nested-loop-example",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T14:11:06.015Z",
+        "completedAt": "2025-03-04T14:11:15.149Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "loop-ref-explanation",
+              "description": "Explanation of loop reference system"
+            },
+            "value": "The nested loop reference system, as hinted by the example 'loop.$all.refined-draft', provides a string-based way to access specific data points generated within loops, particularly in scenarios involving iterative processes or nested loop structures.  It acts as a path to pinpoint desired information within the loop's execution context.\n\nLet's break down the example 'loop.$all.refined-draft':\n\n* **`loop`**: This likely represents the loop context itself. It signifies that the reference is related to data generated within a loop. It's the starting point of the reference path.\n* **`$all`**: This keyword suggests 'all iterations' or 'all elements' of the loop. It indicates that we are interested in data from every element processed by the loop.\n* **`refined-draft`**: This is likely a specific property, stage, or identifier within each loop iteration.  It represents the particular piece of data we want to access from each element in the loop. In this case, it probably refers to a 'refined draft' generated or associated with each loop element.\n\n**Analogy and Example:**\n\nImagine a process that iterates through a list of documents, and for each document, it generates an initial draft and then refines it. Let's represent this conceptually:\n\n```\ndocuments = [\"Document A\", \"Document B\", \"Document C\"]\nloop:\n  for document in documents:\n    initial_draft = generate_initial_draft(document)\n    refined_draft = refine_draft(initial_draft)\n    # ... (store or process drafts)\n```\n\nIn this scenario, `\"loop.$all.refined-draft\"` would be interpreted as:\n\n\"For every iteration of the 'loop' (i.e., for each document), retrieve the 'refined_draft' that was generated.\"\n\n**Conceptual Result:**\n\nUsing the reference `\"loop.$all.refined-draft\"` would effectively give you a collection of all the 'refined drafts' generated for each document in the 'documents' list.  It's a concise way to access a specific piece of data ('refined-draft') across all elements processed within the 'loop'.\n\n**In summary, the nested loop reference system uses a structured string to navigate and extract data from loop iterations, allowing for targeted access to information generated during iterative processes. The components of the string define the scope (loop), the extent ($all), and the specific data point (refined-draft) of interest.**"
+          }
+        ]
+      }
+    },
+    "16ab1607-0630-45e8-bd32-bb0f4f94c041": {
+      "id": "16ab1607-0630-45e8-bd32-bb0f4f94c041",
+      "workflowRunId": "31499a53-4607-4fa2-b7a9-004bb5e88cff",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T14:14:01.001Z",
+      "run": {
+        "id": "16ab1607-0630-45e8-bd32-bb0f4f94c041",
+        "taskId": "loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:14:08.822Z",
+        "completedAt": "2025-03-04T14:14:08.836Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"maxIterations\" in LOOP task loop: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"string\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected number, received string\"\n  }\n]"
+      }
+    },
+    "2356b10c-fdb9-4d7a-9dbe-698d9d60b616": {
+      "id": "2356b10c-fdb9-4d7a-9dbe-698d9d60b616",
+      "workflowRunId": "31499a53-4607-4fa2-b7a9-004bb5e88cff",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T14:14:01.007Z",
+      "run": {
+        "id": "2356b10c-fdb9-4d7a-9dbe-698d9d60b616",
+        "taskId": "nested-loop-example",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T14:14:01.013Z",
+        "completedAt": "2025-03-04T14:14:08.803Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "loop-ref-explanation",
+              "description": "Explanation of loop reference system"
+            },
+            "value": "Nested loop reference systems provide a way to access data generated or processed within loops, particularly in situations where loops are nested or data is structured hierarchically within loop iterations. They offer a dynamic and flexible way to refer to specific outputs from different loop stages without hardcoding indices or assuming a fixed structure beforehand.\n\n**Core Concepts:**\n\n* **Loop Context:** Within a loop execution, there's a 'context' that holds the data generated or processed in that iteration. This context can be referenced using a designated keyword, often `loop`.\n* **Loop Stages/Names:**  Loops might be named or implicitly staged (e.g., outer and inner loops). These names or stages become part of the reference path.\n* **Selectors/Filters:** To pinpoint specific data within a loop's context, selectors or filters are used. Common selectors include:\n    * `$all`: Refers to all iterations or outputs within a loop.\n    * `$last`: Refers to the output of the last iteration.\n    * `$index(N)`: Refers to the output of the N-th iteration (0-indexed).\n    * Named outputs:  Loops can be designed to produce named outputs (e.g., `refined-draft` in the example), which can be directly referenced.\n* **Nested References:** For nested loops, references are chained together to navigate through the loop hierarchy. Outer loop references precede inner loop references in the path.\n\n**Example Breakdown (using the provided context `{\"loopRefs\":\"loop.$all.refined-draft\"}`):**\n\nLet's imagine a scenario with a nested loop:\n\n```\nOuter Loop (generating 'drafts'):\n  For each item in 'ideas':\n    Inner Loop (refining 'drafts'):\n      For each refinement step:\n        Generate 'refined-draft'\n    Output: 'refined-draft' (last refined version)\n```\n\nIn this structure:\n\n* **`loop`**:  Represents the current loop context (could be outer or inner loop depending on where the reference is used).\n* **`$all`**:  In this context, applied to the *outer* loop, `$all` would mean 'access data from *all iterations* of the outer loop'.\n* **`.refined-draft`**: This part specifies that we are interested in the output named 'refined-draft' from each iteration. It's assumed that each iteration of the *outer* loop produces a 'refined-draft' (likely the output of the inner refinement loop).\n\n**Putting it together: `loop.$all.refined-draft`**\n\nThis reference, when evaluated in a context *outside* of the loops, effectively means:\n\n\"Get the 'refined-draft' output from *each iteration* of the loop (presumably the outer loop in this scenario).\"\n\n**Concrete Example:**\n\nLet's say the outer loop iterates through ideas 'A', 'B', and 'C'. And for each idea, the inner loop refines it, producing a 'refined-draft'.\n\nIf the outer loop iterations produce these 'refined-draft' values:\n\n* Idea 'A' -> Refined Draft: \"Draft A Refined\"\n* Idea 'B' -> Refined Draft: \"Draft B Refined\"\n* Idea 'C' -> Refined Draft: \"Draft C Refined\"\n\nThen, the reference `loop.$all.refined-draft` would resolve to a list (or array) containing:\n\n`[\"Draft A Refined\", \"Draft B Refined\", \"Draft C Refined\"]`\n\n**More Complex Nested Example:**\n\n```\nMain Loop (groups):\n  For each 'group' in 'groups_list':\n    Sub Loop (users):\n      For each 'user' in 'group.users':\n        Process user data\n        Output: 'user-summary'\n    Output (for each group): 'group-summary' (containing list of 'user-summary' values)\n```\n\nReferences:\n\n* `loop.$all.group-summary`:  Gets all 'group-summary' outputs from the main 'groups' loop.\n* `loop.$last.group-summary`: Gets the 'group-summary' from the *last* group processed.\n* `loop.$all.group-summary.$all.user-summary`:  This is a *nested* reference. It means:\n    1. `loop.$all.group-summary`: Get all 'group-summary' outputs (which are themselves likely lists of user summaries).\n    2. `.$all.user-summary`:  *For each* 'group-summary' obtained in step 1, access *all* 'user-summary' values within it.\n\nThis nested reference would effectively flatten the nested structure and provide a list of *all* 'user-summary' values across all groups.\n\n**In summary:** Nested loop references are powerful tools for accessing and manipulating data generated within iterative processes. Understanding the loop context, stages, and selectors is key to effectively using them to extract the desired information from complex loop structures."
+          }
+        ]
+      }
+    },
+    "e602d15b-28aa-4e7d-870b-2cbc01da0647": {
+      "id": "e602d15b-28aa-4e7d-870b-2cbc01da0647",
+      "workflowRunId": "bef0fe2b-8a39-4d01-a0bf-c277cc9849e2",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T14:17:11.866Z",
+      "run": {
+        "id": "e602d15b-28aa-4e7d-870b-2cbc01da0647",
+        "taskId": "loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:17:19.808Z",
+        "completedAt": "2025-03-04T14:17:19.821Z",
+        "output": null,
+        "error": "Task execution failed for LOOP task loop: Loop iteration 0 failed: Error: Invalid loop reference format: outer-loop.2.inner-loop.$current-1.some-output"
+      }
+    },
+    "5d8d0afd-7174-4158-845f-2711fbfffdca": {
+      "id": "5d8d0afd-7174-4158-845f-2711fbfffdca",
+      "workflowRunId": "bef0fe2b-8a39-4d01-a0bf-c277cc9849e2",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T14:17:11.871Z",
+      "run": {
+        "id": "5d8d0afd-7174-4158-845f-2711fbfffdca",
+        "taskId": "nested-loop-example",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T14:17:11.876Z",
+        "completedAt": "2025-03-04T14:17:19.794Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "loop-ref-explanation",
+              "description": "Explanation of loop reference system"
+            },
+            "value": {
+              "explanation": "A nested loop reference system allows you to access data generated within loops, including nested loops, by using a structured referencing syntax. This system is particularly useful when you need to utilize outputs or intermediate values from loop iterations in subsequent steps or outside of the loop's immediate scope. The syntax typically involves a keyword (like 'loop') followed by selectors that specify the target loop and the desired data within that loop iteration.",
+              "syntax": "The general syntax often follows a pattern like: `loop.<loop_selector>.<data_selector>`. \n\n- `loop`:  Keyword indicating a loop reference.\n- `<loop_selector>`:  Specifies which loop to target. Common selectors include:\n    - `$all`: Refers to all iterations of the loop.\n    - `$last`: Refers to the last iteration of the loop.\n    - `$first`: Refers to the first iteration of the loop.\n    - `$index[n]`: Refers to the nth iteration (e.g., `$index[0]` for the first).\n- `<data_selector>`: Specifies the data to retrieve from the selected loop iteration(s). This could be a variable name, output field, or a predefined keyword like 'result', 'draft', 'refined-draft', etc. representing different stages of processing within the loop.",
+              "examples": [
+                {
+                  "scenario": "Referencing all 'refined-draft' outputs from all iterations of a single loop.",
+                  "reference": "`loop.$all.refined-draft`",
+                  "meaning": "This reference retrieves all 'refined-draft' outputs generated in each iteration of the loop. The result would typically be an array or list containing the 'refined-draft' values from every loop iteration."
+                },
+                {
+                  "scenario": "Referencing the 'refined-draft' output from the last iteration of a single loop.",
+                  "reference": "`loop.$last.refined-draft`",
+                  "meaning": "This reference retrieves only the 'refined-draft' output from the final iteration of the loop. This is useful when you are interested in the result of the loop after it has completed all its iterations."
+                },
+                {
+                  "scenario": "Referencing a specific output ('intermediate-result') from the second iteration (index 1) of a single loop.",
+                  "reference": "`loop.$index[1].intermediate-result`",
+                  "meaning": "This reference targets the 'intermediate-result' generated specifically in the second iteration of the loop (remembering that indexing usually starts from 0). This allows access to data from a particular iteration."
+                },
+                {
+                  "scenario": "Referencing outputs from a nested loop scenario (assuming an outer loop and an inner loop). Let's say the inner loop's outputs are needed and are named 'inner-loop-output'. To access all 'inner-loop-output' from all iterations of the inner loop within each iteration of the outer loop (or after all outer loop iterations have completed, depending on context), you might use a reference like:",
+                  "reference": "`loop.$all.inner-loop.$all.inner-loop-output`",
+                  "meaning": "This example demonstrates a potential syntax for nested loops. It attempts to access 'inner-loop-output' from all iterations (`$all`) of the 'inner-loop' within all iterations (`$all`) of the 'outer' loop (represented by the first 'loop' and `$all`). The exact interpretation and validity of such a nested reference would depend on the specific implementation of the loop reference system.  A simpler approach in some systems might be to directly target the inner loop if it's uniquely identifiable, e.g., if 'inner-loop' is a defined name for the inner loop itself.  In that case, `inner-loop.$all.inner-loop-output` might be sufficient if 'inner-loop' is a valid identifier for the inner loop context."
+                },
+                {
+                  "scenario": "Accessing a summary statistic (e.g., 'average') calculated across all iterations of a loop. This assumes the loop system provides built-in aggregations.",
+                  "reference": "`loop.$all.average.refined-draft` (Illustrative, system dependent)",
+                  "meaning": "Some advanced loop reference systems might support aggregate functions. This illustrative example suggests accessing the 'average' of 'refined-draft' values across all iterations. The availability and syntax of such features are system-specific."
+                }
+              ],
+              "note": "The exact syntax and available selectors may vary depending on the specific loop reference system being used. Always consult the documentation for your particular system to understand the supported features and syntax conventions."
+            }
+          }
+        ]
+      }
+    },
+    "52e2b9a7-fb9b-4a4a-baca-43294eefa09c": {
+      "id": "52e2b9a7-fb9b-4a4a-baca-43294eefa09c",
+      "workflowRunId": "b47d5f57-5909-42b1-a858-ec2127b527e3",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T14:20:23.583Z",
+      "run": {
+        "id": "52e2b9a7-fb9b-4a4a-baca-43294eefa09c",
+        "taskId": "loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:20:31.998Z",
+        "completedAt": "2025-03-04T14:20:32.008Z",
+        "output": null,
+        "error": "Task execution failed for LOOP task loop: Loop iteration 0 failed: Error: Invalid loop reference format: outer-loop.2.inner-loop.$current-1.some-output"
+      }
+    },
+    "ed661c1b-7cbb-4998-98bb-9b866b66dc5e": {
+      "id": "ed661c1b-7cbb-4998-98bb-9b866b66dc5e",
+      "workflowRunId": "b47d5f57-5909-42b1-a858-ec2127b527e3",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T14:20:23.588Z",
+      "run": {
+        "id": "ed661c1b-7cbb-4998-98bb-9b866b66dc5e",
+        "taskId": "nested-loop-example",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T14:20:23.594Z",
+        "completedAt": "2025-03-04T14:20:31.989Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "loop-ref-explanation",
+              "description": "Explanation of loop reference system"
+            },
+            "value": "The nested loop reference system allows you to access data generated or processed within iterative loops. It uses a dot-notation string to pinpoint specific elements or properties within these loops.  The provided example `loop.$all.refined-draft` illustrates a common pattern.\n\nLet's break down how it typically works:\n\n**1. `loop` Keyword:** This keyword is the starting point of the reference. It signifies that you are referring to something within the context of a loop.  It indicates that the system needs to look for data generated by a loop construct.\n\n**2. Loop Scope Specifier (e.g., `$all`):**  This part specifies *which* elements from the loop you want to access.  `$all` is a common specifier meaning 'all elements' or 'all iterations' of the loop. Other possible specifiers (though not explicitly in the example, but conceptually possible) could be:\n    * `$first`:  The first element of the loop.\n    * `$last`: The last element of the loop.\n    * `$index[n]`: The element at a specific index `n` (e.g., `$index[0]` for the first, `$index[1]` for the second).\n    * `$condition[expression]`: Elements that satisfy a certain condition (e.g., `$condition[status=completed]`).\n\n**3. Property Name (e.g., `refined-draft`):** This is the name of the property or attribute you want to extract from each element selected by the loop scope specifier. In the example, it's assumed that each element in the loop has a property called `refined-draft`.\n\n**Example 1: Accessing 'refined-draft' from all elements of a single loop**\n\nImagine a loop that processes a list of draft documents. In each iteration, the loop refines the draft. Let's say the loop produces a collection of objects like this:\n\n```json\n[\n  {\"id\": \"draft1\", \"initial-draft\": \"...\", \"refined-draft\": \"...refined content of draft1...\"},\n  {\"id\": \"draft2\", \"initial-draft\": \"...\", \"refined-draft\": \"...refined content of draft2...\"},\n  {\"id\": \"draft3\", \"initial-draft\": \"...\", \"refined-draft\": \"...refined content of draft3...\"}\n]\n```\n\nThe reference `loop.$all.refined-draft` would extract the `refined-draft` property from *each* object in this loop's output, resulting in something like:\n\n```json\n[\n  \"...refined content of draft1...\",\n  \"...refined content of draft2...\",\n  \"...refined content of draft3...\"\n]\n```\n\n**Example 2:  Hypothetical Nested Loops (Conceptual)**\n\nWhile the example context only shows a single level `loop.$all...`, let's imagine a scenario with nested loops for demonstration. Suppose you have a loop processing projects, and within each project, there's a nested loop processing tasks.\n\nTo access a property from a nested loop, the reference system *might* extend like this (this is speculative as the initial example is single-level):\n\n`loop.projects.$all.tasks.$all.task-description`\n\nHere, `loop.projects.$all` could refer to all projects processed in the outer loop.  Then, `.tasks.$all` within that context might refer to all tasks within each project. Finally, `.task-description` would extract the 'task-description' from each task.\n\n**In summary:**\n\nThe nested loop reference system provides a way to dynamically access data produced within loops.  The `loop` keyword initiates the reference, followed by specifiers to define the scope within the loop (like `$all`, `$first`, etc.), and finally, the property name to extract. The dot notation allows navigating potentially nested loop structures to access specific data points generated during iterative processes.  The exact syntax and available specifiers would depend on the specific implementation of the reference system."
+          }
+        ]
+      }
+    },
+    "e86865d3-b34f-4c1b-ab32-c91949d84ce6": {
+      "id": "e86865d3-b34f-4c1b-ab32-c91949d84ce6",
+      "workflowRunId": "c1e0eb89-14f6-4a2f-96a6-299ba24f21e3",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T14:22:14.627Z",
+      "run": {
+        "id": "e86865d3-b34f-4c1b-ab32-c91949d84ce6",
+        "taskId": "loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:22:27.225Z",
+        "completedAt": "2025-03-04T14:22:27.238Z",
+        "output": null,
+        "error": "Task execution failed for LOOP task loop: Loop iteration 0 failed: Error: Invalid loop reference format: outer-loop.2.inner-loop.$current-1.some-output"
+      }
+    },
+    "7d60cab2-b6cd-48f0-9d4d-580b10b317d4": {
+      "id": "7d60cab2-b6cd-48f0-9d4d-580b10b317d4",
+      "workflowRunId": "c1e0eb89-14f6-4a2f-96a6-299ba24f21e3",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T14:22:14.632Z",
+      "run": {
+        "id": "7d60cab2-b6cd-48f0-9d4d-580b10b317d4",
+        "taskId": "nested-loop-example",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T14:22:14.638Z",
+        "completedAt": "2025-03-04T14:22:27.208Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "loop-ref-explanation",
+              "description": "Explanation of loop reference system"
+            },
+            "value": "A nested loop reference system, as exemplified by `loop.$all.refined-draft`, provides a way to access and utilize data generated within loops. It allows you to refer to specific properties of items processed or created during iterative processes. The system is designed to extract data from loops in a structured and accessible manner, making it possible to use the output of loops in subsequent operations or configurations.\n\nThe general structure of a loop reference is typically `loop.<selector>.<property>`. Let's break down each part:\n\n- `loop`: This keyword is the entry point to the loop referencing system. It signals that you are intending to access data from within a loop context.\n- `<selector>`: This component determines *which* items from the loop's iterations you want to target. In the example `loop.$all.refined-draft`, `$all` is the selector. `$all` typically means 'select all items' generated or processed within each iteration of the loop. Other selectors might exist in more complex systems (like `$first`, `$last`, or index-based selectors), but `$all` is highlighted in the provided example.\n- `<property>`: This specifies the name of the particular attribute or piece of data you want to retrieve from the selected loop items. In `loop.$all.refined-draft`, `refined-draft` is the property name. It indicates that you are interested in the value of the 'refined-draft' property for each item selected by the `$all` selector.\n\n**Example Scenario:**\n\nImagine a loop that iterates over a list of documents. For each document, the loop performs a drafting process, generating both a 'draft' version and a 'refined-draft' version. Let's say the loop processes three documents and generates the following 'refined-draft' values:\n\n- Document 1: \"Initial refined draft for document 1\"\n- Document 2: \"Improved refined draft for document 2\"\n- Document 3: \"Final refined draft for document 3\"\n\nUsing the loop reference `loop.$all.refined-draft`, the system would effectively collect the 'refined-draft' values from each iteration of the loop, resulting in a list or array like this:\n\n`[\"Initial refined draft for document 1\", \"Improved refined draft for document 2\", \"Final refined draft for document 3\"]`\n\nThis list of 'refined-draft' values can then be used as input for subsequent steps, such as further processing, aggregation, or output generation. In essence, the nested loop reference system provides a powerful way to extract and reuse data produced within iterative processes, making workflows more dynamic and data-driven."
+          }
+        ]
+      }
+    },
+    "a08f9bb1-47cb-4ecd-b1b3-f09b4cf29123": {
+      "id": "a08f9bb1-47cb-4ecd-b1b3-f09b4cf29123",
+      "workflowRunId": "cba279fc-76c5-43e2-a7a1-ee956ff58771",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T14:27:04.339Z",
+      "run": {
+        "id": "a08f9bb1-47cb-4ecd-b1b3-f09b4cf29123",
+        "taskId": "loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:27:11.934Z",
+        "completedAt": "2025-03-04T14:27:11.948Z",
+        "output": null,
+        "error": "Task execution failed for LOOP task loop: Loop iteration 0 failed: Error: Invalid loop reference format: outer-loop.2.inner-loop.$current-1.some-output"
+      }
+    },
+    "9401c1f3-03eb-450c-a183-fdf35cf97ec5": {
+      "id": "9401c1f3-03eb-450c-a183-fdf35cf97ec5",
+      "workflowRunId": "cba279fc-76c5-43e2-a7a1-ee956ff58771",
+      "taskId": "nested-loop-example",
+      "createdAt": "2025-03-04T14:27:04.346Z",
+      "run": {
+        "id": "9401c1f3-03eb-450c-a183-fdf35cf97ec5",
+        "taskId": "nested-loop-example",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-04T14:27:04.352Z",
+        "completedAt": "2025-03-04T14:27:11.916Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "loop-ref-explanation",
+              "description": "Explanation of loop reference system"
+            },
+            "value": "Nested loop reference systems provide a way to access data and properties generated or manipulated within loops, especially when dealing with nested loop structures or iterative processes. They use a specific syntax to point to data at different loop levels and iterations.  \n\nImagine you have a process that involves nested loops, perhaps for generating variations of text or processing data in a hierarchical manner.  A loop reference system allows you to refer back to the output or intermediate values from different stages or iterations of these loops.\n\n**Syntax Structure (Illustrative Example):**\n`loop.<loop_scope>.<element_name>`\n\n- `loop`:  Indicates that we are referencing within a loop context.\n- `<loop_scope>`: Specifies which loop scope or iteration to access. Common scopes include:\n    - `$all`: Refers to all iterations across all loops within the context. This might collect all values of `<element_name>` generated in every iteration of all loops.\n    - `$current`: Refers to the current iteration of the loop in which the reference is being made. This is context-dependent and usually refers to the innermost loop if nested.\n    - `$parent`: Refers to the current iteration of the immediately enclosing (parent) loop. You might use `$parent.parent` to go further up in nesting levels, if supported.\n    - (Potentially loop indices like `$0`, `$1`, `$2` if loops are indexed or named, but `$all`, `$current`, `$parent` are more common for general nested loop references).\n- `<element_name>`:  The name of the data or property you want to access within the specified loop iteration.\n\n**Examples:**\n\n**Example 1: Accessing all 'refined-draft' elements from all loop iterations.**\nReference: `loop.$all.refined-draft`\n\n*Scenario:* Imagine a process that first generates initial drafts in an outer loop and then refines each draft in an inner loop. If each inner loop iteration produces a 'refined-draft', `loop.$all.refined-draft` would collect all 'refined-draft' values generated from every single inner loop iteration across all outer loop iterations.\n\n*Result:* This reference would likely return a list or array containing all 'refined-draft' values.\n\n**Example 2: Accessing 'refined-draft' from the current loop iteration.**\nReference: `loop.$current.refined-draft`\n\n*Scenario:* Inside an inner loop, you want to use the 'refined-draft' generated in the *current* iteration of *this inner loop*. \n\n*Result:* This reference would resolve to the 'refined-draft' value produced in the present iteration of the inner loop.\n\n**Example 3: Accessing 'input-text' from the parent loop iteration.**\nReference: `loop.$parent.input-text`\n\n*Scenario:*  You are in an inner loop that is processing text based on an 'input-text' value from the outer (parent) loop.  You need to access the 'input-text' that was active when the *current iteration of the parent loop* started.\n\n*Result:* This reference would give you the 'input-text' value from the ongoing iteration of the parent loop.\n\n**Context Example Breakdown:**\nGiven the context:\n`{\"loopRefs\":\"loop.$all.refined-draft\"}`\n\nThis indicates a configuration where the system is instructed to collect all values of 'refined-draft' that are generated within any loop context and make them available under the key 'loopRefs'. This is useful for aggregating outputs from iterative processes."
+          }
+        ]
+      }
+    },
+    "77203520-ffdb-41a7-94d8-6558ce5762cf": {
+      "id": "77203520-ffdb-41a7-94d8-6558ce5762cf",
+      "workflowRunId": "0a7c5b9d-9523-496b-8421-5fa1e9e76edf",
+      "taskId": "loop",
+      "createdAt": "2025-03-04T14:31:05.813Z",
+      "run": {
+        "id": "77203520-ffdb-41a7-94d8-6558ce5762cf",
+        "taskId": "loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:31:05.819Z",
+        "completedAt": "2025-03-04T14:31:05.832Z",
+        "output": null,
+        "error": "Task execution failed for LOOP task loop: Loop iteration 0 failed: Error: Referenced task outer-loop is not supported yet. Only self-references are supported."
       }
     }
   }

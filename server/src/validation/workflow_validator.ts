@@ -139,7 +139,13 @@ export class WorkflowValidator {
     const dynamicInputMappings = inputMappings.filter(
       (mapping) => !("value" in mapping) || mapping.value === undefined
     );
-    valueTracker.registerWorkflowInputs(inputs, dynamicInputMappings);
+    const dynamicInputs = inputs.filter(
+      (input) =>
+        dynamicInputMappings.some(
+          (mapping) => mapping.valueId === input.metadata.id
+        )
+    );
+    valueTracker.registerWorkflowInputs(dynamicInputs, dynamicInputMappings);
 
     // Only validate execution order for tasks with dynamic inputs
     const tasksWithDynamicInputs = tasks.filter((task) =>

@@ -21,6 +21,10 @@
                 "NODE_ENV": "development"
             },
             "sourceMaps": true,
+            "sourceMapPathOverrides": {
+                "server/src/*": "${workspaceFolder}/server/src/*",
+                "server/dist/*": "${workspaceFolder}/server/src/*"
+            },
             "console": "integratedTerminal"
         }
     ]

@@ -24,7 +24,6 @@
         {
             "id": "loop",
             "type": "LOOP",
-            "dependsOn": [],
             "inputs": [
                 {
                     "valueId": "loop-workflow",
@@ -119,7 +118,6 @@
                             {
                                 "id": "refine",
                                 "type": "LLM",
-                                "dependsOn": [],
                                 "inputs": [
                                     {
                                         "valueId": "refine-prompt",
@@ -192,43 +190,13 @@
             "outputs": [
                 {
                     "valueId": "loop-results",
-                    "parameterName": "allResults",
+                    "parameterName": "allLoopResults",
                     "description": "All results from each iteration"
                 },
                 {
                     "valueId": "final-draft",
-                    "parameterName": "finalOutput",
+                    "parameterName": "finalLoopResult",
                     "description": "Final output from the last iteration"
-                }
-            ]
-        },
-        {
-            "id": "nested-loop-example",
-            "type": "LLM",
-            "dependsOn": [
-                "loop"
-            ],
-            "inputs": [
-                {
-                    "valueId": "nested-loop-explanation",
-                    "parameterName": "mainQuery",
-                    "description": "Explanation for nested loop reference system",
-                    "value": "Explain how the nested loop reference system works, with examples."
-                },
-                {
-                    "valueId": "example-ref",
-                    "parameterName": "contextExampleRef",
-                    "description": "Example of loop reference",
-                    "value": {
-                        "loopRefs": "loop.$all.refined-draft"
-                    }
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "loop-ref-explanation",
-                    "parameterName": "generatedContent",
-                    "description": "Explanation of loop reference system"
                 }
             ]
         }

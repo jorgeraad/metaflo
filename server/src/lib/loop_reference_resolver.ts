@@ -1,4 +1,5 @@
 import { Value } from "../tasks/task";
+import { loopRefSchema } from "../validation/workflow_schema";
 
 /**
  * Loop reference interfaces
@@ -52,21 +53,16 @@ export class LoopReferenceResolver {
      * - $last for the last iteration
      */
     public validateLoopReference(reference: string): boolean {
-        // Basic format validation using regex
-        // Supports taskId.iteration.valueId format with special $ notation for non-absolute references
-        const loopRefPattern = /^[a-zA-Z0-9-_]+\.((\d+)|(\$all)|(\$current[+-]?\d*)|(\$last))(\.[a-zA-Z0-9-_]+)+$/;
-
-        if (!loopRefPattern.test(reference)) {
+        // Use the schema validation
+        const result = loopRefSchema.safeParse({ loopRef: reference });
+        if (!result.success) {
             return false;
         }
 
-        // Check that the reference starts with this task's ID if it's a self-reference
+        // Additional check for self-references
         const parts = reference.split('.');
-        if (parts[0] === this.taskId) {
-            // For self-references, we need at least 3 parts: taskId.iteration.valueId
-            if (parts.length < 3) {
-                return false;
-            }
+        if (parts[0] === this.taskId && parts.length < 3) {
+            return false;
         }
 
         return true;

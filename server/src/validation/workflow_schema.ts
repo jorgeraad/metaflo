@@ -1,9 +1,20 @@
 import { z } from 'zod';
-import { TaskType } from '../../../shared/types';
+import { TaskType, Value, ValueMetadata } from '../../../shared/types';
+
+// Value type schemas that match the TypeScript interfaces exactly
+const valueMetadataSchema: z.ZodType<ValueMetadata> = z.object({
+    id: z.string(),
+    description: z.string(),
+}).strict();
+
+const valueSchema = z.object({
+    metadata: valueMetadataSchema,
+    value: z.any(),
+}).strict() as z.ZodType<Value>;
 
 // Parameter Mapping Schema
 const loopRefSchema = z.object({
-    loopRef: z.string().regex(/^[a-zA-Z0-9-_]+\.(\d+|\$all|\$current[+-]?\d*|\$last)(\.[a-zA-Z0-9-_]+)+$/, {
+    loopRef: z.string().regex(/^(?:[a-zA-Z0-9-_]+)(?:\.[a-zA-Z0-9-_]+)*(?:\.(?:\d+|\$all|\$current[+-]?\d*|\$last))(?:\.[a-zA-Z0-9-_]+(?:\.(?:\d+|\$all|\$current[+-]?\d*|\$last))?)*\.[a-zA-Z0-9-_]+$/, {
         message: 'Invalid loop reference format'
     })
 });
@@ -57,5 +68,7 @@ export {
     taskSchema,
     loopRefSchema,
     loopRefsSchema,
-    loopMetadataSchema
+    loopMetadataSchema,
+    valueSchema,
+    valueMetadataSchema
 };
