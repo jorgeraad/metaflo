@@ -1,7 +1,12 @@
 // Common domain types shared between client and server
 import { ParameterMapping, Task as TaskConfig, Workflow as WorkflowConfigZod } from '../server/src/validation/workflow_schema';
 
-export type TaskType = 'LLM' | 'SEARCH' | 'LOOP';
+export enum TaskType {
+    LLM = 'LLM',
+    SEARCH = 'SEARCH',
+    LOOP = 'LOOP'
+}
+
 export type RunStatus = 'RUNNING' | 'COMPLETED' | 'FAILED';
 export type TaskStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
 

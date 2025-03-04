@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TaskType } from '../../../shared/types';
 
 // Parameter Mapping Schema
 const loopRefSchema = z.object({
@@ -29,7 +30,7 @@ const parameterMappingSchema = z.object({
 // Task Schema
 const taskSchema = z.object({
     id: z.string(),
-    type: z.enum(['LLM', 'SEARCH', 'LOOP']),
+    type: z.nativeEnum(TaskType),
     inputs: z.array(parameterMappingSchema),
     outputs: z.array(parameterMappingSchema)
 });

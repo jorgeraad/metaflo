@@ -1,10 +1,8 @@
-import { Value, ParameterMapping, TaskConfig } from "../../../shared/types";
+import { Value, ParameterMapping, TaskConfig, TaskType } from "../../../shared/types";
 import {
   TaskInput,
-  TaskOutput,
-  TaskType
+  TaskOutput
 } from "../validation/task_schemas";
-import { z } from "zod";
 import { TaskValidator } from "../validation/task_validator";
 
 export { Value, ParameterMapping, TaskConfig } from "../../../shared/types";
@@ -23,7 +21,7 @@ export abstract class Task<
     readonly inputParameterMappings: InputParameterMapping[],
     readonly outputParameterMappings: OutputParameterMapping[]
   ) {
-    this.validator = new TaskValidator(String(this.getTaskType()), this.id);
+    this.validator = new TaskValidator(this.getTaskType(), this.id);
   }
 
   protected abstract getTaskType(): TaskType;

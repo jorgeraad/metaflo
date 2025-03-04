@@ -1,6 +1,7 @@
 import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
 import { LoopTaskInput, LoopTaskOutput } from "../../validation/task_schemas";
 import { LoopReferenceResolver } from "../../lib/loop_reference_resolver";
+import { TaskType } from "../../../../shared/types";
 
 export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
   private innerTask: Task;
@@ -25,8 +26,8 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
     );
   }
 
-  protected getTaskType(): "LLM" | "SEARCH" | "LOOP" {
-    return "LOOP" as const;
+  protected getTaskType(): TaskType {
+    return TaskType.LOOP;
   }
 
   /**

@@ -1,4 +1,4 @@
-import { WorkflowConfig } from '../../shared/types';
+import { WorkflowConfig, TaskType } from '../../shared/types';
 import { WorkflowEngine } from './model/workflow';
 import { workflowValidator } from './validation/workflow_validator';
 import * as fs from 'fs/promises';
@@ -39,13 +39,13 @@ export class WorkflowFactory {
    */
   createTask(config: TaskConfig): Task<any, any> {
     switch (config.type) {
-      case 'LLM':
+      case TaskType.LLM:
         return new LlmTask(
           config.id,
           config.inputs,
           config.outputs
         );
-      case 'SEARCH':
+      case TaskType.SEARCH:
         return new SearchTask(
           config.id,
           config.inputs,

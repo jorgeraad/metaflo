@@ -1,5 +1,6 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
+import { TaskType } from "../../../../shared/types";
 
 export const loopConditionValueSchema = z.object({
   condition: z.boolean(),
@@ -30,7 +31,7 @@ export const loopTaskOutputSchema = z
   .catchall(z.any());
 
 // Register schemas
-TaskRegistry.register("LOOP", {
+TaskRegistry.register(TaskType.LOOP, {
   inputSchema: loopTaskInputSchema,
   outputSchema: loopTaskOutputSchema,
 });

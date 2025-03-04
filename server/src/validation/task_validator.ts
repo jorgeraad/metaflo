@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { Value, ParameterMapping } from "../../../shared/types";
+import { Value, ParameterMapping, TaskType } from "../../../shared/types";
 import TaskRegistry from "../tasks/task_registry";
 
 export class TaskValidator {
-  constructor(private taskType: string, private taskId: string) {}
+  constructor(private taskType: TaskType, private taskId: string) { }
 
   private getTaskSchemas(): {
     inputSchema: z.ZodSchema;
@@ -33,10 +33,8 @@ export class TaskValidator {
       }
     } catch (error) {
       throw new Error(
-        `Input validation failed for parameter "${parameterName}" in ${
-          this.taskType
-        } task ${this.taskId}: ${
-          error instanceof Error ? error.message : String(error)
+        `Input validation failed for parameter "${parameterName}" in ${this.taskType
+        } task ${this.taskId}: ${error instanceof Error ? error.message : String(error)
         }`
       );
     }
@@ -64,8 +62,7 @@ export class TaskValidator {
       outputSchema.parse(result);
     } catch (error) {
       throw new Error(
-        `Output validation failed for ${this.taskType} task ${this.taskId}: ${
-          error instanceof Error ? error.message : String(error)
+        `Output validation failed for ${this.taskType} task ${this.taskId}: ${error instanceof Error ? error.message : String(error)
         }`
       );
     }

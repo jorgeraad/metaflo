@@ -1,6 +1,6 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
-import { Value, ValueMetadata } from "../../../../shared/types";
+import { Value, ValueMetadata, TaskType } from "../../../../shared/types";
 
 // Basic value schemas
 export const llmQueryValueSchema = z.string().min(1, { message: "Query cannot be empty" });
@@ -26,7 +26,7 @@ export const llmTaskOutputSchema = z.object({
 }).strict();
 
 // Register schemas
-TaskRegistry.register("LLM", {
+TaskRegistry.register(TaskType.LLM, {
   inputSchema: llmTaskInputSchema,
   outputSchema: llmTaskOutputSchema,
 });
