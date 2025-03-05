@@ -12,27 +12,12 @@ const valueSchema = z.object({
     value: z.any(),
 }).strict() as z.ZodType<Value>;
 
-// Parameter Mapping Schema
-const loopRefSchema = z.object({
-    loopRef: z.string().regex(/^(?:[a-zA-Z0-9-_]+)(?:\.[a-zA-Z0-9-_]+)*(?:\.(?:\d+|\$all|\$current[+-]?\d*|\$last))(?:\.[a-zA-Z0-9-_]+(?:\.(?:\d+|\$all|\$current[+-]?\d*|\$last))?)*\.[a-zA-Z0-9-_]+$/, {
-        message: 'Invalid loop reference format'
-    })
-});
-
-const loopRefsSchema = z.object({
-    loopRefs: z.string()
-});
-
-const loopMetadataSchema = z.object({
-    loopMetadata: z.string().regex(/^[a-zA-Z0-9-_]+\.\$[a-zA-Z]+$/, {
-        message: 'Invalid loop metadata format'
-    })
+export const valueIdSchema = z.string().regex(/^[a-z][a-z0-9-]*[a-z0-9]$/, {
+    message: 'valueId must start with a lowercase letter and contain only lowercase letters, numbers, and hyphens'
 });
 
 const parameterMappingSchema = z.object({
-    valueId: z.string().regex(/^[a-z][a-z0-9-]*[a-z0-9]$/, {
-        message: 'valueId must start with a lowercase letter and contain only lowercase letters, numbers, and hyphens'
-    }),
+    valueId: valueIdSchema,
     parameterName: z.string(),
     description: z.string(),
     value: z.any()
@@ -58,17 +43,11 @@ export const workflowSchema = z.object({
 export type ParameterMapping = z.infer<typeof parameterMappingSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type Workflow = z.infer<typeof workflowSchema>;
-export type LoopRef = z.infer<typeof loopRefSchema>;
-export type LoopRefs = z.infer<typeof loopRefsSchema>;
-export type LoopMetadata = z.infer<typeof loopMetadataSchema>;
 
 // Export the schemas for reuse
 export {
     parameterMappingSchema,
     taskSchema,
-    loopRefSchema,
-    loopRefsSchema,
-    loopMetadataSchema,
     valueSchema,
     valueMetadataSchema
 };

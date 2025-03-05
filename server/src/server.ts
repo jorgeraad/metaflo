@@ -195,6 +195,7 @@ const resolvers = {
 
         // Subscribe to task status changes
         workflow.onTaskStart = async (taskId: string) => {
+          console.log(`[Workflow ${id}] Task ${taskId} started`);
           const taskRun = taskRuns.find(tr => tr.taskId === taskId);
           if (taskRun) {
             taskRun.status = 'RUNNING';
@@ -206,6 +207,7 @@ const resolvers = {
         };
 
         workflow.onTaskComplete = async (taskId: string, output: any) => {
+          console.log(`[Workflow ${id}] Task ${taskId} completed successfully`);
           const taskRun = taskRuns.find(tr => tr.taskId === taskId);
           if (taskRun) {
             taskRun.status = 'COMPLETED';
@@ -218,6 +220,7 @@ const resolvers = {
         };
 
         workflow.onTaskError = async (taskId: string, error: Error) => {
+          console.error(`[Workflow ${id}] Task ${taskId} failed:`, error);
           const taskRun = taskRuns.find(tr => tr.taskId === taskId);
           if (taskRun) {
             taskRun.status = 'FAILED';
@@ -230,7 +233,9 @@ const resolvers = {
         };
 
         // Execute workflow with inputs - validation will happen inside evaluate()
+        console.log(`[Workflow ${id}] Starting execution with ${inputs.length} inputs`);
         const result = await workflow.evaluate(inputs);
+        console.log(`[Workflow ${id}] Execution completed successfully`);
 
         // Update workflow run status
         workflowRun.status = 'COMPLETED';
@@ -240,7 +245,7 @@ const resolvers = {
         await db.updateWorkflowRun(runId, workflowRun);
         return workflowRun;
       } catch (error) {
-        console.error('Error running workflow:', error);
+        console.error(`[Workflow ${id}] Execution failed:`, error);
 
         // Update workflow run with failure status and appropriate error message
         workflowRun.status = 'FAILED';

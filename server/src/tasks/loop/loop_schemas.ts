@@ -2,6 +2,7 @@ import { z } from "zod";
 import TaskRegistry from "../task_registry";
 import { TaskType } from "../../../../shared/types";
 import { workflowSchema, valueSchema, valueMetadataSchema } from "../../validation/workflow_schema";
+import { loopReferenceSchema } from "./loop_reference_schemas";
 
 // Configure Zod to include received values in error messages
 z.setErrorMap((issue, ctx) => {
@@ -50,6 +51,13 @@ export const loopTaskOutputSchema = z
     }),
   })
   .catchall(z.any());
+
+// Loop reference schemas
+export {
+  loopReferenceSchema,
+  parseLoopReference,
+  validateLoopReference
+} from "./loop_reference_schemas";
 
 // Register schemas
 TaskRegistry.register(TaskType.LOOP, {

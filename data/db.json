@@ -35,6 +35,12 @@
       "createdAt": "2025-03-04T02:30:02.350Z",
       "modifiedAt": "2025-03-04T14:30:59.208Z",
       "workflow": "{\"id\":\"88282daf-3fc7-48bf-902b-0c8a5e82827d\",\"name\":\"Loop Test\",\"description\":\"Used to test the new loop task.\",\"workflowConfig\":{\"id\":\"loop-test\",\"inputs\":[{\"valueId\":\"initial-draft\",\"parameterName\":\"initialDraft\",\"description\":\"Initial draft to be iteratively improved\"},{\"valueId\":\"max-iterations\",\"parameterName\":\"maxIterations\",\"description\":\"Maximum number of iterations to run\",\"value\":3}],\"outputs\":[{\"valueId\":\"loop-results\",\"parameterName\":\"results\",\"description\":\"Results\"}],\"tasks\":[{\"id\":\"loop\",\"type\":\"LOOP\",\"inputs\":[{\"valueId\":\"loop-workflow\",\"parameterName\":\"workflow\",\"description\":\"Workflow to execute in a loop\",\"value\":{\"id\":\"refine-draft\",\"inputs\":[{\"valueId\":\"draft\",\"parameterName\":\"draft\",\"description\":\"Draft to refine\"},{\"valueId\":\"previous-drafts\",\"parameterName\":\"previousDrafts\",\"description\":\"Previous iterations of drafts\",\"value\":{\"loopRefs\":\"loop.$all.refined-draft\"}},{\"valueId\":\"last-draft\",\"parameterName\":\"lastDraft\",\"description\":\"Previous iteration draft\",\"value\":{\"loopRef\":\"loop.$current-1.refined-draft\"}},{\"valueId\":\"specific-draft\",\"parameterName\":\"specificDraft\",\"description\":\"First iteration draft\",\"value\":{\"loopRef\":\"loop.0.refined-draft\"}},{\"valueId\":\"nested-example\",\"parameterName\":\"nestedExample\",\"description\":\"Example of accessing a nested loop output\",\"value\":{\"loopRef\":\"outer-loop.2.inner-loop.$current-1.some-output\"}},{\"valueId\":\"relative-ref\",\"parameterName\":\"relativeRef\",\"description\":\"Reference relative to current iteration\",\"value\":{\"loopRef\":\"loop.$current-1.refined-draft\"}},{\"valueId\":\"compare-versions\",\"parameterName\":\"compareVersions\",\"description\":\"Compare the current draft with the original draft\",\"value\":{\"loopRefs\":\"loop.0.refined-draft, loop.$current.refined-draft\"}},{\"valueId\":\"improvement-history\",\"parameterName\":\"improvementHistory\",\"description\":\"History of all improvement summaries\",\"value\":{\"loopRefs\":\"loop.$all.improvement-summary\"}},{\"valueId\":\"recent-improvements\",\"parameterName\":\"recentImprovements\",\"description\":\"Last three improvement summaries\",\"value\":{\"loopRefs\":\"loop.$current-3:$current.improvement-summary\"}}],\"outputs\":[{\"valueId\":\"refined-draft\",\"parameterName\":\"refinedDraft\",\"description\":\"Refined draft\"},{\"valueId\":\"improvement-summary\",\"parameterName\":\"improvementSummary\",\"description\":\"Summary of improvements made\"}],\"tasks\":[{\"id\":\"refine\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"refine-prompt\",\"parameterName\":\"mainQuery\",\"description\":\"Instructions to refine the draft\",\"value\":\"Please refine the provided draft by addressing the following aspects:\\n1. Clarity and readability\\n2. Structure and organization\\n3. Grammar and punctuation\\n4. Tone and style\\n5. Consistency and coherence\\n\\nEnsure that the refined draft is well-structured, coherent, and engaging.\"},{\"valueId\":\"draft\",\"parameterName\":\"contextDraft\",\"description\":\"Draft to refine\"},{\"valueId\":\"previous-drafts\",\"parameterName\":\"contextPreviousDrafts\",\"description\":\"All previous drafts for reference\"},{\"valueId\":\"iteration-number\",\"parameterName\":\"currentIteration\",\"description\":\"Current iteration number\",\"value\":{\"loopMetadata\":\"loop.$currentIndex\"}},{\"valueId\":\"iteration-history\",\"parameterName\":\"iterationHistory\",\"description\":\"Complete history of all previous iterations and their outputs\",\"value\":{\"loopMetadata\":\"loop.$iterationHistory\"}}],\"outputs\":[{\"valueId\":\"refined-draft\",\"parameterName\":\"generatedContent\",\"description\":\"Refined draft\"},{\"valueId\":\"improvement-summary\",\"parameterName\":\"improvementSummary\",\"description\":\"Summary of improvements made\"}]}]}},{\"valueId\":\"initial-draft\",\"parameterName\":\"initialInput\",\"description\":\"Initial input for the first loop iteration\"},{\"valueId\":\"max-iterations\",\"parameterName\":\"maxIterations\",\"description\":\"Maximum number of iterations to run\"},{\"valueId\":\"loop-condition\",\"parameterName\":\"condition\",\"description\":\"Condition to determine when to continue looping\",\"value\":{\"condition\":true}}],\"outputs\":[{\"valueId\":\"loop-results\",\"parameterName\":\"allLoopResults\",\"description\":\"All results from each iteration\"},{\"valueId\":\"final-draft\",\"parameterName\":\"finalLoopResult\",\"description\":\"Final output from the last iteration\"}]}]},\"createdAt\":\"2025-03-04T02:30:02.350Z\",\"updatedAt\":\"2025-03-04T14:30:59.208Z\"}"
+    },
+    "e2117ce9-7da3-467e-8943-86478e8a693a": {
+      "id": "e2117ce9-7da3-467e-8943-86478e8a693a",
+      "createdAt": "2025-03-04T14:48:52.535Z",
+      "modifiedAt": "2025-03-05T02:57:17.740Z",
+      "workflow": "{\"id\":\"e2117ce9-7da3-467e-8943-86478e8a693a\",\"name\":\"Simple Loop\",\"description\":\"Much simpler workflow that tests a very simple loop task.\",\"workflowConfig\":{\"id\":\"simple-loop-test\",\"inputs\":[{\"valueId\":\"count\",\"parameterName\":\"count\",\"description\":\"Number to count up to\"}],\"outputs\":[{\"valueId\":\"final-results\",\"parameterName\":\"results\",\"description\":\"All counting results\"}],\"tasks\":[{\"id\":\"counter-loop\",\"type\":\"LOOP\",\"inputs\":[{\"valueId\":\"loop-workflow\",\"parameterName\":\"workflow\",\"description\":\"Simple counting workflow\",\"value\":{\"id\":\"counter\",\"inputs\":[{\"valueId\":\"current-number\",\"parameterName\":\"currentNumber\",\"description\":\"Current iteration number\",\"value\":\"$currentIndex\"}],\"outputs\":[{\"valueId\":\"count-result\",\"parameterName\":\"result\",\"description\":\"Result of counting operation\"}],\"tasks\":[{\"id\":\"count\",\"type\":\"LLM\",\"inputs\":[{\"valueId\":\"count-prompt\",\"parameterName\":\"mainQuery\",\"description\":\"Simple counting prompt\",\"value\":\"Return the following text: 'Counted to: {number}', replacing {number} with the current iteration number.\"},{\"valueId\":\"current-number\",\"parameterName\":\"number\",\"description\":\"Current number to count\"}],\"outputs\":[{\"valueId\":\"count-result\",\"parameterName\":\"result\",\"description\":\"Count result text\"}]}]}},{\"valueId\":\"count\",\"parameterName\":\"maxIterations\",\"description\":\"Number of times to loop\"},{\"valueId\":\"loop-condition\",\"parameterName\":\"condition\",\"description\":\"Condition to continue looping\",\"value\":{\"condition\":true}}],\"outputs\":[{\"valueId\":\"final-results\",\"parameterName\":\"allLoopResults\",\"description\":\"Results from all counting iterations\"}]}]},\"createdAt\":\"2025-03-04T14:48:52.534Z\",\"updatedAt\":\"2025-03-05T02:57:17.740Z\"}"
     }
   },
   "workflowRuns": {
@@ -3272,6 +3278,200 @@
         "completedAt": "2025-03-04T14:31:05.949Z",
         "duration": "153"
       }
+    },
+    "26a8885d-2e75-4018-bead-322f4103b75c": {
+      "id": "26a8885d-2e75-4018-bead-322f4103b75c",
+      "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+      "createdAt": "2025-03-04T14:46:16.675Z",
+      "run": {
+        "id": "26a8885d-2e75-4018-bead-322f4103b75c",
+        "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:46:16.671Z",
+        "tasks": [
+          {
+            "id": "f63026c2-195f-4fc7-a90a-66a690213a1f",
+            "taskId": "search-execution",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T14:46:16.704Z",
+            "completedAt": "2025-03-04T14:46:16.715Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"searchQuery\" in SEARCH task search-execution: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"string\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected object, received string (received: \\\"Google Gemini\\\")\"\n  }\n]"
+          },
+          {
+            "id": "ea5c249f-90d4-4742-93ca-77211d0a8d14",
+            "taskId": "summary-generation",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-04T14:46:16.830Z",
+        "duration": "159"
+      }
+    },
+    "d0c20678-561b-4e5f-afda-dcb40be953dc": {
+      "id": "d0c20678-561b-4e5f-afda-dcb40be953dc",
+      "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+      "createdAt": "2025-03-04T14:49:08.612Z",
+      "run": {
+        "id": "d0c20678-561b-4e5f-afda-dcb40be953dc",
+        "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:49:08.610Z",
+        "tasks": [
+          {
+            "id": "9ee309b3-1fc2-4347-a327-84eb445e0494",
+            "taskId": "counter-loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-04T14:49:08.692Z",
+            "completedAt": "2025-03-04T14:49:08.707Z",
+            "output": null,
+            "error": "Task execution failed for LOOP task counter-loop: Cannot read properties of undefined (reading 'value')"
+          }
+        ],
+        "completedAt": "2025-03-04T14:49:08.822Z",
+        "duration": "212"
+      }
+    },
+    "76a796f2-22e0-49e6-9b45-bc114ec6576d": {
+      "id": "76a796f2-22e0-49e6-9b45-bc114ec6576d",
+      "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+      "createdAt": "2025-03-05T02:42:50.762Z",
+      "run": {
+        "id": "76a796f2-22e0-49e6-9b45-bc114ec6576d",
+        "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+        "status": "FAILED",
+        "startedAt": "2025-03-05T02:42:50.752Z",
+        "tasks": [
+          {
+            "id": "a432cbb5-28ca-411f-9698-cf27b669fa4a",
+            "taskId": "counter-loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-05T02:42:50.789Z",
+            "completedAt": "2025-03-05T02:42:50.804Z",
+            "output": null,
+            "error": "Task execution failed for LOOP task counter-loop: Cannot read properties of undefined (reading 'value')"
+          }
+        ],
+        "completedAt": "2025-03-05T02:42:50.815Z",
+        "duration": "63"
+      }
+    },
+    "9efe81be-ec70-4c45-81ce-f3b747e6fca4": {
+      "id": "9efe81be-ec70-4c45-81ce-f3b747e6fca4",
+      "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+      "createdAt": "2025-03-05T02:46:25.444Z",
+      "run": {
+        "id": "9efe81be-ec70-4c45-81ce-f3b747e6fca4",
+        "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+        "status": "FAILED",
+        "startedAt": "2025-03-05T02:46:25.441Z",
+        "tasks": [
+          {
+            "id": "3f2644c3-a76d-4324-b4a6-bb98b4dff8c2",
+            "taskId": "counter-loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-05T02:46:25.466Z",
+            "completedAt": "2025-03-05T02:50:19.415Z",
+            "output": null,
+            "error": "Task execution failed for LOOP task counter-loop: Cannot read properties of undefined (reading 'value')"
+          }
+        ],
+        "completedAt": "2025-03-05T02:50:19.437Z",
+        "duration": "233996"
+      }
+    },
+    "f6fcfc86-dab2-423c-8c9d-51d638dc2049": {
+      "id": "f6fcfc86-dab2-423c-8c9d-51d638dc2049",
+      "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+      "createdAt": "2025-03-05T02:50:21.564Z",
+      "run": {
+        "id": "f6fcfc86-dab2-423c-8c9d-51d638dc2049",
+        "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+        "status": "FAILED",
+        "startedAt": "2025-03-05T02:50:21.563Z",
+        "tasks": [
+          {
+            "id": "27f77346-39ec-4eb7-a037-e0958f0f96f7",
+            "taskId": "counter-loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-05T02:50:21.591Z",
+            "completedAt": "2025-03-05T02:50:33.375Z",
+            "output": null,
+            "error": "Task execution failed for LOOP task counter-loop: Cannot read properties of undefined (reading 'value')"
+          }
+        ],
+        "completedAt": "2025-03-05T02:50:33.392Z",
+        "duration": "11829"
+      }
+    },
+    "777e2d0e-f985-456f-a5fd-2bc3dcd17667": {
+      "id": "777e2d0e-f985-456f-a5fd-2bc3dcd17667",
+      "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+      "createdAt": "2025-03-05T02:50:41.137Z",
+      "run": {
+        "id": "777e2d0e-f985-456f-a5fd-2bc3dcd17667",
+        "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+        "status": "FAILED",
+        "startedAt": "2025-03-05T02:50:41.135Z",
+        "tasks": [
+          {
+            "id": "5342cc4a-5dab-4aa6-9439-cbd0436dd99f",
+            "taskId": "counter-loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-05T02:50:41.158Z",
+            "completedAt": "2025-03-05T02:50:47.347Z",
+            "output": null,
+            "error": "Task execution failed for LOOP task counter-loop: Cannot read properties of undefined (reading 'value')"
+          }
+        ],
+        "completedAt": "2025-03-05T02:50:47.364Z",
+        "duration": "6229"
+      }
+    },
+    "ec60f117-35bf-42c8-9fe0-a53fb9a46008": {
+      "id": "ec60f117-35bf-42c8-9fe0-a53fb9a46008",
+      "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+      "createdAt": "2025-03-05T02:57:21.596Z",
+      "run": {
+        "id": "ec60f117-35bf-42c8-9fe0-a53fb9a46008",
+        "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+        "status": "FAILED",
+        "startedAt": "2025-03-05T02:57:21.595Z",
+        "tasks": [
+          {
+            "id": "402ca380-9b4c-4458-9d4f-ed34f795e655",
+            "taskId": "counter-loop",
+            "status": "FAILED",
+            "startedAt": "2025-03-05T02:57:21.618Z",
+            "completedAt": "2025-03-05T02:58:54.257Z",
+            "output": null,
+            "error": "Task execution failed for LOOP task counter-loop: Loop iteration 0 failed: TypeError: Cannot read properties of undefined (reading 'metadata')"
+          }
+        ],
+        "completedAt": "2025-03-05T02:58:54.281Z",
+        "duration": "92686"
+      }
+    },
+    "17eeeeb2-7cfd-4058-a8de-491d56860ffc": {
+      "id": "17eeeeb2-7cfd-4058-a8de-491d56860ffc",
+      "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+      "createdAt": "2025-03-05T03:00:01.998Z",
+      "run": {
+        "id": "17eeeeb2-7cfd-4058-a8de-491d56860ffc",
+        "workflowId": "e2117ce9-7da3-467e-8943-86478e8a693a",
+        "status": "RUNNING",
+        "startedAt": "2025-03-05T03:00:01.998Z",
+        "tasks": [
+          {
+            "id": "a54df881-80fa-4894-9eac-03b43602767f",
+            "taskId": "counter-loop",
+            "status": "RUNNING",
+            "startedAt": "2025-03-05T03:00:02.022Z",
+            "output": null
+          }
+        ]
+      }
     }
   },
   "taskRuns": {
@@ -6383,6 +6583,136 @@
         "completedAt": "2025-03-04T14:31:05.832Z",
         "output": null,
         "error": "Task execution failed for LOOP task loop: Loop iteration 0 failed: Error: Referenced task outer-loop is not supported yet. Only self-references are supported."
+      }
+    },
+    "f63026c2-195f-4fc7-a90a-66a690213a1f": {
+      "id": "f63026c2-195f-4fc7-a90a-66a690213a1f",
+      "workflowRunId": "26a8885d-2e75-4018-bead-322f4103b75c",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-04T14:46:16.692Z",
+      "run": {
+        "id": "f63026c2-195f-4fc7-a90a-66a690213a1f",
+        "taskId": "search-execution",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:46:16.704Z",
+        "completedAt": "2025-03-04T14:46:16.715Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"searchQuery\" in SEARCH task search-execution: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"string\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected object, received string (received: \\\"Google Gemini\\\")\"\n  }\n]"
+      }
+    },
+    "ea5c249f-90d4-4742-93ca-77211d0a8d14": {
+      "id": "ea5c249f-90d4-4742-93ca-77211d0a8d14",
+      "workflowRunId": "26a8885d-2e75-4018-bead-322f4103b75c",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-04T14:46:16.698Z",
+      "run": {
+        "id": "ea5c249f-90d4-4742-93ca-77211d0a8d14",
+        "taskId": "summary-generation",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "9ee309b3-1fc2-4347-a327-84eb445e0494": {
+      "id": "9ee309b3-1fc2-4347-a327-84eb445e0494",
+      "workflowRunId": "d0c20678-561b-4e5f-afda-dcb40be953dc",
+      "taskId": "counter-loop",
+      "createdAt": "2025-03-04T14:49:08.671Z",
+      "run": {
+        "id": "9ee309b3-1fc2-4347-a327-84eb445e0494",
+        "taskId": "counter-loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-04T14:49:08.692Z",
+        "completedAt": "2025-03-04T14:49:08.707Z",
+        "output": null,
+        "error": "Task execution failed for LOOP task counter-loop: Cannot read properties of undefined (reading 'value')"
+      }
+    },
+    "a432cbb5-28ca-411f-9698-cf27b669fa4a": {
+      "id": "a432cbb5-28ca-411f-9698-cf27b669fa4a",
+      "workflowRunId": "76a796f2-22e0-49e6-9b45-bc114ec6576d",
+      "taskId": "counter-loop",
+      "createdAt": "2025-03-05T02:42:50.780Z",
+      "run": {
+        "id": "a432cbb5-28ca-411f-9698-cf27b669fa4a",
+        "taskId": "counter-loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-05T02:42:50.789Z",
+        "completedAt": "2025-03-05T02:42:50.804Z",
+        "output": null,
+        "error": "Task execution failed for LOOP task counter-loop: Cannot read properties of undefined (reading 'value')"
+      }
+    },
+    "3f2644c3-a76d-4324-b4a6-bb98b4dff8c2": {
+      "id": "3f2644c3-a76d-4324-b4a6-bb98b4dff8c2",
+      "workflowRunId": "9efe81be-ec70-4c45-81ce-f3b747e6fca4",
+      "taskId": "counter-loop",
+      "createdAt": "2025-03-05T02:46:25.458Z",
+      "run": {
+        "id": "3f2644c3-a76d-4324-b4a6-bb98b4dff8c2",
+        "taskId": "counter-loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-05T02:46:25.466Z",
+        "completedAt": "2025-03-05T02:50:19.415Z",
+        "output": null,
+        "error": "Task execution failed for LOOP task counter-loop: Cannot read properties of undefined (reading 'value')"
+      }
+    },
+    "27f77346-39ec-4eb7-a037-e0958f0f96f7": {
+      "id": "27f77346-39ec-4eb7-a037-e0958f0f96f7",
+      "workflowRunId": "f6fcfc86-dab2-423c-8c9d-51d638dc2049",
+      "taskId": "counter-loop",
+      "createdAt": "2025-03-05T02:50:21.583Z",
+      "run": {
+        "id": "27f77346-39ec-4eb7-a037-e0958f0f96f7",
+        "taskId": "counter-loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-05T02:50:21.591Z",
+        "completedAt": "2025-03-05T02:50:33.375Z",
+        "output": null,
+        "error": "Task execution failed for LOOP task counter-loop: Cannot read properties of undefined (reading 'value')"
+      }
+    },
+    "5342cc4a-5dab-4aa6-9439-cbd0436dd99f": {
+      "id": "5342cc4a-5dab-4aa6-9439-cbd0436dd99f",
+      "workflowRunId": "777e2d0e-f985-456f-a5fd-2bc3dcd17667",
+      "taskId": "counter-loop",
+      "createdAt": "2025-03-05T02:50:41.152Z",
+      "run": {
+        "id": "5342cc4a-5dab-4aa6-9439-cbd0436dd99f",
+        "taskId": "counter-loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-05T02:50:41.158Z",
+        "completedAt": "2025-03-05T02:50:47.347Z",
+        "output": null,
+        "error": "Task execution failed for LOOP task counter-loop: Cannot read properties of undefined (reading 'value')"
+      }
+    },
+    "402ca380-9b4c-4458-9d4f-ed34f795e655": {
+      "id": "402ca380-9b4c-4458-9d4f-ed34f795e655",
+      "workflowRunId": "ec60f117-35bf-42c8-9fe0-a53fb9a46008",
+      "taskId": "counter-loop",
+      "createdAt": "2025-03-05T02:57:21.610Z",
+      "run": {
+        "id": "402ca380-9b4c-4458-9d4f-ed34f795e655",
+        "taskId": "counter-loop",
+        "status": "FAILED",
+        "startedAt": "2025-03-05T02:57:21.618Z",
+        "completedAt": "2025-03-05T02:58:54.257Z",
+        "output": null,
+        "error": "Task execution failed for LOOP task counter-loop: Loop iteration 0 failed: TypeError: Cannot read properties of undefined (reading 'metadata')"
+      }
+    },
+    "a54df881-80fa-4894-9eac-03b43602767f": {
+      "id": "a54df881-80fa-4894-9eac-03b43602767f",
+      "workflowRunId": "17eeeeb2-7cfd-4058-a8de-491d56860ffc",
+      "taskId": "counter-loop",
+      "createdAt": "2025-03-05T03:00:02.014Z",
+      "run": {
+        "id": "a54df881-80fa-4894-9eac-03b43602767f",
+        "taskId": "counter-loop",
+        "status": "RUNNING",
+        "startedAt": "2025-03-05T03:00:02.022Z",
+        "output": null
       }
     }
   }

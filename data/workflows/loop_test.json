@@ -38,68 +38,44 @@
                                 "description": "Draft to refine"
                             },
                             {
-                                "valueId": "previous-drafts",
+                                "valueId": "loop.$all.refined-draft",
                                 "parameterName": "previousDrafts",
-                                "description": "Previous iterations of drafts",
-                                "value": {
-                                    "loopRefs": "loop.$all.refined-draft"
-                                }
+                                "description": "Previous iterations of drafts"
                             },
                             {
-                                "valueId": "last-draft",
+                                "valueId": "loop.$current-1.refined-draft",
                                 "parameterName": "lastDraft",
-                                "description": "Previous iteration draft",
-                                "value": {
-                                    "loopRef": "loop.$current-1.refined-draft"
-                                }
+                                "description": "Previous iteration draft"
                             },
                             {
-                                "valueId": "specific-draft",
+                                "valueId": "loop.0.refined-draft",
                                 "parameterName": "specificDraft",
-                                "description": "First iteration draft",
-                                "value": {
-                                    "loopRef": "loop.0.refined-draft"
-                                }
+                                "description": "First iteration draft"
                             },
                             {
-                                "valueId": "nested-example",
+                                "valueId": "outer-loop.2.inner-loop.$current-1.some-output",
                                 "parameterName": "nestedExample",
-                                "description": "Example of accessing a nested loop output",
-                                "value": {
-                                    "loopRef": "outer-loop.2.inner-loop.$current-1.some-output"
-                                }
+                                "description": "Example of accessing a nested loop output"
                             },
                             {
-                                "valueId": "relative-ref",
+                                "valueId": "loop.$current-1.refined-draft",
                                 "parameterName": "relativeRef",
-                                "description": "Reference relative to current iteration",
-                                "value": {
-                                    "loopRef": "loop.$current-1.refined-draft"
-                                }
+                                "description": "Reference relative to current iteration"
                             },
                             {
-                                "valueId": "compare-versions",
+                                "valueId": "loop.0.refined-draft,loop.$current.refined-draft",
                                 "parameterName": "compareVersions",
-                                "description": "Compare the current draft with the original draft",
-                                "value": {
-                                    "loopRefs": "loop.0.refined-draft, loop.$current.refined-draft"
-                                }
+                                "description": "Compare the current draft with the original draft"
                             },
                             {
-                                "valueId": "improvement-history",
+                                "valueId": "loop.$all.improvement-summary",
                                 "parameterName": "improvementHistory",
-                                "description": "History of all improvement summaries",
-                                "value": {
-                                    "loopRefs": "loop.$all.improvement-summary"
-                                }
+                                "description": "History of all improvement summaries"
                             },
                             {
-                                "valueId": "recent-improvements",
+                                "valueId": "loop.$current-3:$current.improvement-summary",
                                 "parameterName": "recentImprovements",
-                                "description": "Last three improvement summaries",
-                                "value": {
-                                    "loopRefs": "loop.$current-3:$current.improvement-summary"
-                                }
+                                "description": "Last three improvement summaries"
                             }
                         ],
                         "outputs": [
@@ -136,20 +112,14 @@
                                         "description": "All previous drafts for reference"
                                     },
                                     {
-                                        "valueId": "iteration-number",
+                                        "valueId": "loop.$current.$metadata.index",
                                         "parameterName": "currentIteration",
-                                        "description": "Current iteration number",
-                                        "value": {
-                                            "loopMetadata": "loop.$currentIndex"
-                                        }
+                                        "description": "Current iteration number"
                                     },
                                     {
-                                        "valueId": "iteration-history",
+                                        "valueId": "loop.$current.$metadata.history",
                                         "parameterName": "iterationHistory",
-                                        "description": "Complete history of all previous iterations and their outputs",
-                                        "value": {
-                                            "loopMetadata": "loop.$iterationHistory"
-                                        }
+                                        "description": "Complete history of all previous iterations and their outputs"
                                     }
                                 ],
                                 "outputs": [

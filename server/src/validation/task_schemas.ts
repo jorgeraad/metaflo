@@ -1,10 +1,4 @@
 import { z } from "zod";
-import {
-  parameterMappingSchema,
-  loopRefSchema,
-  loopRefsSchema,
-  loopMetadataSchema,
-} from "./workflow_schema";
 import { Value, TaskType } from "../../../shared/types";
 import {
   llmTaskInputSchema,

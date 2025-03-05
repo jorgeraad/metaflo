@@ -1,6 +1,6 @@
 import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
 import { LoopTaskInput, LoopTaskOutput } from "./loop_schemas";
-import { LoopReferenceResolver } from "../../lib/loop_reference_resolver";
+import { LoopReferenceResolver } from "./loop_reference_resolver";
 import { TaskType, WorkflowConfig, Value } from "../../../../shared/types";
 import { valueSchema } from "../../validation/workflow_schema";
 import { z } from "zod";
@@ -20,7 +20,7 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
   ) {
     super(id, inputMappings, outputMappings);
     this.iterationResults = new Map();
-    this.referenceResolver = new LoopReferenceResolver(id, this.iterationResults);
+    this.referenceResolver = new LoopReferenceResolver();
     this.maxIterations = 0;
     this.workflow = null;
   }
@@ -86,7 +86,8 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
 
       try {
         // Execute workflow with resolved references for current iteration
-        const resolvedInputs = this.referenceResolver.resolveReferences(workflowConfig.inputs, iterationCount);
+        // const resolvedInputs = this.referenceResolver.resolveReferences(workflowConfig.inputs, iterationCount);
+        const resolvedInputs = [];
         const result = await this.workflow.evaluate([{
           metadata: currentInput.metadata,
           value: resolvedInputs[0]?.value || currentInput.value // Use resolved input if available, fallback to original
