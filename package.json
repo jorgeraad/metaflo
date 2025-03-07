@@ -1,0 +1,35 @@
+{
+  "name": "metaflo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Metaflo",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "clean": "npm run clean --workspaces && rm -rf node_modules",
+    "dev": "sst dev",
+    "dev:client": "npm run dev --workspace=metaflo-client",
+    "dev:server": "npm run dev --workspace=metaflo-server",
+    "lint": "npm run lint --workspaces",
+    "start": "sst start",
+    "start:client": "npm run start --workspace=metaflo-client",
+    "start:server": "npm run start --workspace=metaflo-server",
+    "test": "npm run test --workspaces"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "8.10.147",
+    "eslint": "^8.56.0",
+    "prettier": "^3.2.5",
+    "typescript": "^5.7.3"
+  },
+  "author": "jraad",
+  "dependencies": {
+    "sst": "3.9.31"
+  }
+}
