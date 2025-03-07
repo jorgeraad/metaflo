@@ -1,0 +1,184 @@
+"use client";
+
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQuery } from '@apollo/client';
+import Prism from 'prismjs';
+import 'prismjs/themes/prism-tomorrow.css';
+import PageLayout from '../components/PageLayout';
+import Button from '../components/Button';
+import Card from '../components/Card';
+import LoadingState from '../components/LoadingState';
+import WorkflowRunsList from '../components/WorkflowRunsList';
+import { GET_WORKFLOW, GET_WORKFLOW_RUNS } from '../services/graphql';
+import './WorkflowDetailsPage.css';
+import { formatWorkflowConfig } from '../utils/formUtils';
+
+interface RunData {
+    status: string;
+    startedAt: string;
+    completedAt?: string;
+    duration?: string;
+}
+
+const WorkflowDetailsPage = ({ workflowId }: { workflowId: string }) => {
+    const router = useRouter();
+    const [copySuccess, setCopySuccess] = useState(false);
+
+    const { loading, error, data } = useQuery(GET_WORKFLOW, {
+        variables: { id: workflowId }
+    });
+
+    // Fetch recent runs
+    const {
+        loading: runsLoading,
+        error: runsError,
+        data: runsData
+    } = useQuery(GET_WORKFLOW_RUNS, {
+        variables: { workflowId },
+        pollInterval: 5000
+    });
+
+    useEffect(() => {
+        Prism.highlightAll();
+    }, [data]);
+
+    useEffect(() => {
+        if (copySuccess) {
+            const timer = setTimeout(() => {
+                setCopySuccess(false);
+            }, 2000);
+            return () => clearTimeout(timer);
+        }
+    }, [copySuccess]);
+
+    const handleRun = () => {
+        router.push(`/workflows/${workflowId}/run`);
+    };
+
+    const handleViewRuns = () => {
+        router.push(`/workflows/${workflowId}/runs`);
+    };
+
+    const handleEdit = () => {
+        router.push(`/workflows/${workflowId}/edit`);
+    };
+
+    const renderConfiguration = () => {
+        const workflowConfig = data?.workflow?.workflowConfig;
+        const formattedConfig = formatWorkflowConfig(workflowConfig);
+
+        const handleCopy = async () => {
+            try {
+                await navigator.clipboard.writeText(formattedConfig);
+                setCopySuccess(true);
+            } catch (err) {
+                console.error('Failed to copy text: ', err);
+            }
+        };
+
+        return (
+            <Card variant="default" className="workflow-config-card">
+                <div className="card-header">
+                    <h3>Workflow Configuration</h3>
+                    <Button
+                        variant="ghost"
+                        size="small"
+                        onClick={handleCopy}
+                    >
+                        {copySuccess ? 'Copied!' : 'Copy JSON'}
+                    </Button>
+                </div>
+                <div className="code-container">
+                    <pre>
+                        <code className="language-json">{formattedConfig}</code>
+                    </pre>
+                </div>
+            </Card>
+        );
+    };
+
+    const calculateRunStats = () => {
+        if (!runsData || !runsData.workflowRuns) return null;
+
+        const runs = runsData.workflowRuns;
+        if (runs.length === 0) return null;
+
+        const runCount = runs.length;
+        const successCount = runs.filter((run: RunData) => run.status === 'COMPLETED').length;
+        const failureCount = runs.filter((run: RunData) => run.status === 'FAILED').length;
+        const successRate = runCount > 0 ? Math.round((successCount / runCount) * 100) : 0;
+
+        return {
+            runCount,
+            successCount,
+            failureCount,
+            successRate
+        };
+    };
+
+    if (loading) return <LoadingState message="Loading workflow details..." />;
+    if (error) return <div>Error loading workflow: {error.message}</div>;
+    if (!data || !data.workflow) return <div>Workflow not found</div>;
+
+    const { workflow } = data;
+    const runStats = calculateRunStats();
+
+    return (
+        <PageLayout
+            title={workflow.name}
+            subtitle={workflow.description}
+            actions={
+                <div className="workflow-actions">
+                    <Button variant="primary" size="medium" onClick={handleRun}>
+                        Run Workflow
+                    </Button>
+                    <Button variant="secondary" size="medium" onClick={handleViewRuns}>
+                        View Runs
+                    </Button>
+                    <Button variant="secondary" size="medium" onClick={handleEdit}>
+                        Edit
+                    </Button>
+                </div>
+            }
+        >
+            <div className="workflow-stats-grid">
+                <Card variant="metric" title="Task Count">
+                    <div className="metric-value">{workflow.workflowConfig?.tasks?.length || 0}</div>
+                </Card>
+                {runStats && (
+                    <>
+                        <Card variant="metric" title="Total Runs">
+                            <div className="metric-value">{runStats.runCount}</div>
+                        </Card>
+                        <Card variant="metric" title="Success Rate">
+                            <div className="metric-value">{runStats.successRate}%</div>
+                        </Card>
+                    </>
+                )}
+            </div>
+
+            {renderConfiguration()}
+
+            <div className="recent-runs-section">
+                <h3>Recent Runs</h3>
+                {runsLoading ? (
+                    <LoadingState message="Loading runs..." />
+                ) : runsError ? (
+                    <div>Error loading runs</div>
+                ) : runsData?.workflowRuns?.length > 0 ? (
+                    <WorkflowRunsList 
+                        runs={[...runsData.workflowRuns]
+                            .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())
+                            .slice(0, 5)} 
+                        workflowId={workflowId} 
+                    />
+                ) : (
+                    <div className="empty-state">No runs found for this workflow.</div>
+                )}
+            </div>
+        </PageLayout>
+    );
+};
+
+export default WorkflowDetailsPage;

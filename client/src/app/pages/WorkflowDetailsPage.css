@@ -1,0 +1,101 @@
+.workflow-actions {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 2rem;
+}
+
+.workflow-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+    margin: 0 auto 32px auto;
+    max-width: 800px;
+    justify-content: center;
+}
+
+.workflow-config-card {
+    margin-bottom: 32px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    overflow: hidden;
+}
+
+.workflow-config-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding: 1.25rem 1.5rem 0;
+}
+
+.card-header h3 {
+    margin: 0;
+    font-weight: 600;
+    position: relative;
+    display: inline-block;
+}
+
+.card-header h3::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 0;
+    width: 30px;
+    height: 2px;
+    background: var(--primary-gradient);
+    border-radius: 3px;
+}
+
+.code-container {
+    background: linear-gradient(145deg, #1e1e3f, #121230);
+    border-radius: 8px;
+    overflow: auto;
+    max-height: 400px;
+    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
+    margin: 0 1.5rem 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.code-container pre {
+    margin: 0;
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.recent-runs-section {
+    margin-top: 32px;
+}
+
+.empty-state {
+    padding: 3rem;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    margin: 2rem 0;
+}
+
+.empty-state h3 {
+    margin-bottom: 1rem;
+    color: var(--text-secondary);
+}
+
+.metric-value {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    background: var(--primary-gradient);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+} 

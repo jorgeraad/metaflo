@@ -3496,6 +3496,222 @@
         "completedAt": "2025-03-05T14:20:10.008Z",
         "duration": "49"
       }
+    },
+    "31aa5fec-6ced-4e79-bb0e-4e92f527b0eb": {
+      "id": "31aa5fec-6ced-4e79-bb0e-4e92f527b0eb",
+      "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+      "createdAt": "2025-03-07T13:46:09.041Z",
+      "run": {
+        "id": "31aa5fec-6ced-4e79-bb0e-4e92f527b0eb",
+        "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+        "status": "FAILED",
+        "startedAt": "2025-03-07T13:46:09.036Z",
+        "tasks": [
+          {
+            "id": "f29888f2-211e-42f5-b83a-6f4e3a6d017a",
+            "taskId": "search-execution",
+            "status": "FAILED",
+            "startedAt": "2025-03-07T13:46:09.067Z",
+            "completedAt": "2025-03-07T13:46:09.084Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"searchQuery\" in SEARCH task search-execution: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"string\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected object, received string (received: \\\"Tenzin Gyatso\\\")\"\n  }\n]"
+          },
+          {
+            "id": "9558e63c-244d-43f0-96ba-87fb8cef9b39",
+            "taskId": "summary-generation",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-07T13:46:09.096Z",
+        "duration": "60"
+      }
+    },
+    "798a74f6-1cc2-4fb4-a28f-7d720079d7b0": {
+      "id": "798a74f6-1cc2-4fb4-a28f-7d720079d7b0",
+      "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+      "createdAt": "2025-03-07T13:47:02.712Z",
+      "run": {
+        "id": "798a74f6-1cc2-4fb4-a28f-7d720079d7b0",
+        "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+        "status": "FAILED",
+        "startedAt": "2025-03-07T13:47:02.711Z",
+        "tasks": [
+          {
+            "id": "4cd78370-5973-497e-a91f-5f0ee23cfc43",
+            "taskId": "search-execution",
+            "status": "FAILED",
+            "startedAt": "2025-03-07T13:47:02.734Z",
+            "completedAt": "2025-03-07T13:47:02.745Z",
+            "output": null,
+            "error": "Input validation failed for parameter \"searchQuery\" in SEARCH task search-execution: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"string\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"value\",\n      \"searchQuery\"\n    ],\n    \"message\": \"Required (received: undefined)\"\n  }\n]"
+          },
+          {
+            "id": "71267cd0-9f63-4a87-9456-c47e07c9d1bb",
+            "taskId": "summary-generation",
+            "status": "PENDING",
+            "output": null
+          }
+        ],
+        "completedAt": "2025-03-07T13:47:02.754Z",
+        "duration": "43"
+      }
+    },
+    "ebc8dc12-1fdb-4da9-a403-27a3e6808a12": {
+      "id": "ebc8dc12-1fdb-4da9-a403-27a3e6808a12",
+      "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+      "createdAt": "2025-03-07T13:47:13.877Z",
+      "run": {
+        "id": "ebc8dc12-1fdb-4da9-a403-27a3e6808a12",
+        "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-07T13:47:13.876Z",
+        "tasks": [
+          {
+            "id": "d437286a-4e8c-4d5e-81b7-de4f745ad952",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-07T13:47:13.899Z",
+            "completedAt": "2025-03-07T13:47:14.453Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://en.wikipedia.org/wiki/14th_Dalai_Lama",
+                    "title": "14th Dalai Lama - Wikipedia",
+                    "description": "The 14th Dalai Lama (born 6 July 1935; full spiritual name: Jetsun Jamphel Ngawang Lobsang Yeshe Tenzin Gyatso, shortened as Tenzin Gyatso; né Lhamo Thondup) is ...",
+                    "content": "The 14th Dalai Lama (born 6 July 1935; full spiritual name: Jetsun Jamphel Ngawang Lobsang Yeshe Tenzin Gyatso, shortened as Tenzin Gyatso; né Lhamo Thondup) is&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.dalailama.com/",
+                    "title": "The Office of His Holiness The Dalai Lama | The 14th Dalai Lama",
+                    "description": "Teaching in Dharamsala, HP, India ... On occasion of Chotrul Duechen (Day of Offerings, 15th day of the 1st Tibetan mo... View Full Schedule ...",
+                    "content": "Teaching in Dharamsala, HP, India ... On occasion of Chotrul Duechen (Day of Offerings, 15th day of the 1st Tibetan mo... View Full Schedule&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.nobelprize.org/prizes/peace/1989/lama/biographical/",
+                    "title": "The 14th Dalai Lama – Biographical - NobelPrize.org",
+                    "description": "His Holiness the XIVth Dalai Lama, Tenzin Gyatso, is the spiritual and temporal leader of the Tibetan people. He was born in a small village called Taktser ...",
+                    "content": "His Holiness the XIVth Dalai Lama, Tenzin Gyatso, is the spiritual and temporal leader of the Tibetan people. He was born in a small village called Taktser&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.dalailama.com/the-dalai-lama/biography-and-daily-life/brief-biography",
+                    "title": "Brief Biography",
+                    "description": "His Holiness the 14th Dalai Lama, Tenzin Gyatso, describes himself as a simple Buddhist monk. He is the spiritual leader of Tibet. He was born on 6 July ...",
+                    "content": "His Holiness the 14th Dalai Lama, Tenzin Gyatso, describes himself as a simple Buddhist monk. He is the spiritual leader of Tibet. He was born on 6 July&nbsp;..."
+                  },
+                  {
+                    "url": "https://tibet.emory.edu/tenzin-gyatso-scholars.html",
+                    "title": "Tenzin Gyatso Scholars - The Emory-Tibet Science Initiative (ETSI)",
+                    "description": "Developing and Nurturing Monastic Science Leaders. The Tenzin Gyatso Science Scholars Program is a remarkable endeavor designed to develop and nurture ...",
+                    "content": "Developing and Nurturing Monastic Science Leaders. The Tenzin Gyatso Science Scholars Program is a remarkable endeavor designed to develop and nurture&nbsp;..."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "e8986796-8dba-44ea-a014-5ac0c72d7e62",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-07T13:47:14.464Z",
+            "completedAt": "2025-03-07T13:47:18.666Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "The search results are all about the 14th Dalai Lama, Tenzin Gyatso. Key points include his birthdate (July 6, 1935), his role as the spiritual and temporal leader of Tibet, his Nobel Peace Prize, and his self-description as a simple Buddhist monk.  He is currently located in Dharamsala, India, where he teaches, and is also associated with a science scholars program at Emory University focused on monastic science education."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-07T13:47:18.676Z",
+        "duration": "4800"
+      }
+    },
+    "c4e66671-639d-4650-a898-ef038b85d179": {
+      "id": "c4e66671-639d-4650-a898-ef038b85d179",
+      "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+      "createdAt": "2025-03-07T13:47:48.885Z",
+      "run": {
+        "id": "c4e66671-639d-4650-a898-ef038b85d179",
+        "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-07T13:47:48.884Z",
+        "tasks": [
+          {
+            "id": "fd4ace30-a628-42cb-aadb-3fdb14bad6e0",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-07T13:47:48.907Z",
+            "completedAt": "2025-03-07T13:47:49.470Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://www.youtube.com/watch?v=YQHsXMglC9A",
+                    "title": "Adele - Hello (Official Music Video) - YouTube",
+                    "description": "Oct 22, 2015 ... Listen to \"Easy On Me\" here: http://Adele.lnk.to/EOM Pre-order Adele's new album \"30\" before its release on November 19: ...",
+                    "content": "Oct 22, 2015 ... Listen to &quot;Easy On Me&quot; here: http://Adele.lnk.to/EOM Pre-order Adele&#39;s new album &quot;30&quot; before its release on November 19:&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.hello-products.com/",
+                    "title": "Hello Products",
+                    "description": "A fresh take on oral care that's all about the good vibes. We're the ones, mixing up delightful ingredients that'll have you doing a happy dance.",
+                    "content": "A fresh take on oral care that&#39;s all about the good vibes. We&#39;re the ones, mixing up delightful ingredients that&#39;ll have you doing a happy dance."
+                  },
+                  {
+                    "url": "https://www.hellomagazine.com/",
+                    "title": "HELLO! - Daily royal, celebrity, fashion, beauty & lifestyle news",
+                    "description": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a ...",
+                    "content": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.hellofresh.com/",
+                    "title": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50 ...",
+                    "description": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription.",
+                    "content": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription."
+                  },
+                  {
+                    "url": "https://nohello.net/en",
+                    "title": "no hello",
+                    "description": "no hi| · Imagine calling someone on the phone, going hello! then putting them on hold... ‍♀️ · ❌ Don't do this · ✓ Instead try this.",
+                    "content": "no hi| &middot; Imagine calling someone on the phone, going hello! then putting them on hold... ‍♀️ &middot; ❌ Don&#39;t do this &middot; ✓ Instead try this."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "7039fa2c-bc00-4dd9-a8fa-6c63088f4d80",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-07T13:47:49.480Z",
+            "completedAt": "2025-03-07T13:47:51.855Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "The search results revolve around the word \"Hello\" but represent diverse entities. They include Adele's hit song \"Hello\", Hello Products (an oral care brand), HELLO! Magazine (a celebrity and lifestyle publication), HelloFresh (a meal kit delivery service), and a website discussing online communication etiquette advising against using just \"hello\" in chat."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-07T13:47:51.865Z",
+        "duration": "2981"
+      }
     }
   },
   "taskRuns": {
@@ -6752,6 +6968,210 @@
         "completedAt": "2025-03-05T14:20:09.998Z",
         "output": null,
         "error": "Task execution failed for LOOP task counter-loop: Loop iteration 0 failed: Error: Invalid loop reference format: $currentIndex"
+      }
+    },
+    "f29888f2-211e-42f5-b83a-6f4e3a6d017a": {
+      "id": "f29888f2-211e-42f5-b83a-6f4e3a6d017a",
+      "workflowRunId": "31aa5fec-6ced-4e79-bb0e-4e92f527b0eb",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-07T13:46:09.054Z",
+      "run": {
+        "id": "f29888f2-211e-42f5-b83a-6f4e3a6d017a",
+        "taskId": "search-execution",
+        "status": "FAILED",
+        "startedAt": "2025-03-07T13:46:09.067Z",
+        "completedAt": "2025-03-07T13:46:09.084Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"searchQuery\" in SEARCH task search-execution: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"object\",\n    \"received\": \"string\",\n    \"path\": [\n      \"value\"\n    ],\n    \"message\": \"Expected object, received string (received: \\\"Tenzin Gyatso\\\")\"\n  }\n]"
+      }
+    },
+    "9558e63c-244d-43f0-96ba-87fb8cef9b39": {
+      "id": "9558e63c-244d-43f0-96ba-87fb8cef9b39",
+      "workflowRunId": "31aa5fec-6ced-4e79-bb0e-4e92f527b0eb",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-07T13:46:09.060Z",
+      "run": {
+        "id": "9558e63c-244d-43f0-96ba-87fb8cef9b39",
+        "taskId": "summary-generation",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "4cd78370-5973-497e-a91f-5f0ee23cfc43": {
+      "id": "4cd78370-5973-497e-a91f-5f0ee23cfc43",
+      "workflowRunId": "798a74f6-1cc2-4fb4-a28f-7d720079d7b0",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-07T13:47:02.722Z",
+      "run": {
+        "id": "4cd78370-5973-497e-a91f-5f0ee23cfc43",
+        "taskId": "search-execution",
+        "status": "FAILED",
+        "startedAt": "2025-03-07T13:47:02.734Z",
+        "completedAt": "2025-03-07T13:47:02.745Z",
+        "output": null,
+        "error": "Input validation failed for parameter \"searchQuery\" in SEARCH task search-execution: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"string\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"value\",\n      \"searchQuery\"\n    ],\n    \"message\": \"Required (received: undefined)\"\n  }\n]"
+      }
+    },
+    "71267cd0-9f63-4a87-9456-c47e07c9d1bb": {
+      "id": "71267cd0-9f63-4a87-9456-c47e07c9d1bb",
+      "workflowRunId": "798a74f6-1cc2-4fb4-a28f-7d720079d7b0",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-07T13:47:02.728Z",
+      "run": {
+        "id": "71267cd0-9f63-4a87-9456-c47e07c9d1bb",
+        "taskId": "summary-generation",
+        "status": "PENDING",
+        "output": null
+      }
+    },
+    "d437286a-4e8c-4d5e-81b7-de4f745ad952": {
+      "id": "d437286a-4e8c-4d5e-81b7-de4f745ad952",
+      "workflowRunId": "ebc8dc12-1fdb-4da9-a403-27a3e6808a12",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-07T13:47:13.888Z",
+      "run": {
+        "id": "d437286a-4e8c-4d5e-81b7-de4f745ad952",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-07T13:47:13.899Z",
+        "completedAt": "2025-03-07T13:47:14.453Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://en.wikipedia.org/wiki/14th_Dalai_Lama",
+                "title": "14th Dalai Lama - Wikipedia",
+                "description": "The 14th Dalai Lama (born 6 July 1935; full spiritual name: Jetsun Jamphel Ngawang Lobsang Yeshe Tenzin Gyatso, shortened as Tenzin Gyatso; né Lhamo Thondup) is ...",
+                "content": "The 14th Dalai Lama (born 6 July 1935; full spiritual name: Jetsun Jamphel Ngawang Lobsang Yeshe Tenzin Gyatso, shortened as Tenzin Gyatso; né Lhamo Thondup) is&nbsp;..."
+              },
+              {
+                "url": "https://www.dalailama.com/",
+                "title": "The Office of His Holiness The Dalai Lama | The 14th Dalai Lama",
+                "description": "Teaching in Dharamsala, HP, India ... On occasion of Chotrul Duechen (Day of Offerings, 15th day of the 1st Tibetan mo... View Full Schedule ...",
+                "content": "Teaching in Dharamsala, HP, India ... On occasion of Chotrul Duechen (Day of Offerings, 15th day of the 1st Tibetan mo... View Full Schedule&nbsp;..."
+              },
+              {
+                "url": "https://www.nobelprize.org/prizes/peace/1989/lama/biographical/",
+                "title": "The 14th Dalai Lama – Biographical - NobelPrize.org",
+                "description": "His Holiness the XIVth Dalai Lama, Tenzin Gyatso, is the spiritual and temporal leader of the Tibetan people. He was born in a small village called Taktser ...",
+                "content": "His Holiness the XIVth Dalai Lama, Tenzin Gyatso, is the spiritual and temporal leader of the Tibetan people. He was born in a small village called Taktser&nbsp;..."
+              },
+              {
+                "url": "https://www.dalailama.com/the-dalai-lama/biography-and-daily-life/brief-biography",
+                "title": "Brief Biography",
+                "description": "His Holiness the 14th Dalai Lama, Tenzin Gyatso, describes himself as a simple Buddhist monk. He is the spiritual leader of Tibet. He was born on 6 July ...",
+                "content": "His Holiness the 14th Dalai Lama, Tenzin Gyatso, describes himself as a simple Buddhist monk. He is the spiritual leader of Tibet. He was born on 6 July&nbsp;..."
+              },
+              {
+                "url": "https://tibet.emory.edu/tenzin-gyatso-scholars.html",
+                "title": "Tenzin Gyatso Scholars - The Emory-Tibet Science Initiative (ETSI)",
+                "description": "Developing and Nurturing Monastic Science Leaders. The Tenzin Gyatso Science Scholars Program is a remarkable endeavor designed to develop and nurture ...",
+                "content": "Developing and Nurturing Monastic Science Leaders. The Tenzin Gyatso Science Scholars Program is a remarkable endeavor designed to develop and nurture&nbsp;..."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "e8986796-8dba-44ea-a014-5ac0c72d7e62": {
+      "id": "e8986796-8dba-44ea-a014-5ac0c72d7e62",
+      "workflowRunId": "ebc8dc12-1fdb-4da9-a403-27a3e6808a12",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-07T13:47:13.894Z",
+      "run": {
+        "id": "e8986796-8dba-44ea-a014-5ac0c72d7e62",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-07T13:47:14.464Z",
+        "completedAt": "2025-03-07T13:47:18.666Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "The search results are all about the 14th Dalai Lama, Tenzin Gyatso. Key points include his birthdate (July 6, 1935), his role as the spiritual and temporal leader of Tibet, his Nobel Peace Prize, and his self-description as a simple Buddhist monk.  He is currently located in Dharamsala, India, where he teaches, and is also associated with a science scholars program at Emory University focused on monastic science education."
+          }
+        ]
+      }
+    },
+    "fd4ace30-a628-42cb-aadb-3fdb14bad6e0": {
+      "id": "fd4ace30-a628-42cb-aadb-3fdb14bad6e0",
+      "workflowRunId": "c4e66671-639d-4650-a898-ef038b85d179",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-07T13:47:48.897Z",
+      "run": {
+        "id": "fd4ace30-a628-42cb-aadb-3fdb14bad6e0",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-07T13:47:48.907Z",
+        "completedAt": "2025-03-07T13:47:49.470Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://www.youtube.com/watch?v=YQHsXMglC9A",
+                "title": "Adele - Hello (Official Music Video) - YouTube",
+                "description": "Oct 22, 2015 ... Listen to \"Easy On Me\" here: http://Adele.lnk.to/EOM Pre-order Adele's new album \"30\" before its release on November 19: ...",
+                "content": "Oct 22, 2015 ... Listen to &quot;Easy On Me&quot; here: http://Adele.lnk.to/EOM Pre-order Adele&#39;s new album &quot;30&quot; before its release on November 19:&nbsp;..."
+              },
+              {
+                "url": "https://www.hello-products.com/",
+                "title": "Hello Products",
+                "description": "A fresh take on oral care that's all about the good vibes. We're the ones, mixing up delightful ingredients that'll have you doing a happy dance.",
+                "content": "A fresh take on oral care that&#39;s all about the good vibes. We&#39;re the ones, mixing up delightful ingredients that&#39;ll have you doing a happy dance."
+              },
+              {
+                "url": "https://www.hellomagazine.com/",
+                "title": "HELLO! - Daily royal, celebrity, fashion, beauty & lifestyle news",
+                "description": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a ...",
+                "content": "SUBSCRIBE TO HELLO! MAGAZINE. Never worry about missing HELLO! magazine again. Get the latest edition delivered to your door or device from as little as £1.20 a&nbsp;..."
+              },
+              {
+                "url": "https://www.hellofresh.com/",
+                "title": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50 ...",
+                "description": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription.",
+                "content": "HelloFresh® Meal Kits | Get Free Ready Made Meals For Life + 50% Off. One free Ready Made Meal per box while supplies last, with active subscription."
+              },
+              {
+                "url": "https://nohello.net/en",
+                "title": "no hello",
+                "description": "no hi| · Imagine calling someone on the phone, going hello! then putting them on hold... ‍♀️ · ❌ Don't do this · ✓ Instead try this.",
+                "content": "no hi| &middot; Imagine calling someone on the phone, going hello! then putting them on hold... ‍♀️ &middot; ❌ Don&#39;t do this &middot; ✓ Instead try this."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "7039fa2c-bc00-4dd9-a8fa-6c63088f4d80": {
+      "id": "7039fa2c-bc00-4dd9-a8fa-6c63088f4d80",
+      "workflowRunId": "c4e66671-639d-4650-a898-ef038b85d179",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-07T13:47:48.902Z",
+      "run": {
+        "id": "7039fa2c-bc00-4dd9-a8fa-6c63088f4d80",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-07T13:47:49.480Z",
+        "completedAt": "2025-03-07T13:47:51.855Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "The search results revolve around the word \"Hello\" but represent diverse entities. They include Adele's hit song \"Hello\", Hello Products (an oral care brand), HELLO! Magazine (a celebrity and lifestyle publication), HelloFresh (a meal kit delivery service), and a website discussing online communication etiquette advising against using just \"hello\" in chat."
+          }
+        ]
       }
     }
   }
