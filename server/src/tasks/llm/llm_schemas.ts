@@ -1,20 +1,10 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
-import { Value, ValueMetadata } from "../../../../shared/types";
+import { Value, ValueMetadata, TaskType } from "../../../../shared/types";
+import { valueSchema } from "../../validation/workflow_schema";
 
 // Basic value schemas
 export const llmQueryValueSchema = z.string().min(1, { message: "Query cannot be empty" });
-
-// Value type schemas that match the TypeScript interfaces exactly
-const valueMetadataSchema: z.ZodType<ValueMetadata> = z.object({
-  id: z.string(),
-  description: z.string(),
-}).strict();
-
-const valueSchema = z.object({
-  metadata: valueMetadataSchema,
-  value: z.any(),
-}).strict() as z.ZodType<Value>;
 
 // Input/Output schemas using the value schema
 export const llmTaskInputSchema = z.object({
@@ -26,7 +16,7 @@ export const llmTaskOutputSchema = z.object({
 }).strict();
 
 // Register schemas
-TaskRegistry.register("LLM", {
+TaskRegistry.register(TaskType.LLM, {
   inputSchema: llmTaskInputSchema,
   outputSchema: llmTaskOutputSchema,
 });

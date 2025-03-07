@@ -9,7 +9,8 @@ import { workflowSchema } from "./workflow_schema";
 import { DependencyGraph } from "./dependency_graph";
 import { ValueTracker } from "./value_tracker";
 import { WorkflowStructureValidator } from "./workflow_structure_validator";
-import { validateStaticTaskInput, TaskType } from "./task_schemas";
+import { validateStaticTaskInput } from "./task_schemas";
+import { TaskType } from "../../../shared/types";
 
 /**
  * Class responsible for validating workflow configurations.
@@ -32,8 +33,7 @@ export class WorkflowValidator {
       workflowSchema.parse(config);
     } catch (error) {
       throw new WorkflowValidationError(
-        `Invalid workflow definition: ${
-          error instanceof Error ? error.message : String(error)
+        `Invalid workflow definition: ${error instanceof Error ? error.message : String(error)
         }`
       );
     }
@@ -110,8 +110,7 @@ export class WorkflowValidator {
             );
           } catch (error) {
             throw new WorkflowValidationError(
-              `Static input validation failed for task "${task.id}": ${
-                error instanceof Error ? error.message : String(error)
+              `Static input validation failed for task "${task.id}": ${error instanceof Error ? error.message : String(error)
               }`
             );
           }
@@ -140,7 +139,13 @@ export class WorkflowValidator {
     const dynamicInputMappings = inputMappings.filter(
       (mapping) => !("value" in mapping) || mapping.value === undefined
     );
-    valueTracker.registerWorkflowInputs(inputs, dynamicInputMappings);
+    const dynamicInputs = inputs.filter(
+      (input) =>
+        dynamicInputMappings.some(
+          (mapping) => mapping.valueId === input.metadata.id
+        )
+    );
+    valueTracker.registerWorkflowInputs(dynamicInputs, dynamicInputMappings);
 
     // Only validate execution order for tasks with dynamic inputs
     const tasksWithDynamicInputs = tasks.filter((task) =>

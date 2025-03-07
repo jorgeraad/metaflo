@@ -24,6 +24,10 @@ export class ValueTracker {
     // First register all mappings
     for (const mapping of mappings) {
       if (this.registeredMappings.has(mapping.valueId)) {
+        // Skip if this is a static value that's already registered
+        if ("value" in mapping && mapping.value !== undefined) {
+          continue;
+        }
         throw new WorkflowValidationError(
           `Duplicate value ID found: ${mapping.valueId}`
         );
@@ -32,11 +36,12 @@ export class ValueTracker {
     }
 
     // Then validate and store values
-    values.forEach((value, index) => {
-      const mapping = mappings[index];
+    values.forEach((value) => {
+      // Find corresponding mapping
+      const mapping = mappings.find(m => m.valueId === value.metadata.id);
       if (!mapping) {
         throw new WorkflowValidationError(
-          `No mapping found for value at index ${index}`
+          `No mapping found for value ID ${value.metadata.id}`
         );
       }
 

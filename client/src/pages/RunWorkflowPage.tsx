@@ -64,9 +64,7 @@ const RunWorkflowPage: FC = () => {
                         id: input.valueId,
                         description: input.description
                     },
-                    value: {
-                        [input.parameterName]: parsedValues[input.valueId]
-                    }
+                    value: parsedValues[input.valueId]
                 }));
 
             const runResponse = await workflowService.runWorkflow(workflowId!, workflowInputs);

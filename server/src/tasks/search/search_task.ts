@@ -1,9 +1,7 @@
 import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
 import { SearchClient } from "../../lib/search_client";
-import {
-  SearchTaskInput,
-  SearchTaskOutput,
-} from "./search_schemas";
+import { SearchTaskInput, SearchTaskOutput } from "./search_schemas";
+import { TaskType } from "../../../../shared/types";
 
 export class SearchTask extends Task<SearchTaskInput, SearchTaskOutput> {
   private searchClient: SearchClient;
@@ -17,8 +15,8 @@ export class SearchTask extends Task<SearchTaskInput, SearchTaskOutput> {
     this.searchClient = new SearchClient();
   }
 
-  protected getTaskType() {
-    return "SEARCH" as const;
+  protected getTaskType(): TaskType {
+    return TaskType.SEARCH;
   }
 
   async run(inputs: SearchTaskInput): Promise<SearchTaskOutput> {

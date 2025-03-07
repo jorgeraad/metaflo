@@ -1,11 +1,5 @@
 import { z } from "zod";
-import {
-  parameterMappingSchema,
-  loopRefSchema,
-  loopRefsSchema,
-  loopMetadataSchema,
-} from "./workflow_schema";
-import { Value } from "../../../shared/types";
+import { Value, TaskType } from "../../../shared/types";
 import {
   llmTaskInputSchema,
   llmTaskOutputSchema,
@@ -78,32 +72,30 @@ export type TaskOutput = z.infer<typeof taskOutputSchema>;
 
 // ---------- Task Schema Mapping ----------
 export const taskSchemaMap = {
-  LLM: {
+  [TaskType.LLM]: {
     inputSchema: llmTaskInputSchema,
     outputSchema: llmTaskOutputSchema,
     validate: validateLlmTaskInput,
   },
-  SEARCH: {
+  [TaskType.SEARCH]: {
     inputSchema: searchTaskInputSchema,
     outputSchema: searchTaskOutputSchema,
     validate: validateSearchTaskInput,
   },
-  LOOP: {
+  [TaskType.LOOP]: {
     inputSchema: loopTaskInputSchema,
     outputSchema: loopTaskOutputSchema,
     validate: validateLoopTaskInput,
   },
 } as const;
 
-export function getTaskValidator(taskType: string): (input: unknown) => void {
-  const validator = taskSchemaMap[taskType as keyof typeof taskSchemaMap]?.validate;
+export function getTaskValidator(taskType: TaskType): (input: unknown) => void {
+  const validator = taskSchemaMap[taskType]?.validate;
   if (!validator) {
     throw new Error(`No validator found for task type: ${taskType}`);
   }
   return validator;
 }
-
-export type TaskType = keyof typeof taskSchemaMap;
 
 export function validateStaticTaskInput(
   taskType: TaskType,

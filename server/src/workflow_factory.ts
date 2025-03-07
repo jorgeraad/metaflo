@@ -1,4 +1,4 @@
-import { WorkflowConfig } from '../../shared/types';
+import { WorkflowConfig, TaskType } from '../../shared/types';
 import { WorkflowEngine } from './model/workflow';
 import { workflowValidator } from './validation/workflow_validator';
 import * as fs from 'fs/promises';
@@ -6,6 +6,7 @@ import { WorkflowValidationError } from '../../shared/errors';
 import { Task, TaskConfig } from './tasks/task';
 import { LlmTask } from './tasks/llm/llm_task';
 import { SearchTask } from './tasks/search/search_task';
+import { LoopTask } from './tasks/loop/loop_task';
 
 /**
  * Factory class responsible for creating workflow instances
@@ -39,14 +40,20 @@ export class WorkflowFactory {
    */
   createTask(config: TaskConfig): Task<any, any> {
     switch (config.type) {
-      case 'LLM':
+      case TaskType.LLM:
         return new LlmTask(
           config.id,
           config.inputs,
           config.outputs
         );
-      case 'SEARCH':
+      case TaskType.SEARCH:
         return new SearchTask(
+          config.id,
+          config.inputs,
+          config.outputs
+        );
+      case TaskType.LOOP:
+        return new LoopTask(
           config.id,
           config.inputs,
           config.outputs

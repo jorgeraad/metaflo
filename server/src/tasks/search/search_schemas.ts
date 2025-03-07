@@ -1,5 +1,6 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
+import { TaskType } from "../../../../shared/types";
 
 export const searchQueryValueSchema = z.object({
   searchQuery: z.string().min(1, { message: "Search query cannot be empty" }),
@@ -35,7 +36,7 @@ export const searchTaskOutputSchema = z.object({
 });
 
 // Register schemas
-TaskRegistry.register("SEARCH", {
+TaskRegistry.register(TaskType.SEARCH, {
   inputSchema: searchTaskInputSchema,
   outputSchema: searchTaskOutputSchema,
 });
