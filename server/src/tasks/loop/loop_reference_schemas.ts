@@ -19,7 +19,7 @@ export type IterationSpecifier =
     | RangeIteration;
 
 // Metadata field type
-export type MetadataField = 'index' | 'history';
+export type MetadataField = 'index';
 
 // Reference Types
 export type BasicReference = {
@@ -198,7 +198,7 @@ const iterationSpecifierSchema = z.union([
 ]);
 
 // Metadata field schema
-const metadataFieldSchema = z.enum(['index', 'history']);
+const metadataFieldSchema = z.enum(['index']);
 
 // ---- Reference Schemas ----
 

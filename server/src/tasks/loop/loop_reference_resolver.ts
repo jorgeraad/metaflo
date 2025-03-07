@@ -15,15 +15,79 @@ export class LoopReferenceResolver {
      * 
      * @param reference The loop reference string to resolve (e.g., "loop.$current-1.output")
      * @param loopIndices Map of loop task IDs to their current indices
-     * @returns Array of absolute value IDs corresponding to the reference
+     * @returns A single ID string for references that always resolve to one value,
+     *          or an array of ID strings for references that can resolve to multiple values
      */
-    resolveReference(reference: string, loopIndices: LoopIndicesMap): string[] {
+    getValueIdFromReference(reference: string, loopIndices: LoopIndicesMap): string | string[] {
         // Parse the reference into a structured object
         const parsedRef = typeof reference === 'string'
             ? parseLoopReference(reference)
             : reference;
 
-        return this.resolveLoopReference(parsedRef, loopIndices);
+        const result = this.resolveLoopReference(parsedRef, loopIndices);
+
+        // For references that always return a single value, return the string directly
+        if (this.isSingleValueReference(parsedRef) && result.length === 1) {
+            return result[0];
+        }
+
+        // Otherwise return the array of results
+        return result;
+    }
+
+    /**
+     * Given a reference string, returns all loop task IDs that are referenced.
+     * 
+     * E.g., reference: "outer-loop.$current-1.inner-loop.$current-1.some-output",
+     * returns: ["outer-loop", "inner-loop"]
+     * @param reference The reference string to parse
+     */
+    getAllLoopTaskIdsFromReference(reference: string): string[] {
+        // Parse the reference into a structured object
+        const parsedRef = parseLoopReference(reference);
+        
+        switch (parsedRef.type) {
+            case 'basic':
+                return [parsedRef.taskId];
+                
+            case 'metadata':
+                return [parsedRef.taskId];
+                
+            case 'nested':
+                return [parsedRef.outerTaskId, parsedRef.innerTaskId];
+                
+            case 'multiple':
+                // Flatten all task IDs from multiple references and remove duplicates
+                return [...new Set(parsedRef.references.flatMap(ref => 
+                    this.getAllLoopTaskIdsFromReference(JSON.stringify(ref))
+                ))];
+                
+            default:
+                throw new Error(`Unsupported loop reference type: ${(parsedRef as any).type}`);
+        }
+    }
+
+    /**
+     * Determines if a reference type will always resolve to a single value
+     */
+    private isSingleValueReference(ref: LoopReference): boolean {
+        switch (ref.type) {
+            case 'metadata':
+                return true;
+            case 'basic':
+                return ref.iterationSpecifier.type === 'numeric' ||
+                    ref.iterationSpecifier.type === 'current' ||
+                    ref.iterationSpecifier.type === 'relative';
+            case 'nested':
+                return ref.outerIterationSpecifier.type !== 'all' &&
+                    ref.outerIterationSpecifier.type !== 'range' &&
+                    ref.innerIterationSpecifier.type !== 'all' &&
+                    ref.innerIterationSpecifier.type !== 'range';
+            case 'multiple':
+                return false;
+            default:
+                return false;
+        }
     }
 
     /**

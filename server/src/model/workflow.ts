@@ -7,7 +7,7 @@ import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
 export { WorkflowConfig } from "../../../shared/types";
 
 export class WorkflowEngine {
-  private valueStore: Map<string, Value>;
+  public valueStore: Map<string, Value>;
   private pendingTasks: Map<string, Task<any, any>>;
   private waitingForValues: Map<string, Set<string>>;
   private completedTasks: Set<string>;

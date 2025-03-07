@@ -107,7 +107,7 @@
                                         "description": "Draft to refine"
                                     },
                                     {
-                                        "valueId": "previous-drafts",
+                                        "valueId": "loop.$all.refined-draft",
                                         "parameterName": "contextPreviousDrafts",
                                         "description": "All previous drafts for reference"
                                     },
@@ -115,11 +115,6 @@
                                         "valueId": "loop.$current.$metadata.index",
                                         "parameterName": "currentIteration",
                                         "description": "Current iteration number"
-                                    },
-                                    {
-                                        "valueId": "loop.$current.$metadata.history",
-                                        "parameterName": "iterationHistory",
-                                        "description": "Complete history of all previous iterations and their outputs"
                                     }
                                 ],
                                 "outputs": [

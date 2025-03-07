@@ -27,13 +27,13 @@ describe('LoopReferenceResolver', () => {
     });
 
     test('resolves basic loop reference with current index', () => {
-        const result = resolver.resolveReference('loop.$current.output', loopIndices);
+        const result = resolver.getValueIdFromReference('loop.$current.output', loopIndices);
         expect(result).toEqual(['loop.5.output']);
     });
 
     test('resolves basic loop reference with relative index', () => {
         // Test $current-N syntax
-        const result = resolver.resolveReference('loop.$current-2.output', loopIndices);
+        const result = resolver.getValueIdFromReference('loop.$current-2.output', loopIndices);
         expect(result).toEqual(['loop.3.output']);
     });
 
@@ -44,7 +44,7 @@ describe('LoopReferenceResolver', () => {
         });
 
         // Test $all syntax - should include iterations 0 to currentIndex (inclusive)
-        const result = resolver.resolveReference('small-loop.$all.some-output', loopIndices);
+        const result = resolver.getValueIdFromReference('small-loop.$all.some-output', loopIndices);
         expect(result).toEqual([
             'small-loop.0.some-output',
             'small-loop.1.some-output',
@@ -54,7 +54,7 @@ describe('LoopReferenceResolver', () => {
 
     test('resolves nested loop reference', () => {
         // Test nested reference with current indices
-        const result = resolver.resolveReference(
+        const result = resolver.getValueIdFromReference(
             'outer-loop.$current-1.inner-loop.$current-1.some-output',
             loopIndices
         );
@@ -64,7 +64,7 @@ describe('LoopReferenceResolver', () => {
 
     test('resolves range references', () => {
         // Test range syntax with relative references
-        const result = resolver.resolveReference(
+        const result = resolver.getValueIdFromReference(
             'loop.$current-2:$current.improvement-summary',
             loopIndices
         );
@@ -78,7 +78,7 @@ describe('LoopReferenceResolver', () => {
 
     test('resolves multiple references', () => {
         // Test comma-separated references
-        const result = resolver.resolveReference(
+        const result = resolver.getValueIdFromReference(
             'loop.0.output,loop.1.output',
             loopIndices
         );
@@ -92,13 +92,13 @@ describe('LoopReferenceResolver', () => {
     test('throws error for out of bounds indices', () => {
         expect(() => {
             // Try to access an index beyond the current index
-            resolver.resolveReference('loop.6.output', loopIndices);
+            resolver.getValueIdFromReference('loop.6.output', loopIndices);
         }).toThrow('out of bounds');
     });
 
     test('throws error for invalid references', () => {
         expect(() => {
-            resolver.resolveReference('non-existent-loop.$current.output', loopIndices);
+            resolver.getValueIdFromReference('non-existent-loop.$current.output', loopIndices);
         }).toThrow('Loop information not found');
     });
 });
