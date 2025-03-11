@@ -1,0 +1,21 @@
+{
+  "name": "metaflo-auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf node_modules dist"
+  },
+  "dependencies": {
+    "@openauthjs/openauth": "^0.4.3",
+    "hono": "^4.7.4",
+    "valibot": "^1.0.0-rc.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.5",
+    "typescript": "^5.7.3"
+  }
+} 

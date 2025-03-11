@@ -1,0 +1,38 @@
+.error-boundary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+}
+
+.error-boundary .card {
+    max-width: 600px;
+    padding: 2rem;
+    background: rgba(244, 67, 54, 0.05);
+    border: 1px solid rgba(244, 67, 54, 0.2);
+}
+
+.error-boundary h2 {
+    color: #f44336;
+    margin-bottom: 1rem;
+}
+
+.error-message {
+    font-family: monospace;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 4px;
+    text-align: left;
+    white-space: pre-wrap;
+    overflow-x: auto;
+    margin: 1rem 0;
+    color: #e0e0e0;
+}
+
+.error-state {
+    color: #dc3545;
+    text-align: center;
+    padding: 1rem;
+} 

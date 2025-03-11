@@ -1,0 +1,46 @@
+{
+    "name": "metaflo-client",
+    "version": "0.1.0",
+    "private": true,
+    "scripts": {
+        "dev": "next dev",
+        "build": "next build",
+        "start": "next start",
+        "lint": "next lint",
+        "clean": "rm -rf node_modules .next"
+    },
+    "dependencies": {
+        "@apollo/client": "^3.13.1",
+        "@openauthjs/openauth": "^0.4.3",
+        "axios": "^1.6.0",
+        "framer-motion": "^12.4.3",
+        "graphql": "^16.8.1",
+        "next": "15.2.1",
+        "prismjs": "^1.29.0",
+        "react": "^18.2.0",
+        "react-dom": "^18.2.0",
+        "typescript": "^5.3.3"
+    },
+    "browserslist": {
+        "production": [
+            ">0.2%",
+            "not dead",
+            "not op_mini all"
+        ],
+        "development": [
+            "last 1 chrome version",
+            "last 1 firefox version",
+            "last 1 safari version"
+        ]
+    },
+    "devDependencies": {
+        "@types/next": "^8.0.7",
+        "@types/node": "^20.10.5",
+        "@types/prismjs": "^1.26.5",
+        "@types/react": "^18.2.45",
+        "@types/react-dom": "^18.2.18",
+        "autoprefixer": "^10.4.20",
+        "eslint": "^8.56.0",
+        "eslint-config-next": "15.2.1"
+    }
+}

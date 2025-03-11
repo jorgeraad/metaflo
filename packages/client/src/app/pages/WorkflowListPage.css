@@ -1,0 +1,68 @@
+.workflow-list-page {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding: 2rem 1rem;
+    padding-top: 80px; /* Height of the navigation bar plus some extra space */
+}
+
+.workflow-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.workflow-list-header h1 {
+    font-size: 2rem;
+    margin: 0;
+}
+
+.workflow-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+
+.empty-workflows {
+    text-align: center;
+    padding: 3rem;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 8px;
+    margin-top: 2rem;
+}
+
+.empty-workflows h3 {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+    color: var(--text-secondary);
+}
+
+/* Styles specifically targeting feature cards in the workflow list page */
+.workflow-list-page .feature-card {
+    text-align: left;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.workflow-list-page .feature-card h3 {
+    color: #ffffff;
+    margin-bottom: 0.5rem;
+}
+
+.workflow-list-page .feature-card p {
+    color: #888;
+}
+
+@media (max-width: 768px) {
+    .workflow-list-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .workflow-grid {
+        grid-template-columns: 1fr;
+    }
+} 

@@ -1,0 +1,58 @@
+.particle-background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+}
+
+/* Ensure content stays above particles */
+.hero-section,
+.features-section,
+.tech-banner {
+    position: relative;
+    z-index: 1;
+}
+
+.particle {
+    position: absolute;
+    background: linear-gradient(135deg, var(--particle-color-start, rgba(0, 183, 255, 0.3)), var(--particle-color-end, rgba(122, 0, 255, 0.3)));
+    border-radius: 50%;
+    filter: blur(8px);
+    opacity: 0.6;
+    animation: float 15s infinite ease-in-out;
+}
+
+@keyframes float {
+    0% {
+        transform: translateY(0px) translateX(0px);
+    }
+    
+    50% {
+        transform: translateY(-20px) translateX(10px);
+    }
+    
+    100% {
+        transform: translateY(0px) translateX(0px);
+    }
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 0.6;
+        transform: translate(-50%, -50%) scale(0.95);
+    }
+    
+    50% {
+        opacity: 0.8;
+        transform: translate(-50%, -50%) scale(1.05);
+    }
+    
+    100% {
+        opacity: 0.6;
+        transform: translate(-50%, -50%) scale(0.95);
+    }
+} 

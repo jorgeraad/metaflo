@@ -48,3 +48,14 @@
 
 # Production
 **/build/
+
+# sst
+.sst
+
+# Next.js specific
+**/.next/
+**/out/
+**/.vercel
+**/.turbo
+**/next-env.d.ts
+**/.swc/

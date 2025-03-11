@@ -1,0 +1,86 @@
+.form-field {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1.5rem;
+    position: relative;
+}
+
+.form-label {
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.form-input,
+.form-textarea,
+.form-select {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+    border-radius: 8px;
+    background: var(--surface-dark, rgba(0, 0, 0, 0.2));
+    color: var(--text-primary, #ffffff);
+    font-size: 1rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-input:focus,
+.form-textarea:focus,
+.form-select:focus {
+    outline: none;
+    border-color: var(--primary-color, #2196f3);
+    box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.1);
+}
+
+.form-textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.form-error {
+    color: #f44336;
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+}
+
+.has-error .form-input,
+.has-error .form-textarea,
+.has-error .form-select {
+    border-color: #f44336;
+}
+
+/* Input parameters */
+.input-parameters {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.parameter-input {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.parameter-input label {
+    font-weight: 500;
+}
+
+.parameter-description {
+    display: block;
+    font-size: 0.875rem;
+    color: #666;
+    font-weight: normal;
+    margin-top: 0.25rem;
+}
+
+/* Form controls from globals.css - these will be deprecated in favor of the above classes */
+input.form-input,
+textarea.form-textarea,
+select.form-select {
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 1rem;
+    background: var(--surface-dark);
+    color: var(--text-primary);
+} 

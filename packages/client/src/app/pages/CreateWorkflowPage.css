@@ -1,0 +1,36 @@
+.create-workflow-page {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding-top: 80px; /* Height of the navigation bar plus some extra space */
+}
+
+.workflow-form-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.form-section {
+    margin-bottom: 2rem;
+}
+
+.form-section-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.workflow-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .workflow-form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+} 

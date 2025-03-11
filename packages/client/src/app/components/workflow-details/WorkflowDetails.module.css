@@ -1,0 +1,56 @@
+.workflowActions {
+    display: flex;
+    gap: 12px;
+}
+
+.workflowStatsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 32px;
+}
+
+.workflowConfigCard {
+    margin-top: 32px;
+}
+
+.cardHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.cardHeader h3 {
+    margin: 0;
+}
+
+.codeContainer {
+    background-color: #1e1e3f;
+    border-radius: 6px;
+    overflow: auto;
+    max-height: 400px;
+}
+
+.codeContainer pre {
+    margin: 0;
+    padding: 16px;
+}
+
+.recentRunsSection {
+    margin-top: 32px;
+}
+
+.emptyState {
+    padding: 24px;
+    text-align: center;
+    background-color: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    color: #999;
+}
+
+.metricValue {
+    font-size: 2.5rem;
+    font-weight: 600;
+    color: #fff;
+} 
