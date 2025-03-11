@@ -1,6 +1,11 @@
+"use client";
+
 import Link from 'next/link';
 import Button from './Button';
 import styles from './navigation.module.css';
+import { useAuth } from '../auth/components';
+import { LoginButton, ProfileMenu } from '../auth/components';
+import { useState, useEffect } from 'react';
 
 function NavLink({ 
   href, 
@@ -17,6 +22,17 @@ function NavLink({
 }
 
 export default function Navigation() {
+  const { user, isLoading, error } = useAuth();
+  const [authError, setAuthError] = useState<string | null>(null);
+  
+  // Handle any auth errors
+  useEffect(() => {
+    if (error) {
+      console.error('Auth error:', error);
+      setAuthError('Authentication failed. Please try again.');
+    }
+  }, [error]);
+  
   return (
     <nav className={styles['main-nav']}>
       <div className={styles['nav-brand']}>
@@ -32,6 +48,23 @@ export default function Navigation() {
         <Button variant="ghost" size="small">
           Documentation
         </Button>
+        
+        {isLoading ? (
+          <div className="p-2 text-xs text-gray-500">Loading...</div>
+        ) : user ? (
+          <ProfileMenu user={user} />
+        ) : (
+          <LoginButton 
+            variant="outline" 
+            size="sm" 
+            className="ml-2"
+            label="Sign in" 
+          />
+        )}
+        
+        {authError && (
+          <div className="text-xs text-red-500 ml-2">{authError}</div>
+        )}
       </div>
     </nav>
   );

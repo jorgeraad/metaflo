@@ -10,6 +10,15 @@ export default $config({
     };
   },
   async run() {
-    new sst.aws.Nextjs("MetafloClient", { path: "packages/client" });
+    // Create Auth component
+    const auth = new sst.aws.Auth("MetafloAuth", {
+      issuer: "packages/auth/index.handler",
+    });
+
+    // Create Next.js app and link it to Auth
+    new sst.aws.Nextjs("MetafloClient", {
+      path: "packages/client",
+      link: [auth],
+    });
   },
 });

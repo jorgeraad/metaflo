@@ -38,7 +38,7 @@ export class ValueTracker {
     // Then validate and store values
     values.forEach((value) => {
       // Find corresponding mapping
-      const mapping = mappings.find(m => m.valueId === value.metadata.id);
+      const mapping = mappings.find((m) => m.valueId === value.metadata.id);
       if (!mapping) {
         throw new WorkflowValidationError(
           `No mapping found for value ID ${value.metadata.id}`

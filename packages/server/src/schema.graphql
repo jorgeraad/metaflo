@@ -1,8 +1,16 @@
 type Query {
   workflows: [Workflow!]!
   workflow(id: ID!): Workflow
-  workflowRuns(workflowId: ID!, status: RunStatus, startDate: String, endDate: String): [WorkflowRun!]!
+  workflowRuns(
+    workflowId: ID!
+    status: RunStatus
+    startDate: String
+    endDate: String
+  ): [WorkflowRun!]!
   workflowRun(workflowId: ID!, runId: ID!): WorkflowRun
+  # User related queries
+  me: User
+  user(id: ID!): User
 }
 
 type Mutation {
@@ -10,6 +18,17 @@ type Mutation {
   updateWorkflow(id: ID!, input: UpdateWorkflowInput!): Workflow!
   deleteWorkflow(id: ID!): Boolean!
   runWorkflow(id: ID!, inputs: [WorkflowValueInput!]): WorkflowRun!
+  # User related mutations
+  updateUser(input: UpdateUserInput!): User!
+}
+
+# User type for authentication
+type User {
+  id: ID!
+  email: String!
+  name: String
+  createdAt: String!
+  updatedAt: String!
 }
 
 type ParameterMapping {
@@ -41,6 +60,10 @@ type Workflow {
   lastRun: String
   createdAt: String!
   updatedAt: String!
+  # Owner of the workflow
+  owner: User
+  # Collaborators on the workflow
+  collaborators: [User!]
 }
 
 type WorkflowRun {
@@ -51,6 +74,8 @@ type WorkflowRun {
   completedAt: String
   duration: String
   tasks: [TaskRun!]!
+  # User who initiated the run
+  initiatedBy: User
 }
 
 type TaskRun {
@@ -119,4 +144,9 @@ input WorkflowValueMetadataInput {
 input WorkflowValueInput {
   metadata: WorkflowValueMetadataInput!
   value: JSON!
+}
+
+# Input for updating user profile
+input UpdateUserInput {
+  name: String
 }

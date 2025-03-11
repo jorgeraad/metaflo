@@ -1,8 +1,10 @@
-import { Value, ParameterMapping, TaskConfig, TaskType } from "../../../shared/types";
 import {
-  TaskInput,
-  TaskOutput
-} from "../validation/task_schemas";
+  Value,
+  ParameterMapping,
+  TaskConfig,
+  TaskType,
+} from "../../../shared/types";
+import { TaskInput, TaskOutput } from "../validation/task_schemas";
 import { TaskValidator } from "../validation/task_validator";
 
 export { Value, ParameterMapping, TaskConfig } from "../../../shared/types";
@@ -12,7 +14,7 @@ export type OutputParameterMapping = ParameterMapping;
 
 export abstract class Task<
   TInputs extends TaskInput = TaskInput,
-  TOutputs extends TaskOutput = TaskOutput
+  TOutputs extends TaskOutput = TaskOutput,
 > {
   private validator: TaskValidator;
 

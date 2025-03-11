@@ -4,19 +4,19 @@ import {
   llmTaskInputSchema,
   llmTaskOutputSchema,
   LlmTaskInput,
-  LlmTaskOutput
+  LlmTaskOutput,
 } from "../tasks/llm/llm_schemas";
 import {
   searchTaskInputSchema,
   searchTaskOutputSchema,
   SearchTaskInput,
-  SearchTaskOutput
+  SearchTaskOutput,
 } from "../tasks/search/search_schemas";
 import {
   loopTaskInputSchema,
   loopTaskOutputSchema,
   LoopTaskInput,
-  LoopTaskOutput
+  LoopTaskOutput,
 } from "../tasks/loop/loop_schemas";
 
 // ---------- Base Value Type Schemas ----------
@@ -37,19 +37,25 @@ export type {
   SearchTaskInput,
   SearchTaskOutput,
   LoopTaskInput,
-  LoopTaskOutput
+  LoopTaskOutput,
 };
 
 // ---------- Input Validation Functions ----------
-export function validateLlmTaskInput(input: unknown): asserts input is LlmTaskInput {
+export function validateLlmTaskInput(
+  input: unknown
+): asserts input is LlmTaskInput {
   llmTaskInputSchema.parse(input);
 }
 
-export function validateSearchTaskInput(input: unknown): asserts input is SearchTaskInput {
+export function validateSearchTaskInput(
+  input: unknown
+): asserts input is SearchTaskInput {
   searchTaskInputSchema.parse(input);
 }
 
-export function validateLoopTaskInput(input: unknown): asserts input is LoopTaskInput {
+export function validateLoopTaskInput(
+  input: unknown
+): asserts input is LoopTaskInput {
   loopTaskInputSchema.parse(input);
 }
 
