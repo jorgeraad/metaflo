@@ -5,9 +5,24 @@
 
 declare module "sst" {
   export interface Resource {
+    "MetafloAuth": {
+      "type": "sst.aws.Auth"
+      "url": string
+    }
     "MetafloClient": {
       "type": "sst.aws.Nextjs"
       "url": string
+    }
+    "MetafloServer": {
+      "service": string
+      "type": "sst.aws.Service"
+      "url": string
+    }
+    "MetafloVpc": {
+      "type": "sst.aws.Vpc"
+    }
+    "MyVpc": {
+      "type": "sst.aws.Vpc"
     }
   }
 }

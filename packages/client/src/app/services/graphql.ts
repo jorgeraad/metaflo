@@ -1,4 +1,4 @@
-import { gql } from '@apollo/client';
+import { gql } from "@apollo/client";
 
 export const GET_WORKFLOWS = gql`
   query GetWorkflows {
@@ -58,8 +58,18 @@ export const GET_WORKFLOW = gql`
 `;
 
 export const GET_WORKFLOW_RUNS = gql`
-  query GetWorkflowRuns($workflowId: ID!, $status: RunStatus, $startDate: String, $endDate: String) {
-    workflowRuns(workflowId: $workflowId, status: $status, startDate: $startDate, endDate: $endDate) {
+  query GetWorkflowRuns(
+    $workflowId: ID!
+    $status: RunStatus
+    $startDate: String
+    $endDate: String
+  ) {
+    workflowRuns(
+      workflowId: $workflowId
+      status: $status
+      startDate: $startDate
+      endDate: $endDate
+    ) {
       id
       workflowId
       status
