@@ -1,20 +1,20 @@
 import { db } from "../db/database";
 import { WorkflowFactory } from "../workflow_factory";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
-import { map_workflow_run } from "../graphql/mappers";
+import { mapWorkflowRun } from "../graphql/mappers";
 import {
   WorkflowRun as DBWorkflowRun,
   TaskRun as DBTaskRun,
   RunStatus as DBRunStatus,
   TaskStatus as DBTaskStatus,
 } from "../../../shared/types";
-import { WorkflowRun } from "../generated/graphql";
+import { WorkflowRun } from "../graphql/generated/graphql";
 import * as crypto from "crypto";
 
 class ExecutionService {
-  private workflow_factory = new WorkflowFactory();
+  private workflowFactory = new WorkflowFactory();
 
-  async execute_workflow(id: string, inputs: any[] = []): Promise<WorkflowRun> {
+  async executeWorkflow(id: string, inputs: any[] = []): Promise<WorkflowRun> {
     const entry = await db.getWorkflow(id);
     if (!entry) {
       throw new Error(`Workflow with id ${id} not found`);
@@ -24,7 +24,7 @@ class ExecutionService {
 
     try {
       // Create a new workflow run
-      const workflow_run: DBWorkflowRun = {
+      const workflowRun: DBWorkflowRun = {
         id: crypto.randomUUID(),
         workflowId: id,
         status: "RUNNING" as DBRunStatus,
@@ -33,10 +33,10 @@ class ExecutionService {
       };
 
       // Save the initial workflow run
-      await db.createWorkflowRun(workflow_run.id, id, workflow_run);
+      await db.createWorkflowRun(workflowRun.id, id, workflowRun);
 
       // Convert inputs to the format expected by the workflow engine
-      const workflow_inputs = (inputs || []).map((input) => ({
+      const workflowInputs = (inputs || []).map((input) => ({
         metadata: {
           id: input.metadata.id,
           description: input.metadata.description,
@@ -45,34 +45,34 @@ class ExecutionService {
       }));
 
       // Create and initialize the workflow engine
-      const workflow_engine = await this.workflow_factory.fromConfig(
+      const workflowEngine = await this.workflowFactory.fromConfig(
         workflow.workflowConfig
       );
 
       // Set up event handlers for task lifecycle events
-      this._setup_event_handlers(workflow_engine, workflow_run, workflow);
+      this._setupEventHandlers(workflowEngine, workflowRun, workflow);
 
       // Start workflow execution in the background to avoid blocking the response
-      this._execute_workflow_async(
-        workflow_engine,
-        workflow_inputs,
-        workflow_run,
+      this._executeWorkflowAsync(
+        workflowEngine,
+        workflowInputs,
+        workflowRun,
         id
       );
 
       // Return the GraphQL version of the workflow run immediately
-      return map_workflow_run(workflow_run);
+      return mapWorkflowRun(workflowRun);
     } catch (error) {
-      return this._handle_execution_error(error);
+      return this._handleExecutionError(error);
     }
   }
 
-  private _setup_event_handlers(
-    workflow_engine: any,
-    workflow_run: DBWorkflowRun,
+  private _setupEventHandlers(
+    workflowEngine: any,
+    workflowRun: DBWorkflowRun,
     workflow: any
   ) {
-    workflow_engine.onTaskStart = async (taskId: string) => {
+    workflowEngine.onTaskStart = async (taskId: string) => {
       // Find task in the workflow config
       const taskConfig = workflow.workflowConfig.tasks.find(
         (t: any) => t.id === taskId
@@ -92,18 +92,18 @@ class ExecutionService {
       };
 
       // Add task run to workflow run
-      workflow_run.tasks.push(taskRun);
+      workflowRun.tasks.push(taskRun);
 
       // Update workflow run in database
-      await db.updateWorkflowRun(workflow_run.id, workflow_run);
+      await db.updateWorkflowRun(workflowRun.id, workflowRun);
 
       // Optionally create a separate task run record if needed
-      await db.createTaskRun(taskRun.id, workflow_run.id, taskId, taskRun);
+      await db.createTaskRun(taskRun.id, workflowRun.id, taskId, taskRun);
     };
 
-    workflow_engine.onTaskComplete = async (taskId: string, output: any) => {
+    workflowEngine.onTaskComplete = async (taskId: string, output: any) => {
       // Find the task run in the workflow run
-      const taskRun = workflow_run.tasks.find((t) => t.taskId === taskId);
+      const taskRun = workflowRun.tasks.find((t) => t.taskId === taskId);
 
       if (taskRun) {
         // Update task run status
@@ -112,16 +112,16 @@ class ExecutionService {
         taskRun.output = output;
 
         // Update workflow run in database
-        await db.updateWorkflowRun(workflow_run.id, workflow_run);
+        await db.updateWorkflowRun(workflowRun.id, workflowRun);
 
         // Update task run in database
         await db.updateTaskRun(taskRun.id, taskRun);
       }
     };
 
-    workflow_engine.onTaskError = async (taskId: string, error: Error) => {
+    workflowEngine.onTaskError = async (taskId: string, error: Error) => {
       // Find the task run in the workflow run
-      const taskRun = workflow_run.tasks.find((t) => t.taskId === taskId);
+      const taskRun = workflowRun.tasks.find((t) => t.taskId === taskId);
 
       if (taskRun) {
         // Update task run status
@@ -130,7 +130,7 @@ class ExecutionService {
         taskRun.error = error.message;
 
         // Update workflow run in database
-        await db.updateWorkflowRun(workflow_run.id, workflow_run);
+        await db.updateWorkflowRun(workflowRun.id, workflowRun);
 
         // Update task run in database
         await db.updateTaskRun(taskRun.id, taskRun);
@@ -138,41 +138,41 @@ class ExecutionService {
     };
   }
 
-  private _execute_workflow_async(
-    workflow_engine: any,
-    workflow_inputs: any[],
-    workflow_run: DBWorkflowRun,
+  private _executeWorkflowAsync(
+    workflowEngine: any,
+    workflowInputs: any[],
+    workflowRun: DBWorkflowRun,
     id: string
   ) {
     (async () => {
       try {
         // Execute the workflow with the provided inputs
-        const outputs = await workflow_engine.evaluate(workflow_inputs);
+        const outputs = await workflowEngine.evaluate(workflowInputs);
 
         // Update workflow run to completed
-        workflow_run.status = "COMPLETED" as DBRunStatus;
-        workflow_run.completedAt = new Date().toISOString();
+        workflowRun.status = "COMPLETED" as DBRunStatus;
+        workflowRun.completedAt = new Date().toISOString();
 
         // Calculate duration if needed
-        const startDate = new Date(workflow_run.startedAt);
-        const endDate = new Date(workflow_run.completedAt);
-        workflow_run.duration = (
+        const startDate = new Date(workflowRun.startedAt);
+        const endDate = new Date(workflowRun.completedAt);
+        workflowRun.duration = (
           endDate.getTime() - startDate.getTime()
         ).toString();
 
         // Update workflow run in database
-        await db.updateWorkflowRun(workflow_run.id, workflow_run);
+        await db.updateWorkflowRun(workflowRun.id, workflowRun);
 
         console.log(
           `Workflow ${id} completed successfully with ${outputs.length} outputs`
         );
       } catch (error) {
         // Update workflow run to failed
-        workflow_run.status = "FAILED" as DBRunStatus;
-        workflow_run.completedAt = new Date().toISOString();
+        workflowRun.status = "FAILED" as DBRunStatus;
+        workflowRun.completedAt = new Date().toISOString();
 
         // Update workflow run in database
-        await db.updateWorkflowRun(workflow_run.id, workflow_run);
+        await db.updateWorkflowRun(workflowRun.id, workflowRun);
 
         console.error(`Workflow ${id} failed execution:`, error);
       }
@@ -181,7 +181,7 @@ class ExecutionService {
     });
   }
 
-  private _handle_execution_error(error: any): never {
+  private _handleExecutionError(error: any): never {
     if (error instanceof WorkflowValidationError) {
       throw new Error(`Workflow validation error: ${error.message}`);
     } else if (error instanceof WorkflowExecutionError) {
@@ -192,4 +192,4 @@ class ExecutionService {
   }
 }
 
-export const execution_service = new ExecutionService();
+export const executionService = new ExecutionService();

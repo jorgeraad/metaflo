@@ -7,7 +7,7 @@ import {
   TaskStatus as GraphQLTaskStatus,
   WorkflowRun as GraphQLWorkflowRun,
   TaskRun as GraphQLTaskRun,
-} from "../generated/graphql";
+} from "./generated/graphql";
 
 import {
   RunStatus as DBRunStatus,
@@ -19,7 +19,7 @@ import {
 /**
  * Maps database run status to GraphQL run status
  */
-export function map_run_status(status: DBRunStatus): GraphQLRunStatus {
+export function mapRunStatus(status: DBRunStatus): GraphQLRunStatus {
   switch (status) {
     case "RUNNING":
       return GraphQLRunStatus.Running;
@@ -35,7 +35,7 @@ export function map_run_status(status: DBRunStatus): GraphQLRunStatus {
 /**
  * Maps GraphQL run status to database run status
  */
-export function map_run_status_to_db(status: GraphQLRunStatus): DBRunStatus {
+export function mapRunStatusToDb(status: GraphQLRunStatus): DBRunStatus {
   switch (status) {
     case GraphQLRunStatus.Running:
       return "RUNNING";
@@ -51,7 +51,7 @@ export function map_run_status_to_db(status: GraphQLRunStatus): DBRunStatus {
 /**
  * Maps database task status to GraphQL task status
  */
-export function map_task_status(status: DBTaskStatus): GraphQLTaskStatus {
+export function mapTaskStatus(status: DBTaskStatus): GraphQLTaskStatus {
   switch (status) {
     case "PENDING":
       return GraphQLTaskStatus.Pending;
@@ -69,7 +69,7 @@ export function map_task_status(status: DBTaskStatus): GraphQLTaskStatus {
 /**
  * Maps GraphQL task status to database task status
  */
-export function map_task_status_to_db(status: GraphQLTaskStatus): DBTaskStatus {
+export function mapTaskStatusToDb(status: GraphQLTaskStatus): DBTaskStatus {
   switch (status) {
     case GraphQLTaskStatus.Pending:
       return "PENDING";
@@ -87,11 +87,11 @@ export function map_task_status_to_db(status: GraphQLTaskStatus): DBTaskStatus {
 /**
  * Maps database task run to GraphQL task run
  */
-export function map_task_run(taskRun: DBTaskRun): GraphQLTaskRun {
+export function mapTaskRun(taskRun: DBTaskRun): GraphQLTaskRun {
   return {
     id: taskRun.id,
     taskId: taskRun.taskId,
-    status: map_task_status(taskRun.status),
+    status: mapTaskStatus(taskRun.status),
     startedAt: taskRun.startedAt || null,
     completedAt: taskRun.completedAt || null,
     output: taskRun.output,
@@ -102,17 +102,15 @@ export function map_task_run(taskRun: DBTaskRun): GraphQLTaskRun {
 /**
  * Maps database workflow run to GraphQL workflow run
  */
-export function map_workflow_run(
-  workflowRun: DBWorkflowRun
-): GraphQLWorkflowRun {
+export function mapWorkflowRun(workflowRun: DBWorkflowRun): GraphQLWorkflowRun {
   return {
     id: workflowRun.id,
     workflowId: workflowRun.workflowId,
-    status: map_run_status(workflowRun.status),
+    status: mapRunStatus(workflowRun.status),
     startedAt: workflowRun.startedAt,
     completedAt: workflowRun.completedAt || null,
     duration: workflowRun.duration || null,
-    tasks: workflowRun.tasks.map(map_task_run),
+    tasks: workflowRun.tasks.map(mapTaskRun),
     initiatedBy: null, // Not implemented yet
   };
 }
@@ -120,28 +118,28 @@ export function map_workflow_run(
 /**
  * Maps GraphQL workflow run to database workflow run
  */
-export function map_workflow_run_to_db(
+export function mapWorkflowRunToDb(
   workflowRun: GraphQLWorkflowRun
 ): DBWorkflowRun {
   return {
     id: workflowRun.id,
     workflowId: workflowRun.workflowId,
-    status: map_run_status_to_db(workflowRun.status),
+    status: mapRunStatusToDb(workflowRun.status),
     startedAt: workflowRun.startedAt,
     completedAt: workflowRun.completedAt || undefined,
     duration: workflowRun.duration || undefined,
-    tasks: workflowRun.tasks?.map(map_task_run_to_db) || [],
+    tasks: workflowRun.tasks?.map(mapTaskRunToDb) || [],
   };
 }
 
 /**
  * Maps GraphQL task run to database task run
  */
-export function map_task_run_to_db(taskRun: GraphQLTaskRun): DBTaskRun {
+export function mapTaskRunToDb(taskRun: GraphQLTaskRun): DBTaskRun {
   return {
     id: taskRun.id,
     taskId: taskRun.taskId,
-    status: map_task_status_to_db(taskRun.status),
+    status: mapTaskStatusToDb(taskRun.status),
     startedAt: taskRun.startedAt || undefined,
     completedAt: taskRun.completedAt || undefined,
     output: taskRun.output,

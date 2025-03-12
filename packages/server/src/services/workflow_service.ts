@@ -1,20 +1,20 @@
 import { db } from "../db/database";
 import * as crypto from "crypto";
-import { map_workflow_run, map_run_status } from "../graphql/mappers";
-import { WorkflowRun } from "../generated/graphql";
+import { mapWorkflowRun, mapRunStatus } from "../graphql/mappers";
+import { WorkflowRun } from "../graphql/generated/graphql";
 
 class WorkflowService {
-  async list_workflows() {
+  async listWorkflows() {
     const entries = await db.listWorkflows();
     return entries.map((entry) => JSON.parse(entry.workflow));
   }
 
-  async get_workflow(id: string) {
+  async getWorkflow(id: string) {
     const entry = await db.getWorkflow(id);
     return entry ? JSON.parse(entry.workflow) : null;
   }
 
-  async create_workflow(input: any) {
+  async createWorkflow(input: any) {
     const workflow = {
       id: crypto.randomUUID(),
       name: input.name,
@@ -28,7 +28,7 @@ class WorkflowService {
     return workflow;
   }
 
-  async update_workflow(id: string, input: any) {
+  async updateWorkflow(id: string, input: any) {
     const entry = await db.getWorkflow(id);
     if (!entry) {
       throw new Error(`Workflow with id ${id} not found`);
@@ -47,12 +47,12 @@ class WorkflowService {
     return updatedWorkflow;
   }
 
-  async delete_workflow(id: string) {
+  async deleteWorkflow(id: string) {
     await db.deleteWorkflow(id);
     return true;
   }
 
-  async list_workflow_runs(
+  async listWorkflowRuns(
     workflowId: string,
     status?: string,
     startDate?: string,
@@ -61,18 +61,18 @@ class WorkflowService {
     const runs = await db.listWorkflowRuns(workflowId);
     return runs
       .filter((entry) => {
-        if (status && map_run_status(entry.run.status) !== status) return false;
+        if (status && mapRunStatus(entry.run.status) !== status) return false;
         if (startDate && entry.run.startedAt < startDate) return false;
         if (endDate && entry.run.startedAt > endDate) return false;
         return true;
       })
-      .map((entry) => map_workflow_run(entry.run));
+      .map((entry) => mapWorkflowRun(entry.run));
   }
 
-  async get_workflow_run(runId: string): Promise<WorkflowRun | null> {
+  async getWorkflowRun(runId: string): Promise<WorkflowRun | null> {
     const entry = await db.getWorkflowRun(runId);
-    return entry?.run ? map_workflow_run(entry.run) : null;
+    return entry?.run ? mapWorkflowRun(entry.run) : null;
   }
 }
 
-export const workflow_service = new WorkflowService();
+export const workflowService = new WorkflowService();
