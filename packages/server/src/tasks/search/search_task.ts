@@ -20,9 +20,7 @@ export class SearchTask extends Task<SearchTaskInput, SearchTaskOutput> {
   }
 
   async run(inputs: SearchTaskInput): Promise<SearchTaskOutput> {
-    const results = await this.searchClient.search(
-      inputs.searchQuery.value.searchQuery
-    );
+    const results = await this.searchClient.search(inputs.searchQuery.value);
 
     return {
       searchResults: {

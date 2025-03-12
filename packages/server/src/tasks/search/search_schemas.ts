@@ -2,10 +2,6 @@ import { z } from "zod";
 import TaskRegistry from "../task_registry";
 import { TaskType } from "../../../../shared/types";
 
-export const searchQueryValueSchema = z.object({
-  searchQuery: z.string().min(1, { message: "Search query cannot be empty" }),
-});
-
 export const searchResultValueSchema = z.array(
   z.object({
     url: z.string().url({ message: "Invalid URL format" }),
@@ -21,7 +17,7 @@ export const searchTaskInputSchema = z.object({
       id: z.string(),
       description: z.string(),
     }),
-    value: searchQueryValueSchema,
+    value: z.string().min(1, { message: "Search query cannot be empty" }),
   }),
 });
 

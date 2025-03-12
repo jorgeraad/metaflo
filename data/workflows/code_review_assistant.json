@@ -59,9 +59,7 @@
                     "valueId": "search-query",
                     "parameterName": "searchQuery",
                     "description": "Search for relevant best practices",
-                    "value": {
-                        "searchQuery": "best practices coding patterns software design principles"
-                    }
+                    "value": "best practices coding patterns software design principles"
                 }
             ],
             "outputs": [
