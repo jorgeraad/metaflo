@@ -6,7 +6,6 @@
     "dev": "nodemon",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "coverage": "NODE_OPTIONS=--experimental-vm-modules jest --coverage",
-    "codegen": "graphql-codegen --config codegen.yml",
     "clean": "rm -rf node_modules dist",
     "db:generate": "drizzle-kit generate:pg",
     "db:migrate": "drizzle-kit migrate",

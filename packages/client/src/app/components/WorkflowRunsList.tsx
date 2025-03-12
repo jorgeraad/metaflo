@@ -6,7 +6,9 @@ import Card from './Card';
 import LoadingState from './LoadingState';
 import StatusBadge from './StatusBadge';
 import './WorkflowRunsList.css';
+import { WorkflowRun as GraphQLWorkflowRun } from '../generated/graphql';
 
+// Local interface that matches the component's expectations
 export interface WorkflowRun {
     id: string;
     workflowId: string;
@@ -18,7 +20,7 @@ export interface WorkflowRun {
 
 interface WorkflowRunsListProps {
     workflowId: string;
-    runs?: WorkflowRun[];
+    runs?: (WorkflowRun | GraphQLWorkflowRun)[];
     loading?: boolean;
     error?: ApolloError;
     limit?: number;
@@ -70,7 +72,7 @@ const WorkflowRunsList: FC<WorkflowRunsListProps> = ({
 
     return (
         <div className="runs-list">
-            {displayRuns.map((run: WorkflowRun) => (
+            {displayRuns.map((run) => (
                 <Link
                     href={`/workflows/${workflowId}/runs/${run.id}`}
                     key={run.id}
@@ -80,7 +82,7 @@ const WorkflowRunsList: FC<WorkflowRunsListProps> = ({
                         <div className="run-info">
                             <div className="run-header">
                                 <h3>Run #{run.id}</h3>
-                                <StatusBadge status={run.status} />
+                                <StatusBadge status={run.status as any} />
                             </div>
                             <div className="run-details">
                                 <span>Started: {formatDate(run.startedAt)}</span>

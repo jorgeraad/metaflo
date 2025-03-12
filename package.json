@@ -17,7 +17,8 @@
     "start": "sst start",
     "start:client": "npm run start --workspace=metaflo-client",
     "start:server": "npm run start --workspace=metaflo-server",
-    "test": "npm run test --workspaces"
+    "test": "npm run test --workspaces",
+    "codegen": "cd packages/shared && npm install && npm run codegen"
   },
   "engines": {
     "node": ">=18.0.0",

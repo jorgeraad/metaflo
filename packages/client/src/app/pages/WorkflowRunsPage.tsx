@@ -1,13 +1,12 @@
 "use client";
 
 import React, { useState } from 'react';
-import { useQuery } from '@apollo/client';
-import { GET_WORKFLOW_RUNS } from '../services/graphql';
 import PageLayout from '../components/PageLayout';
 import Card from '../components/Card';
 import { Input, Select } from '../components/FormControls';
 import WorkflowRunsList from '../components/WorkflowRunsList';
 import './WorkflowRunsPage.css';
+import { RunStatus, useGetWorkflowRunsQuery } from '../generated/graphql';
 
 type WorkflowRunsParams = {
     workflowId: string;
@@ -19,10 +18,19 @@ const WorkflowRunsPage = ({ params }: { params: WorkflowRunsParams }) => {
     const [startDate, setStartDate] = useState<string>('');
     const [endDate, setEndDate] = useState<string>('');
 
-    const { loading, error, data } = useQuery(GET_WORKFLOW_RUNS, {
+    // Convert string status to RunStatus enum
+    const getStatusEnum = (statusStr: string): RunStatus | undefined => {
+        if (statusStr === 'all') return undefined;
+        if (statusStr === 'completed') return RunStatus.Completed;
+        if (statusStr === 'failed') return RunStatus.Failed;
+        if (statusStr === 'running') return RunStatus.Running;
+        return undefined;
+    };
+
+    const { loading, error, data } = useGetWorkflowRunsQuery({
         variables: {
             workflowId,
-            status: status !== 'all' ? status.toUpperCase() : undefined,
+            status: getStatusEnum(status),
             startDate: startDate || undefined,
             endDate: endDate || undefined
         },
@@ -68,7 +76,7 @@ const WorkflowRunsPage = ({ params }: { params: WorkflowRunsParams }) => {
 
             <WorkflowRunsList
                 workflowId={workflowId}
-                runs={data?.workflowRuns}
+                runs={data?.workflowRuns as any}
                 loading={loading}
                 error={error}
             />
