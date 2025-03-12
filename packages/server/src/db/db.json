@@ -4016,6 +4016,162 @@
         "completedAt": "2025-03-12T12:28:37.792Z",
         "duration": "37869"
       }
+    },
+    "ee038dd0-41f9-4a17-922c-3f71b4073ec0": {
+      "id": "ee038dd0-41f9-4a17-922c-3f71b4073ec0",
+      "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+      "createdAt": "2025-03-12T14:33:54.399Z",
+      "run": {
+        "id": "ee038dd0-41f9-4a17-922c-3f71b4073ec0",
+        "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-12T14:33:54.399Z",
+        "tasks": [
+          {
+            "id": "df3ec7e4-4176-486f-bcc8-a1cb1b0d3463",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-12T14:33:54.412Z",
+            "completedAt": "2025-03-12T14:33:54.891Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://ai.google.dev/gemma",
+                    "title": "Google AI Gemma open models | Google for Developers | Google AI ...",
+                    "description": "Gemma 3. A collection of lightweight, state-of-the-art open models built from the same research and technology that powers our Gemini ...",
+                    "content": "Gemma 3. A collection of lightweight, state-of-the-art open models built from the same research and technology that powers our Gemini&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.reddit.com/r/LocalLLaMA/comments/1iilrym/gemma_3_on_the_way/",
+                    "title": "Gemma 3 on the way! : r/LocalLLaMA",
+                    "description": "Feb 5, 2025 ... 27b is a great size to fit into 20-24gb memory at usable quants and context size. hope we get a model in that range again!",
+                    "content": "Feb 5, 2025 ... 27b is a great size to fit into 20-24gb memory at usable quants and context size. hope we get a model in that range again!"
+                  },
+                  {
+                    "url": "https://blog.google/technology/developers/gemma-3/",
+                    "title": "Gemma 3: Google's new open model based on Gemini 2.0",
+                    "description": "7 hours ago ... Gemma 3 is a collection of lightweight, state-of-the-art open models designed to run on devices. Gemma 3 outperforms other models in its size ...",
+                    "content": "7 hours ago ... Gemma 3 is a collection of lightweight, state-of-the-art open models designed to run on devices. Gemma 3 outperforms other models in its size&nbsp;..."
+                  },
+                  {
+                    "url": "https://storage.googleapis.com/deepmind-media/gemma/Gemma3Report.pdf",
+                    "title": "Gemma 3 Technical Report",
+                    "description": "8 hours ago ... We introduce Gemma 3, a multimodal addition to the Gemma family of lightweight open models, ranging in scale from 1 to 27 billion parameters ...",
+                    "content": "8 hours ago ... We introduce Gemma 3, a multimodal addition to the Gemma family of lightweight open models, ranging in scale from 1 to 27 billion parameters&nbsp;..."
+                  },
+                  {
+                    "url": "https://developers.googleblog.com/en/introducing-gemma3/",
+                    "title": "Introducing Gemma 3: The Developer Guide - Google Developers ...",
+                    "description": "7 hours ago ... What's new in Gemma? ... Gemma 3 introduces multimodality, supporting vision-language input and text outputs. It handles context windows up to ...",
+                    "content": "7 hours ago ... What&#39;s new in Gemma? ... Gemma 3 introduces multimodality, supporting vision-language input and text outputs. It handles context windows up to&nbsp;..."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "0f5a72cb-0b02-4327-a003-137d70f48b64",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-12T14:33:54.904Z",
+            "completedAt": "2025-03-12T14:33:57.254Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "Gemma 3 is Google's newly announced open-source collection of lightweight, state-of-the-art AI models, built using technology from their Gemini models.  It is designed to be efficient and run on devices, and includes multimodal capabilities, supporting vision-language input and text outputs.  The Gemma 3 family includes models ranging from 1 to 27 billion parameters, and a technical report is available. The announcement is generating excitement in the LocalLLaMA community, with users anticipating models in the 27b size range for local deployment."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-12T14:33:57.267Z",
+        "duration": "2868"
+      }
+    },
+    "dbb324c7-084e-485e-9815-b2fe02bd9fed": {
+      "id": "dbb324c7-084e-485e-9815-b2fe02bd9fed",
+      "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+      "createdAt": "2025-03-12T14:36:28.069Z",
+      "run": {
+        "id": "dbb324c7-084e-485e-9815-b2fe02bd9fed",
+        "workflowId": "6143ec02-c29d-475f-8b4e-feaa31ff7672",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-12T14:36:28.069Z",
+        "tasks": [
+          {
+            "id": "e63f7c7b-ee74-4678-bf93-f94199ad4386",
+            "taskId": "search-execution",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-12T14:36:28.081Z",
+            "completedAt": "2025-03-12T14:36:28.506Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "search-results",
+                  "description": "Search results to be summarized"
+                },
+                "value": [
+                  {
+                    "url": "https://ai.google.dev/gemma",
+                    "title": "Google AI Gemma open models | Google for Developers | Google AI ...",
+                    "description": "Gemma 3. A collection of lightweight, state-of-the-art open models built from the same research and technology that powers our Gemini ...",
+                    "content": "Gemma 3. A collection of lightweight, state-of-the-art open models built from the same research and technology that powers our Gemini&nbsp;..."
+                  },
+                  {
+                    "url": "https://www.reddit.com/r/LocalLLaMA/comments/1iilrym/gemma_3_on_the_way/",
+                    "title": "Gemma 3 on the way! : r/LocalLLaMA",
+                    "description": "Feb 5, 2025 ... 27b is a great size to fit into 20-24gb memory at usable quants and context size. hope we get a model in that range again!",
+                    "content": "Feb 5, 2025 ... 27b is a great size to fit into 20-24gb memory at usable quants and context size. hope we get a model in that range again!"
+                  },
+                  {
+                    "url": "https://blog.google/technology/developers/gemma-3/",
+                    "title": "Gemma 3: Google's new open model based on Gemini 2.0",
+                    "description": "7 hours ago ... Gemma 3 is a collection of lightweight, state-of-the-art open models designed to run on devices. Gemma 3 outperforms other models in its size ...",
+                    "content": "7 hours ago ... Gemma 3 is a collection of lightweight, state-of-the-art open models designed to run on devices. Gemma 3 outperforms other models in its size&nbsp;..."
+                  },
+                  {
+                    "url": "https://storage.googleapis.com/deepmind-media/gemma/Gemma3Report.pdf",
+                    "title": "Gemma 3 Technical Report",
+                    "description": "8 hours ago ... We introduce Gemma 3, a multimodal addition to the Gemma family of lightweight open models, ranging in scale from 1 to 27 billion parameters ...",
+                    "content": "8 hours ago ... We introduce Gemma 3, a multimodal addition to the Gemma family of lightweight open models, ranging in scale from 1 to 27 billion parameters&nbsp;..."
+                  },
+                  {
+                    "url": "https://developers.googleblog.com/en/introducing-gemma3/",
+                    "title": "Introducing Gemma 3: The Developer Guide - Google Developers ...",
+                    "description": "7 hours ago ... What's new in Gemma? ... Gemma 3 introduces multimodality, supporting vision-language input and text outputs. It handles context windows up to ...",
+                    "content": "7 hours ago ... What&#39;s new in Gemma? ... Gemma 3 introduces multimodality, supporting vision-language input and text outputs. It handles context windows up to&nbsp;..."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "7ad4819c-2bf1-473d-95b5-2f109a07f410",
+            "taskId": "summary-generation",
+            "status": "COMPLETED",
+            "startedAt": "2025-03-12T14:36:28.556Z",
+            "completedAt": "2025-03-12T14:36:31.261Z",
+            "output": [
+              {
+                "metadata": {
+                  "id": "summary-content",
+                  "description": "Generated summary of the search results"
+                },
+                "value": "Gemma 3, Google's new open model built with Gemini technology, is a collection of lightweight, state-of-the-art models designed for on-device performance. It introduces multimodality, supporting vision-language input and text output, with models ranging up to 27 billion parameters. The release is recent, generating community interest, particularly in the 27b size for its potential memory efficiency."
+              }
+            ]
+          }
+        ],
+        "completedAt": "2025-03-12T14:36:31.276Z",
+        "duration": "3207"
+      }
     }
   },
   "taskRuns": {
@@ -7816,6 +7972,156 @@
         "taskId": "markdown-conversion",
         "status": "PENDING",
         "output": null
+      }
+    },
+    "df3ec7e4-4176-486f-bcc8-a1cb1b0d3463": {
+      "id": "df3ec7e4-4176-486f-bcc8-a1cb1b0d3463",
+      "workflowRunId": "ee038dd0-41f9-4a17-922c-3f71b4073ec0",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-12T14:33:54.420Z",
+      "run": {
+        "id": "df3ec7e4-4176-486f-bcc8-a1cb1b0d3463",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-12T14:33:54.412Z",
+        "completedAt": "2025-03-12T14:33:54.891Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://ai.google.dev/gemma",
+                "title": "Google AI Gemma open models | Google for Developers | Google AI ...",
+                "description": "Gemma 3. A collection of lightweight, state-of-the-art open models built from the same research and technology that powers our Gemini ...",
+                "content": "Gemma 3. A collection of lightweight, state-of-the-art open models built from the same research and technology that powers our Gemini&nbsp;..."
+              },
+              {
+                "url": "https://www.reddit.com/r/LocalLLaMA/comments/1iilrym/gemma_3_on_the_way/",
+                "title": "Gemma 3 on the way! : r/LocalLLaMA",
+                "description": "Feb 5, 2025 ... 27b is a great size to fit into 20-24gb memory at usable quants and context size. hope we get a model in that range again!",
+                "content": "Feb 5, 2025 ... 27b is a great size to fit into 20-24gb memory at usable quants and context size. hope we get a model in that range again!"
+              },
+              {
+                "url": "https://blog.google/technology/developers/gemma-3/",
+                "title": "Gemma 3: Google's new open model based on Gemini 2.0",
+                "description": "7 hours ago ... Gemma 3 is a collection of lightweight, state-of-the-art open models designed to run on devices. Gemma 3 outperforms other models in its size ...",
+                "content": "7 hours ago ... Gemma 3 is a collection of lightweight, state-of-the-art open models designed to run on devices. Gemma 3 outperforms other models in its size&nbsp;..."
+              },
+              {
+                "url": "https://storage.googleapis.com/deepmind-media/gemma/Gemma3Report.pdf",
+                "title": "Gemma 3 Technical Report",
+                "description": "8 hours ago ... We introduce Gemma 3, a multimodal addition to the Gemma family of lightweight open models, ranging in scale from 1 to 27 billion parameters ...",
+                "content": "8 hours ago ... We introduce Gemma 3, a multimodal addition to the Gemma family of lightweight open models, ranging in scale from 1 to 27 billion parameters&nbsp;..."
+              },
+              {
+                "url": "https://developers.googleblog.com/en/introducing-gemma3/",
+                "title": "Introducing Gemma 3: The Developer Guide - Google Developers ...",
+                "description": "7 hours ago ... What's new in Gemma? ... Gemma 3 introduces multimodality, supporting vision-language input and text outputs. It handles context windows up to ...",
+                "content": "7 hours ago ... What&#39;s new in Gemma? ... Gemma 3 introduces multimodality, supporting vision-language input and text outputs. It handles context windows up to&nbsp;..."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "0f5a72cb-0b02-4327-a003-137d70f48b64": {
+      "id": "0f5a72cb-0b02-4327-a003-137d70f48b64",
+      "workflowRunId": "ee038dd0-41f9-4a17-922c-3f71b4073ec0",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-12T14:33:54.910Z",
+      "run": {
+        "id": "0f5a72cb-0b02-4327-a003-137d70f48b64",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-12T14:33:54.904Z",
+        "completedAt": "2025-03-12T14:33:57.254Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "Gemma 3 is Google's newly announced open-source collection of lightweight, state-of-the-art AI models, built using technology from their Gemini models.  It is designed to be efficient and run on devices, and includes multimodal capabilities, supporting vision-language input and text outputs.  The Gemma 3 family includes models ranging from 1 to 27 billion parameters, and a technical report is available. The announcement is generating excitement in the LocalLLaMA community, with users anticipating models in the 27b size range for local deployment."
+          }
+        ]
+      }
+    },
+    "e63f7c7b-ee74-4678-bf93-f94199ad4386": {
+      "id": "e63f7c7b-ee74-4678-bf93-f94199ad4386",
+      "workflowRunId": "dbb324c7-084e-485e-9815-b2fe02bd9fed",
+      "taskId": "search-execution",
+      "createdAt": "2025-03-12T14:36:28.092Z",
+      "run": {
+        "id": "e63f7c7b-ee74-4678-bf93-f94199ad4386",
+        "taskId": "search-execution",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-12T14:36:28.081Z",
+        "completedAt": "2025-03-12T14:36:28.506Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "search-results",
+              "description": "Search results to be summarized"
+            },
+            "value": [
+              {
+                "url": "https://ai.google.dev/gemma",
+                "title": "Google AI Gemma open models | Google for Developers | Google AI ...",
+                "description": "Gemma 3. A collection of lightweight, state-of-the-art open models built from the same research and technology that powers our Gemini ...",
+                "content": "Gemma 3. A collection of lightweight, state-of-the-art open models built from the same research and technology that powers our Gemini&nbsp;..."
+              },
+              {
+                "url": "https://www.reddit.com/r/LocalLLaMA/comments/1iilrym/gemma_3_on_the_way/",
+                "title": "Gemma 3 on the way! : r/LocalLLaMA",
+                "description": "Feb 5, 2025 ... 27b is a great size to fit into 20-24gb memory at usable quants and context size. hope we get a model in that range again!",
+                "content": "Feb 5, 2025 ... 27b is a great size to fit into 20-24gb memory at usable quants and context size. hope we get a model in that range again!"
+              },
+              {
+                "url": "https://blog.google/technology/developers/gemma-3/",
+                "title": "Gemma 3: Google's new open model based on Gemini 2.0",
+                "description": "7 hours ago ... Gemma 3 is a collection of lightweight, state-of-the-art open models designed to run on devices. Gemma 3 outperforms other models in its size ...",
+                "content": "7 hours ago ... Gemma 3 is a collection of lightweight, state-of-the-art open models designed to run on devices. Gemma 3 outperforms other models in its size&nbsp;..."
+              },
+              {
+                "url": "https://storage.googleapis.com/deepmind-media/gemma/Gemma3Report.pdf",
+                "title": "Gemma 3 Technical Report",
+                "description": "8 hours ago ... We introduce Gemma 3, a multimodal addition to the Gemma family of lightweight open models, ranging in scale from 1 to 27 billion parameters ...",
+                "content": "8 hours ago ... We introduce Gemma 3, a multimodal addition to the Gemma family of lightweight open models, ranging in scale from 1 to 27 billion parameters&nbsp;..."
+              },
+              {
+                "url": "https://developers.googleblog.com/en/introducing-gemma3/",
+                "title": "Introducing Gemma 3: The Developer Guide - Google Developers ...",
+                "description": "7 hours ago ... What's new in Gemma? ... Gemma 3 introduces multimodality, supporting vision-language input and text outputs. It handles context windows up to ...",
+                "content": "7 hours ago ... What&#39;s new in Gemma? ... Gemma 3 introduces multimodality, supporting vision-language input and text outputs. It handles context windows up to&nbsp;..."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "7ad4819c-2bf1-473d-95b5-2f109a07f410": {
+      "id": "7ad4819c-2bf1-473d-95b5-2f109a07f410",
+      "workflowRunId": "dbb324c7-084e-485e-9815-b2fe02bd9fed",
+      "taskId": "summary-generation",
+      "createdAt": "2025-03-12T14:36:28.571Z",
+      "run": {
+        "id": "7ad4819c-2bf1-473d-95b5-2f109a07f410",
+        "taskId": "summary-generation",
+        "status": "COMPLETED",
+        "startedAt": "2025-03-12T14:36:28.556Z",
+        "completedAt": "2025-03-12T14:36:31.261Z",
+        "output": [
+          {
+            "metadata": {
+              "id": "summary-content",
+              "description": "Generated summary of the search results"
+            },
+            "value": "Gemma 3, Google's new open model built with Gemini technology, is a collection of lightweight, state-of-the-art models designed for on-device performance. It introduces multimodality, supporting vision-language input and text output, with models ranging up to 27 billion parameters. The release is recent, generating community interest, particularly in the 27b size for its potential memory efficiency."
+          }
+        ]
       }
     }
   }
