@@ -1,4 +1,3 @@
-import { Resource } from "sst";
 import { createClient } from "@openauthjs/openauth/client";
 import { cookies } from "next/headers";
 
@@ -10,8 +9,8 @@ export const client = createClient({
   clientID: "metaflo-client",
   // For now, we'll use a placeholder URL that will be replaced during deployment
   // In a real deployment, Resource.MetafloAuth.url would be used
-  // issuer: process.env.AUTH_URL || "http://localhost:3000/auth",
-  issuer: Resource.MetafloAuth.url,
+  issuer: process.env.AUTH_URL || "http://localhost:3000/auth",
+  // issuer: Resource.MetafloAuth.url,
 });
 
 /**

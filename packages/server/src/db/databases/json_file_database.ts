@@ -1,46 +1,35 @@
-import { WorkflowRun, TaskRun } from "../../shared/types";
+import {
+  DatabaseInterface,
+  WorkflowEntry,
+  WorkflowRunEntry,
+  TaskRunEntry,
+} from "../database";
+import { WorkflowRun, TaskRun } from "../../../../shared/types";
 import * as fs from "fs/promises";
 import * as path from "path";
 
-interface WorkflowEntry {
-  id: string;
-  createdAt: string;
-  modifiedAt: string;
-  workflow: string; // JSON serialized workflow
-}
-
-interface WorkflowRunEntry {
-  id: string;
-  workflowId: string;
-  createdAt: string;
-  run: WorkflowRun;
-}
-
-interface TaskRunEntry {
-  id: string;
-  workflowRunId: string;
-  taskId: string;
-  createdAt: string;
-  run: TaskRun;
-}
-
+// Define the database state interface needed for JSON serialization
 interface DatabaseState {
   workflows: Record<string, WorkflowEntry>;
   workflowRuns: Record<string, WorkflowRunEntry>;
   taskRuns: Record<string, TaskRunEntry>;
 }
 
-export class Database {
+/**
+ * A JSON file based implementation of the DatabaseInterface.
+ * Stores all data in a JSON file on disk.
+ */
+export class JsonFileDatabase implements DatabaseInterface {
   private workflows: Map<string, WorkflowEntry>;
   private workflowRuns: Map<string, WorkflowRunEntry>;
   private taskRuns: Map<string, TaskRunEntry>;
   private dbPath: string;
 
-  constructor() {
+  constructor(dbPath?: string) {
     this.workflows = new Map();
     this.workflowRuns = new Map();
     this.taskRuns = new Map();
-    this.dbPath = path.join(__dirname, "../../../data/db.json");
+    this.dbPath = dbPath || path.join(__dirname, "../db.json");
   }
 
   private async save(): Promise<void> {
@@ -232,8 +221,3 @@ export class Database {
     );
   }
 }
-
-// Export a singleton instance
-export const db = new Database();
-// Initialize the database when the module is imported
-db.initialize().catch(console.error);
