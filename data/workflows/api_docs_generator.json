@@ -81,9 +81,7 @@
                     "valueId": "search-query",
                     "parameterName": "searchQuery",
                     "description": "Search for API documentation best practices",
-                    "value": {
-                        "searchQuery": "API documentation best practices standards OpenAPI Swagger"
-                    }
+                    "value": "API documentation best practices standards OpenAPI Swagger"
                 }
             ],
             "outputs": [

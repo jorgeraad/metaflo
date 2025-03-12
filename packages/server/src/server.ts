@@ -1,9 +1,9 @@
-import { ApolloServer } from '@apollo/server';
-import { startStandaloneServer } from '@apollo/server/standalone';
-import { readFileSync } from 'fs';
-import * as path from 'path';
-import { WorkflowFactory } from './workflow_factory';
-import { WorkflowValidationError, WorkflowExecutionError } from './errors';
+import { ApolloServer } from "@apollo/server";
+import { startStandaloneServer } from "@apollo/server/standalone";
+import { readFileSync } from "fs";
+import * as path from "path";
+import { WorkflowFactory } from "./workflow_factory";
+import { WorkflowValidationError, WorkflowExecutionError } from "./errors";
 import {
   Workflow,
   WorkflowRun,
@@ -11,11 +11,11 @@ import {
   RunStatus,
   WorkflowConfig,
   Value,
-} from '../../shared/types';
-import { db } from './database';
-import * as crypto from 'crypto';
+} from "../../shared/types";
+import { db } from "./db/database";
+import * as crypto from "crypto";
 
-const typeDefs = readFileSync(path.join(__dirname, 'schema.graphql'), 'utf-8');
+const typeDefs = readFileSync(path.join(__dirname, "schema.graphql"), "utf-8");
 
 interface Context {
   // Add auth and other context here later
@@ -65,7 +65,10 @@ interface MutationResolvers {
     }
   ) => Promise<Workflow>;
   deleteWorkflow: (_: unknown, args: { id: string }) => Promise<boolean>;
-  runWorkflow: (_: unknown, args: { id: string, inputs?: Value[] }) => Promise<WorkflowRun>;
+  runWorkflow: (
+    _: unknown,
+    args: { id: string; inputs?: Value[] }
+  ) => Promise<WorkflowRun>;
 }
 
 const workflowFactory = new WorkflowFactory();
@@ -74,7 +77,7 @@ const resolvers = {
   Query: {
     workflows: async () => {
       const entries = await db.listWorkflows();
-      return entries.map(entry => JSON.parse(entry.workflow));
+      return entries.map((entry) => JSON.parse(entry.workflow));
     },
     workflow: async (_, { id }: { id: string }) => {
       const entry = await db.getWorkflow(id);
@@ -82,7 +85,12 @@ const resolvers = {
     },
     workflowRuns: async (
       _,
-      { workflowId, status, startDate, endDate }: {
+      {
+        workflowId,
+        status,
+        startDate,
+        endDate,
+      }: {
         workflowId: string;
         status?: RunStatus;
         startDate?: string;
@@ -91,13 +99,13 @@ const resolvers = {
     ) => {
       const runs = await db.listWorkflowRuns(workflowId);
       return runs
-        .filter(entry => {
+        .filter((entry) => {
           if (status && entry.run.status !== status) return false;
           if (startDate && entry.run.startedAt < startDate) return false;
           if (endDate && entry.run.startedAt > endDate) return false;
           return true;
         })
-        .map(entry => entry.run);
+        .map((entry) => entry.run);
     },
     workflowRun: async (
       _,
@@ -116,7 +124,7 @@ const resolvers = {
         description: input.description,
         workflowConfig: input.workflowConfig,
         createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
       };
 
       await db.createWorkflow(workflow.id, JSON.stringify(workflow));
@@ -134,7 +142,7 @@ const resolvers = {
         name: input.name ?? existingWorkflow.name,
         description: input.description ?? existingWorkflow.description,
         workflowConfig: input.workflowConfig ?? existingWorkflow.workflowConfig,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
       };
 
       await db.updateWorkflow(id, JSON.stringify(updatedWorkflow));
@@ -145,7 +153,7 @@ const resolvers = {
         await db.deleteWorkflow(id);
         return true;
       } catch (error) {
-        console.error('Error deleting workflow:', error);
+        console.error("Error deleting workflow:", error);
         return false;
       }
     },
@@ -160,28 +168,30 @@ const resolvers = {
       const startTime = new Date().toISOString();
 
       // Use only the workflow definition part when creating the workflow instance
-      const workflow = await workflowFactory.fromWorkflowJsonString(JSON.stringify(storedWorkflow.workflowConfig));
+      const workflow = await workflowFactory.fromWorkflowJsonString(
+        JSON.stringify(storedWorkflow.workflowConfig)
+      );
 
       // Create initial workflow run entry
       const workflowRun: WorkflowRun = {
         id: runId,
         workflowId: id,
-        status: 'RUNNING',
+        status: "RUNNING",
         startedAt: startTime,
-        tasks: []
+        tasks: [],
       };
 
       await db.createWorkflowRun(runId, id, workflowRun);
 
       try {
         // Create task run entries for each task
-        const taskRuns: TaskRun[] = workflow.tasks.map(task => ({
+        const taskRuns: TaskRun[] = workflow.tasks.map((task) => ({
           id: crypto.randomUUID(),
           taskId: task.id,
-          status: 'PENDING',
+          status: "PENDING",
           startedAt: undefined,
           completedAt: undefined,
-          output: null
+          output: null,
         }));
 
         // Add task runs to workflow run
@@ -196,9 +206,9 @@ const resolvers = {
         // Subscribe to task status changes
         workflow.onTaskStart = async (taskId: string) => {
           console.log(`[Workflow ${id}] Task ${taskId} started`);
-          const taskRun = taskRuns.find(tr => tr.taskId === taskId);
+          const taskRun = taskRuns.find((tr) => tr.taskId === taskId);
           if (taskRun) {
-            taskRun.status = 'RUNNING';
+            taskRun.status = "RUNNING";
             taskRun.startedAt = new Date().toISOString();
             await db.updateTaskRun(taskRun.id, taskRun);
             workflowRun.tasks = taskRuns;
@@ -208,9 +218,9 @@ const resolvers = {
 
         workflow.onTaskComplete = async (taskId: string, output: any) => {
           console.log(`[Workflow ${id}] Task ${taskId} completed successfully`);
-          const taskRun = taskRuns.find(tr => tr.taskId === taskId);
+          const taskRun = taskRuns.find((tr) => tr.taskId === taskId);
           if (taskRun) {
-            taskRun.status = 'COMPLETED';
+            taskRun.status = "COMPLETED";
             taskRun.completedAt = new Date().toISOString();
             taskRun.output = output;
             await db.updateTaskRun(taskRun.id, taskRun);
@@ -221,9 +231,9 @@ const resolvers = {
 
         workflow.onTaskError = async (taskId: string, error: Error) => {
           console.error(`[Workflow ${id}] Task ${taskId} failed:`, error);
-          const taskRun = taskRuns.find(tr => tr.taskId === taskId);
+          const taskRun = taskRuns.find((tr) => tr.taskId === taskId);
           if (taskRun) {
-            taskRun.status = 'FAILED';
+            taskRun.status = "FAILED";
             taskRun.completedAt = new Date().toISOString();
             taskRun.error = error.message;
             await db.updateTaskRun(taskRun.id, taskRun);
@@ -233,14 +243,19 @@ const resolvers = {
         };
 
         // Execute workflow with inputs - validation will happen inside evaluate()
-        console.log(`[Workflow ${id}] Starting execution with ${inputs.length} inputs`);
+        console.log(
+          `[Workflow ${id}] Starting execution with ${inputs.length} inputs`
+        );
         const result = await workflow.evaluate(inputs);
         console.log(`[Workflow ${id}] Execution completed successfully`);
 
         // Update workflow run status
-        workflowRun.status = 'COMPLETED';
+        workflowRun.status = "COMPLETED";
         workflowRun.completedAt = new Date().toISOString();
-        workflowRun.duration = (new Date(workflowRun.completedAt).getTime() - new Date(startTime).getTime()).toString();
+        workflowRun.duration = (
+          new Date(workflowRun.completedAt).getTime() -
+          new Date(startTime).getTime()
+        ).toString();
 
         await db.updateWorkflowRun(runId, workflowRun);
         return workflowRun;
@@ -248,9 +263,12 @@ const resolvers = {
         console.error(`[Workflow ${id}] Execution failed:`, error);
 
         // Update workflow run with failure status and appropriate error message
-        workflowRun.status = 'FAILED';
+        workflowRun.status = "FAILED";
         workflowRun.completedAt = new Date().toISOString();
-        workflowRun.duration = (new Date(workflowRun.completedAt).getTime() - new Date(startTime).getTime()).toString();
+        workflowRun.duration = (
+          new Date(workflowRun.completedAt).getTime() -
+          new Date(startTime).getTime()
+        ).toString();
         await db.updateWorkflowRun(runId, workflowRun);
 
         // Convert our internal error types to generic GraphQL errors with appropriate messages
@@ -259,27 +277,31 @@ const resolvers = {
         }
 
         // For execution errors or other unexpected errors, return a generic message
-        throw new Error('An error occurred while executing the workflow');
+        throw new Error("An error occurred while executing the workflow");
       }
-    }
-  } as MutationResolvers
+    },
+  } as MutationResolvers,
 };
 
 async function startServer() {
   const server = new ApolloServer<Context>({
     typeDefs,
     resolvers,
-    plugins: [{
-      async requestDidStart({ request, operationName }) {
-        const timestamp = new Date().toISOString();
-        console.log(`[${timestamp}] ${request.operationName || 'query'} - ${operationName || 'anonymous'}`);
-      }
-    }]
+    plugins: [
+      {
+        async requestDidStart({ request, operationName }) {
+          const timestamp = new Date().toISOString();
+          console.log(
+            `[${timestamp}] ${request.operationName || "query"} - ${operationName || "anonymous"}`
+          );
+        },
+      },
+    ],
   });
 
   const { url } = await startStandaloneServer(server, {
     listen: { port: 3000 },
-    context: async () => ({})
+    context: async () => ({}),
   });
 
   console.log(`🚀 Server ready at ${url}`);

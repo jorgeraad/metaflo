@@ -52,9 +52,7 @@
                     "valueId": "search-query",
                     "parameterName": "searchQuery",
                     "description": "Search for relevant testing patterns",
-                    "value": {
-                        "searchQuery": "software testing patterns best practices unit integration testing"
-                    }
+                    "value": "software testing patterns best practices unit integration testing"
                 }
             ],
             "outputs": [
