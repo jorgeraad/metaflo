@@ -8,15 +8,30 @@ import {
 } from "../../../shared/types";
 import { WorkflowRun } from "../graphql/generated/graphql";
 import * as crypto from "crypto";
-import { EventBus, EventFactory, eventBus } from "../events";
+import {
+  EventBus,
+  EventFactory,
+  eventBus,
+  EventType,
+  WorkflowTaskReadyEvent,
+} from "../events";
 import { serviceManager } from "./service_manager";
+import { WorkflowEngine } from "../workflows/workflow";
+import { Task } from "../tasks/task";
 
 class ExecutionService {
   private workflowFactory = new WorkflowFactory();
   private eventBus: EventBus;
+  private activeWorkflows: Map<string, WorkflowEngine> = new Map();
 
   constructor(customEventBus?: EventBus) {
     this.eventBus = customEventBus || eventBus;
+
+    // Register event handlers
+    this.eventBus.on(
+      EventType.WORKFLOW_TASK_READY,
+      this.handleTaskReady.bind(this)
+    );
 
     // Ensure the services are initialized through ServiceManager
     try {
@@ -25,6 +40,58 @@ class ExecutionService {
     } catch (error) {
       console.warn(
         "[ExecutionService] Services not initialized. Make sure ServiceManager.initialize() is called before using ExecutionService."
+      );
+    }
+  }
+
+  /**
+   * Handles task ready events, which are emitted when a task is ready to be executed.
+   */
+  private async handleTaskReady(event: WorkflowTaskReadyEvent): Promise<void> {
+    const workflow = this.activeWorkflows.get(event.workflowRunId);
+    if (!workflow) {
+      console.warn(
+        `[ExecutionService] No active workflow found for run ID: ${event.workflowRunId}`
+      );
+      return;
+    }
+
+    console.log(
+      `[ExecutionService] Starting task ${event.taskId} in workflow run ${event.workflowRunId}`
+    );
+
+    // Get the task from the workflow engine
+    const task = workflow.pendingTasks.get(event.taskId);
+    if (task) {
+      try {
+        // Execute the task
+        await workflow.startTask(task);
+
+        // After task completion, check for more ready tasks
+        workflow.findAndEmitReadyTasks();
+
+        // Check if workflow is complete (no more pending or running tasks)
+        if (
+          workflow.pendingTasks.size === 0 &&
+          workflow.runningTasks.size === 0
+        ) {
+          console.log(
+            `[ExecutionService] All tasks complete for workflow run ${event.workflowRunId}`
+          );
+        }
+      } catch (error) {
+        console.error(
+          `[ExecutionService] Error executing task ${event.taskId}:`,
+          error
+        );
+        // Task failures are already handled by the task's execute method
+
+        // Check for more ready tasks in case the workflow can continue
+        workflow.findAndEmitReadyTasks();
+      }
+    } else {
+      console.warn(
+        `[ExecutionService] Task ${event.taskId} not found in workflow run ${event.workflowRunId}`
       );
     }
   }
@@ -91,14 +158,18 @@ class ExecutionService {
   }
 
   private _executeWorkflowAsync(
-    workflowEngine: any,
+    workflowEngine: WorkflowEngine,
     workflowInputs: any[],
     workflowRun: DBWorkflowRun,
     id: string
   ) {
     (async () => {
       try {
+        // Store the workflow engine in the active workflows map
+        this.activeWorkflows.set(workflowRun.id, workflowEngine);
+
         // Execute the workflow with the provided inputs
+        // This now returns a promise that resolves when the workflow is complete
         const outputs = await workflowEngine.evaluate(workflowInputs);
 
         // Update workflow run to completed
@@ -114,6 +185,9 @@ class ExecutionService {
 
         // Update workflow run in database
         await db.updateWorkflowRun(workflowRun.id, workflowRun);
+
+        // Clean up the active workflow
+        this.activeWorkflows.delete(workflowRun.id);
 
         // Emit workflow run completed event
         await this.eventBus.emit(
@@ -135,6 +209,9 @@ class ExecutionService {
         // Update workflow run in database
         await db.updateWorkflowRun(workflowRun.id, workflowRun);
 
+        // Clean up the active workflow
+        this.activeWorkflows.delete(workflowRun.id);
+
         // Emit workflow run failed event
         await this.eventBus.emit(
           EventFactory.createWorkflowRunFailedEvent({
@@ -147,6 +224,8 @@ class ExecutionService {
       }
     })().catch((error) => {
       console.error(`Unhandled error in workflow execution:`, error);
+      // Clean up the active workflow in case of unhandled errors
+      this.activeWorkflows.delete(workflowRun.id);
     });
   }
 

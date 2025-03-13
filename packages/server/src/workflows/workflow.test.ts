@@ -1,3 +1,8 @@
+import { WorkflowEngine, WorkflowConfig } from "./workflow";
+import { WorkflowFactory } from "./workflow_factory";
+import { Task } from "../tasks/task";
+import { Value, TaskType } from "../../../shared/types";
+
 // import { WorkflowEngine } from "../../workflows/workflow";
 // import {
 //   Task,
@@ -284,3 +289,143 @@
 //     expect(executionOrder).toEqual(["first", "second"]);
 //   });
 // });
+
+describe("WorkflowEngine", () => {
+  // ... existing tests ...
+
+  describe("event-driven execution", () => {
+    test("should execute tasks using event-driven approach", async () => {
+      // Create a mock event bus
+      const mockEventBus = {
+        on: jest.fn(),
+        off: jest.fn(),
+        emit: jest.fn().mockImplementation(async () => {}),
+        getRegisteredEventTypes: jest.fn(),
+      };
+
+      // Create a simple workflow with two sequential tasks
+      const config: WorkflowConfig = {
+        id: "test-workflow",
+        // Add only the required properties
+        inputs: [
+          {
+            valueId: "input1",
+            parameterName: "input1",
+            description: "First input",
+          },
+        ],
+        outputs: [
+          {
+            valueId: "output2",
+            parameterName: "output",
+            description: "Final output",
+          },
+        ],
+        tasks: [
+          {
+            id: "task1",
+            type: "TEST" as TaskType,
+            inputs: [
+              {
+                valueId: "input1",
+                parameterName: "input",
+                description: "Task 1 input",
+              },
+            ],
+            outputs: [
+              {
+                valueId: "output1",
+                parameterName: "output",
+                description: "Task 1 output",
+              },
+            ],
+          },
+          {
+            id: "task2",
+            type: "TEST" as TaskType,
+            inputs: [
+              {
+                valueId: "output1",
+                parameterName: "input",
+                description: "Task 2 input",
+              },
+            ],
+            outputs: [
+              {
+                valueId: "output2",
+                parameterName: "output",
+                description: "Task 2 output",
+              },
+            ],
+          },
+        ],
+      };
+
+      // Create factory and engine
+      const factory = new WorkflowFactory();
+      const workflowRunId = "test-run-id";
+      const engine = new WorkflowEngine(
+        config,
+        factory,
+        workflowRunId,
+        mockEventBus
+      );
+
+      // Start the workflow
+      const inputPromise = engine.evaluate([
+        {
+          metadata: { id: "input1", description: "First input" },
+          value: 1,
+        },
+      ]);
+
+      // Monitor event emissions
+      expect(mockEventBus.emit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "WORKFLOW_TASK_READY",
+          taskId: "task1",
+          workflowRunId,
+        })
+      );
+
+      // Manually simulate the ExecutionService handling the WORKFLOW_TASK_READY event
+      const task1 = engine.pendingTasks.get("task1")!;
+      await engine.startTask(task1);
+
+      // After executing task1, the engine should emit a WORKFLOW_TASK_READY for task2
+      engine.findAndEmitReadyTasks();
+
+      // Verify task1 results and task2 is ready
+      expect(engine.valueStore.get("output1")?.value).toBe(2); // input (1) + 1 = 2
+      expect(mockEventBus.emit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "WORKFLOW_TASK_READY",
+          taskId: "task2",
+          workflowRunId,
+        })
+      );
+
+      // Manually simulate the ExecutionService handling the second task
+      const task2 = engine.pendingTasks.get("task2")!;
+      await engine.startTask(task2);
+
+      // After executing task2, the engine should check for more tasks and complete
+      engine.findAndEmitReadyTasks();
+
+      // Get the workflow result
+      const result = await inputPromise;
+
+      // Verify final result
+      expect(result.length).toBe(1);
+      expect(result[0].value).toBe(3); // input (1) + 1 + 1 = 3
+
+      // Verify tasks were executed in the right order
+      expect(engine.completedTasks.has("task1")).toBe(true);
+      expect(engine.completedTasks.has("task2")).toBe(true);
+      expect(engine.pendingTasks.size).toBe(0);
+      expect(engine.runningTasks.size).toBe(0);
+    });
+  });
+
+  // ... existing code ...
+});

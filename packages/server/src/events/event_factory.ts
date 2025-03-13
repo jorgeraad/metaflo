@@ -6,6 +6,7 @@ import {
   WorkflowRunStartedEvent,
   WorkflowRunCompletedEvent,
   WorkflowRunFailedEvent,
+  WorkflowTaskReadyEvent,
   EventType,
 } from "./types";
 
@@ -105,6 +106,22 @@ export class EventFactory {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
       type: EventType.WORKFLOW_RUN_FAILED,
+      ...params,
+    };
+  }
+
+  /**
+   * Creates a WorkflowTaskReadyEvent.
+   */
+  static createWorkflowTaskReadyEvent(params: {
+    taskId: string;
+    workflowRunId: string;
+    taskType: string;
+  }): WorkflowTaskReadyEvent {
+    return {
+      id: crypto.randomUUID(),
+      timestamp: new Date().toISOString(),
+      type: EventType.WORKFLOW_TASK_READY,
       ...params,
     };
   }

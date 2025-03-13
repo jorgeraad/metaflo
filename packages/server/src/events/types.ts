@@ -11,6 +11,7 @@ export enum EventType {
   WORKFLOW_RUN_STARTED = "WORKFLOW_RUN_STARTED",
   WORKFLOW_RUN_COMPLETED = "WORKFLOW_RUN_COMPLETED",
   WORKFLOW_RUN_FAILED = "WORKFLOW_RUN_FAILED",
+  WORKFLOW_TASK_READY = "WORKFLOW_TASK_READY",
 
   // Add other event types here as needed
 }
@@ -139,3 +140,19 @@ export type WorkflowEvent =
  * Union type of all events in the system
  */
 export type SystemEvent = TaskEvent | WorkflowEvent;
+
+/**
+ * Event emitted when a task is ready to be executed in a workflow.
+ */
+export interface WorkflowTaskReadyEvent extends Event {
+  type: EventType.WORKFLOW_TASK_READY;
+
+  /** ID of the task that is ready to be executed */
+  taskId: string;
+
+  /** ID of the workflow run this task belongs to */
+  workflowRunId: string;
+
+  /** Type of the task */
+  taskType: string;
+}

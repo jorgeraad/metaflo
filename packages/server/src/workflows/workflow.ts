@@ -9,13 +9,17 @@ export { WorkflowConfig } from "../../../shared/types";
 
 export class WorkflowEngine {
   public valueStore: Map<string, Value>;
-  private pendingTasks: Map<string, Task<any, any>>;
-  private waitingForValues: Map<string, Set<string>>;
-  private completedTasks: Set<string>;
-  private runningTasks: Set<string>;
+  public pendingTasks: Map<string, Task<any, any>>;
+  public waitingForValues: Map<string, Set<string>>;
+  public completedTasks: Set<string>;
+  public runningTasks: Set<string>;
   public readonly workflowRunId: string;
   private readonly workflowId: string;
   private startTime: Date | null = null;
+
+  // Promise resolvers for workflow completion
+  private resolveWorkflow: ((value: Value[]) => void) | null = null;
+  private rejectWorkflow: ((reason?: any) => void) | null = null;
 
   readonly inputMappings: ParameterMapping[];
   readonly outputMappings: ParameterMapping[];
@@ -85,7 +89,7 @@ export class WorkflowEngine {
     }
   }
 
-  private setupTaskDependencies(): void {
+  public setupTaskDependencies(): void {
     this.pendingTasks.clear();
     this.waitingForValues.clear();
 
@@ -130,7 +134,7 @@ export class WorkflowEngine {
     return true;
   }
 
-  private findReadyTasks(): Task<any, any>[] {
+  public findReadyTasks(): Task<any, any>[] {
     const readyTasks: Task<any, any>[] = [];
     for (const [taskId, task] of this.pendingTasks.entries()) {
       if (
@@ -144,24 +148,52 @@ export class WorkflowEngine {
     return readyTasks;
   }
 
-  private async startTask(
-    task: Task<any, any>,
-    onTaskCompleted: () => Promise<void>
-  ): Promise<void> {
+  /**
+   * Finds tasks that are ready to run and emits events for them.
+   */
+  public findAndEmitReadyTasks(): void {
+    console.log(`[Workflow Engine] Finding ready tasks...`);
+    const readyTasks = this.findReadyTasks();
+    console.log(`[Workflow Engine] Found ${readyTasks.length} ready tasks`);
+
+    // Emit events for each ready task
+    for (const task of readyTasks) {
+      // Find the task definition from the config based on task.id
+      const taskDef = this.config.tasks.find((t) => t.id === task.id);
+
+      // Emit task ready event to signal that this task can be executed
+      this.eventBus.emit(
+        EventFactory.createWorkflowTaskReadyEvent({
+          taskId: task.id,
+          workflowRunId: this.workflowRunId,
+          taskType: taskDef?.type || "unknown",
+        })
+      );
+    }
+
+    // If no tasks are ready and we've processed all tasks, workflow is done
+    if (readyTasks.length === 0) {
+      if (this.pendingTasks.size === 0 && this.runningTasks.size === 0) {
+        this.completeWorkflow();
+      } else if (this.runningTasks.size === 0) {
+        this.failWorkflow(
+          new WorkflowExecutionError(
+            `Workflow could not complete. Tasks were never executed.`
+          )
+        );
+      }
+    }
+  }
+
+  /**
+   * Execute a task and update the workflow state. This method is called by the ExecutionService.
+   */
+  public async startTask(task: Task<any, any>): Promise<void> {
     this.runningTasks.add(task.id);
     try {
       // Find the task definition from the config based on task.id
       const taskDef = this.config.tasks.find((t) => t.id === task.id);
 
-      // Emit task started event using EventFactory and EventBus
-      const taskStartedEvent = EventFactory.createTaskStartedEvent({
-        taskId: task.id,
-        workflowRunId: this.workflowRunId,
-        taskType: taskDef?.type || "unknown",
-        taskConfig: taskDef || {},
-      });
-
-      await this.eventBus.emit(taskStartedEvent);
       console.log(`[Workflow Engine] Executing task ${task.id}`);
 
       // Make sure workflowRunId is available to tasks
@@ -187,33 +219,12 @@ export class WorkflowEngine {
       this.completedTasks.add(task.id);
       this.runningTasks.delete(task.id);
       this.pendingTasks.delete(task.id);
-
-      // Emit task completed event using EventFactory and EventBus
-      const taskCompletedEvent = EventFactory.createTaskCompletedEvent({
-        taskId: task.id,
-        workflowRunId: this.workflowRunId,
-        output: result,
-      });
-
-      await this.eventBus.emit(taskCompletedEvent);
-
-      // After task completion, trigger the callback to find and start new ready tasks
-      await onTaskCompleted();
     } catch (error) {
       console.error(
         `[Workflow Engine] Task ${task.id} failed execution:`,
         error
       );
       this.runningTasks.delete(task.id);
-
-      // Emit task failed event using EventFactory and EventBus
-      const taskFailedEvent = EventFactory.createTaskFailedEvent({
-        taskId: task.id,
-        workflowRunId: this.workflowRunId,
-        error: error instanceof Error ? error.message : String(error),
-      });
-
-      await this.eventBus.emit(taskFailedEvent);
 
       const enhancedError = new Error(
         `Task execution failed for task "${task.id}": ${
@@ -227,57 +238,43 @@ export class WorkflowEngine {
     }
   }
 
-  private async findAndStartReadyTasks(): Promise<void> {
-    console.log(`[Workflow Engine] Finding ready tasks...`);
-    const readyTasks = this.findReadyTasks();
-    console.log(`[Workflow Engine] Found ${readyTasks.length} ready tasks`);
+  /**
+   * Completes the workflow by resolving the evaluate promise with the workflow outputs.
+   */
+  private completeWorkflow(): void {
+    console.log(`[Workflow Engine] Workflow complete, preparing outputs`);
 
-    if (readyTasks.length === 0) {
-      if (this.pendingTasks.size === 0 && this.runningTasks.size === 0) {
-        console.log(
-          `[Workflow Engine] Workflow complete, emitting complete event`
-        );
+    try {
+      // Map final outputs using output mappings
+      console.log(`[Workflow Engine] Mapping workflow outputs`);
+      const outputs = this.outputMappings.map((mapping) => {
+        const value = this.valueStore.get(mapping.valueId);
+        if (!value) {
+          throw new WorkflowExecutionError(
+            `No value found for workflow output ${mapping.valueId}`
+          );
+        }
+        return value;
+      });
 
-        // Calculate duration
-        const endTime = new Date();
-        const duration = this.startTime
-          ? `${endTime.getTime() - this.startTime.getTime()}ms`
-          : "unknown";
-
-        // Emit workflow run completed event
-        const workflowCompletedEvent =
-          EventFactory.createWorkflowRunCompletedEvent({
-            workflowRunId: this.workflowRunId,
-            outputs: this.outputMappings.map(
-              (mapping) => this.valueStore.get(mapping.valueId)!
-            ),
-            duration: duration,
-          });
-
-        await this.eventBus.emit(workflowCompletedEvent);
-      } else if (this.runningTasks.size === 0) {
-        console.log(
-          `[Workflow Engine] No tasks running, but there are pending tasks. This is due to issues with task dependencies.`
-        );
-        const error = new WorkflowExecutionError(
-          `Workflow could not complete. Tasks were never executed.`
-        );
-
-        // Emit workflow run failed event
-        const workflowFailedEvent = EventFactory.createWorkflowRunFailedEvent({
-          workflowRunId: this.workflowRunId,
-          error: error.message,
-        });
-
-        await this.eventBus.emit(workflowFailedEvent);
-        throw error;
+      // Resolve the promise if it exists
+      if (this.resolveWorkflow) {
+        this.resolveWorkflow(outputs);
       }
-      return;
+    } catch (error) {
+      // If we fail during output mapping, fail the workflow
+      this.failWorkflow(error as Error);
     }
+  }
 
-    // Start each ready task
-    for (const task of readyTasks) {
-      await this.startTask(task, () => this.findAndStartReadyTasks());
+  /**
+   * Fails the workflow by rejecting the evaluate promise with the given error.
+   */
+  private failWorkflow(error: Error): void {
+    console.error(`[Workflow Engine] Workflow failed:`, error);
+
+    if (this.rejectWorkflow) {
+      this.rejectWorkflow(error);
     }
   }
 
@@ -287,15 +284,6 @@ export class WorkflowEngine {
     );
     try {
       this.startTime = new Date();
-
-      // Emit workflow run started event
-      const workflowStartedEvent = EventFactory.createWorkflowRunStartedEvent({
-        workflowRunId: this.workflowRunId,
-        workflowId: this.workflowId,
-        inputs: inputs,
-      });
-
-      await this.eventBus.emit(workflowStartedEvent);
 
       // Don't reset the entire valueStore as it already contains static values
       // Instead, remove only dynamic values (those that are not from static inputs)
@@ -351,59 +339,16 @@ export class WorkflowEngine {
         });
       });
 
-      // We no longer need to initialize static values here as it's done in the constructor
-
       // Set up the task dependencies based on values
       this.setupTaskDependencies();
 
-      // Start initial ready tasks
-      await this.findAndStartReadyTasks();
+      // Find initially ready tasks and emit events for them
+      this.findAndEmitReadyTasks();
 
-      // Wait for all tasks to finish (when there are no more running tasks)
-      if (this.runningTasks.size > 0 || this.pendingTasks.size > 0) {
-        await new Promise<void>((resolve, reject) => {
-          let checkTimeout: NodeJS.Timeout;
-          const checkCompletion = () => {
-            if (this.runningTasks.size === 0) {
-              // Check for pending tasks that haven't been executed
-              if (this.pendingTasks.size > 0) {
-                const missingTasks = Array.from(this.pendingTasks.keys()).join(
-                  ", "
-                );
-                console.error(
-                  `[Workflow Engine] Workflow failed - tasks never executed: ${missingTasks}`
-                );
-                clearTimeout(checkTimeout);
-                reject(
-                  new WorkflowExecutionError(
-                    `Workflow could not complete. Tasks were never executed: ${missingTasks}`
-                  )
-                );
-              } else {
-                // All tasks have completed successfully
-                clearTimeout(checkTimeout);
-                resolve();
-              }
-            } else {
-              // Some tasks are still running, check again later
-              checkTimeout = setTimeout(checkCompletion, 100);
-            }
-          };
-          // Start checking
-          checkTimeout = setTimeout(checkCompletion, 100);
-        });
-      }
-
-      // Map final outputs using output mappings
-      console.log(`[Workflow Engine] Mapping workflow outputs`);
-      return this.outputMappings.map((mapping) => {
-        const value = this.valueStore.get(mapping.valueId);
-        if (!value) {
-          throw new WorkflowExecutionError(
-            `No value found for workflow output ${mapping.valueId}`
-          );
-        }
-        return value;
+      // Return a promise that will be resolved when the workflow is complete
+      return new Promise<Value[]>((resolve, reject) => {
+        this.resolveWorkflow = resolve;
+        this.rejectWorkflow = reject;
       });
     } catch (error) {
       console.error(`[Workflow Engine] Workflow evaluation failed:`, error);
