@@ -9,6 +9,7 @@ export enum TaskType {
   LLM = "LLM",
   SEARCH = "SEARCH",
   LOOP = "LOOP",
+  WORKFLOW = "WORKFLOW",
 }
 
 export type RunStatus = "RUNNING" | "COMPLETED" | "FAILED";
