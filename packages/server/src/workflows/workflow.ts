@@ -17,9 +17,14 @@ export class WorkflowEngine {
   readonly outputMappings: ParameterMapping[];
   readonly tasks: Task<any, any>[];
 
-  public onTaskStart?: (taskId: string) => Promise<void>;
-  public onTaskComplete?: (taskId: string, output: any) => Promise<void>;
-  public onTaskError?: (taskId: string, error: Error) => Promise<void>;
+  public onStart: () => Promise<void> = async () => {};
+  public onComplete: () => Promise<void> = async () => {};
+  public onError: (error: Error) => Promise<void> = async () => {};
+  public onTaskStart: (taskId: string) => Promise<void> = async () => {};
+  public onTaskComplete: (taskId: string, output: any) => Promise<void> =
+    async () => {};
+  public onTaskError: (taskId: string, error: Error) => Promise<void> =
+    async () => {};
 
   constructor(
     readonly config: WorkflowConfig,
@@ -140,9 +145,7 @@ export class WorkflowEngine {
   ): Promise<void> {
     this.runningTasks.add(task.id);
     try {
-      if (this.onTaskStart) {
-        await this.onTaskStart(task.id);
-      }
+      await this.onTaskStart(task.id);
       console.log(`[Workflow Engine] Executing task ${task.id}`);
       const result = await task.execute(this.valueStore);
       // Add outputs to value store
@@ -156,9 +159,7 @@ export class WorkflowEngine {
       this.completedTasks.add(task.id);
       this.runningTasks.delete(task.id);
       this.pendingTasks.delete(task.id);
-      if (this.onTaskComplete) {
-        await this.onTaskComplete(task.id, result);
-      }
+      await this.onTaskComplete(task.id, result);
       // After task completion, trigger the callback to find and start new ready tasks
       await onTaskCompleted();
     } catch (error) {
@@ -167,9 +168,7 @@ export class WorkflowEngine {
         error
       );
       this.runningTasks.delete(task.id);
-      if (this.onTaskError) {
-        await this.onTaskError(task.id, error as Error);
-      }
+      await this.onTaskError(task.id, error as Error);
       const enhancedError = new Error(
         `Task execution failed for task "${task.id}": ${
           error instanceof Error ? error.message : String(error)
@@ -187,6 +186,27 @@ export class WorkflowEngine {
     const readyTasks = this.findReadyTasks();
     console.log(`[Workflow Engine] Found ${readyTasks.length} ready tasks`);
 
+    if (readyTasks.length === 0) {
+      if (this.pendingTasks.size === 0 && this.runningTasks.size === 0) {
+        if (this.onComplete) {
+          console.log(
+            `[Workflow Engine] Workflow complete, calling onComplete callback`
+          );
+          await this.onComplete();
+        }
+      } else if (this.runningTasks.size === 0) {
+        console.log(
+          `[Workflow Engine] No tasks running, but there are pending tasks. This is due to issues with task dependencies.`
+        );
+        const error = new WorkflowExecutionError(
+          `Workflow could not complete. Tasks were never executed.`
+        );
+        await this.onError(error);
+        throw error;
+      }
+      return;
+    }
+
     // Start each ready task
     for (const task of readyTasks) {
       await this.startTask(task, () => this.findAndStartReadyTasks());
@@ -198,6 +218,7 @@ export class WorkflowEngine {
       `[Workflow Engine] Starting workflow evaluation with ${inputs.length} inputs`
     );
     try {
+      await this.onStart();
       // Don't reset the entire valueStore as it already contains static values
       // Instead, remove only dynamic values (those that are not from static inputs)
       const staticValueIds = new Set<string>();
