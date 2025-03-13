@@ -3,6 +3,7 @@ import { WorkflowConfig, Value, ParameterMapping } from "../../../shared/types";
 import { workflowValidator } from "./validation/workflow_validator";
 import { WorkflowFactory } from "./workflow_factory";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
+import { EventBus, EventFactory, eventBus } from "../events";
 
 export { WorkflowConfig } from "../../../shared/types";
 
@@ -13,24 +14,21 @@ export class WorkflowEngine {
   private completedTasks: Set<string>;
   private runningTasks: Set<string>;
   public readonly workflowRunId: string;
+  private readonly workflowId: string;
+  private startTime: Date | null = null;
 
   readonly inputMappings: ParameterMapping[];
   readonly outputMappings: ParameterMapping[];
   readonly tasks: Task<any, any>[];
 
-  public onStart: () => Promise<void> = async () => {};
-  public onComplete: () => Promise<void> = async () => {};
-  public onError: (error: Error) => Promise<void> = async () => {};
-  public onTaskStart: (taskId: string) => Promise<void> = async () => {};
-  public onTaskComplete: (taskId: string, output: any) => Promise<void> =
-    async () => {};
-  public onTaskError: (taskId: string, error: Error) => Promise<void> =
-    async () => {};
+  // Use the existing EventBus
+  private eventBus: EventBus;
 
   constructor(
     readonly config: WorkflowConfig,
     private factory: WorkflowFactory,
-    workflowRunId?: string
+    workflowRunId?: string,
+    customEventBus?: EventBus
   ) {
     // Static validation of workflow structure was done in the factory, but we call it again to be safe
     workflowValidator.validateWorkflow(config);
@@ -41,6 +39,10 @@ export class WorkflowEngine {
     this.completedTasks = new Set();
     this.runningTasks = new Set();
     this.workflowRunId = workflowRunId || "unknown";
+    this.workflowId = config.id || "unknown";
+
+    // Use provided event bus or default to global
+    this.eventBus = customEventBus || eventBus;
 
     // Store config mappings
     this.inputMappings = config.inputs;
@@ -148,7 +150,18 @@ export class WorkflowEngine {
   ): Promise<void> {
     this.runningTasks.add(task.id);
     try {
-      await this.onTaskStart(task.id);
+      // Find the task definition from the config based on task.id
+      const taskDef = this.config.tasks.find((t) => t.id === task.id);
+
+      // Emit task started event using EventFactory and EventBus
+      const taskStartedEvent = EventFactory.createTaskStartedEvent({
+        taskId: task.id,
+        workflowRunId: this.workflowRunId,
+        taskType: taskDef?.type || "unknown",
+        taskConfig: taskDef || {},
+      });
+
+      await this.eventBus.emit(taskStartedEvent);
       console.log(`[Workflow Engine] Executing task ${task.id}`);
 
       // Make sure workflowRunId is available to tasks
@@ -174,7 +187,16 @@ export class WorkflowEngine {
       this.completedTasks.add(task.id);
       this.runningTasks.delete(task.id);
       this.pendingTasks.delete(task.id);
-      await this.onTaskComplete(task.id, result);
+
+      // Emit task completed event using EventFactory and EventBus
+      const taskCompletedEvent = EventFactory.createTaskCompletedEvent({
+        taskId: task.id,
+        workflowRunId: this.workflowRunId,
+        output: result,
+      });
+
+      await this.eventBus.emit(taskCompletedEvent);
+
       // After task completion, trigger the callback to find and start new ready tasks
       await onTaskCompleted();
     } catch (error) {
@@ -183,7 +205,16 @@ export class WorkflowEngine {
         error
       );
       this.runningTasks.delete(task.id);
-      await this.onTaskError(task.id, error as Error);
+
+      // Emit task failed event using EventFactory and EventBus
+      const taskFailedEvent = EventFactory.createTaskFailedEvent({
+        taskId: task.id,
+        workflowRunId: this.workflowRunId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+
+      await this.eventBus.emit(taskFailedEvent);
+
       const enhancedError = new Error(
         `Task execution failed for task "${task.id}": ${
           error instanceof Error ? error.message : String(error)
@@ -203,12 +234,27 @@ export class WorkflowEngine {
 
     if (readyTasks.length === 0) {
       if (this.pendingTasks.size === 0 && this.runningTasks.size === 0) {
-        if (this.onComplete) {
-          console.log(
-            `[Workflow Engine] Workflow complete, calling onComplete callback`
-          );
-          await this.onComplete();
-        }
+        console.log(
+          `[Workflow Engine] Workflow complete, emitting complete event`
+        );
+
+        // Calculate duration
+        const endTime = new Date();
+        const duration = this.startTime
+          ? `${endTime.getTime() - this.startTime.getTime()}ms`
+          : "unknown";
+
+        // Emit workflow run completed event
+        const workflowCompletedEvent =
+          EventFactory.createWorkflowRunCompletedEvent({
+            workflowRunId: this.workflowRunId,
+            outputs: this.outputMappings.map(
+              (mapping) => this.valueStore.get(mapping.valueId)!
+            ),
+            duration: duration,
+          });
+
+        await this.eventBus.emit(workflowCompletedEvent);
       } else if (this.runningTasks.size === 0) {
         console.log(
           `[Workflow Engine] No tasks running, but there are pending tasks. This is due to issues with task dependencies.`
@@ -216,7 +262,14 @@ export class WorkflowEngine {
         const error = new WorkflowExecutionError(
           `Workflow could not complete. Tasks were never executed.`
         );
-        await this.onError(error);
+
+        // Emit workflow run failed event
+        const workflowFailedEvent = EventFactory.createWorkflowRunFailedEvent({
+          workflowRunId: this.workflowRunId,
+          error: error.message,
+        });
+
+        await this.eventBus.emit(workflowFailedEvent);
         throw error;
       }
       return;
@@ -233,7 +286,17 @@ export class WorkflowEngine {
       `[Workflow Engine] Starting workflow evaluation with ${inputs.length} inputs`
     );
     try {
-      await this.onStart();
+      this.startTime = new Date();
+
+      // Emit workflow run started event
+      const workflowStartedEvent = EventFactory.createWorkflowRunStartedEvent({
+        workflowRunId: this.workflowRunId,
+        workflowId: this.workflowId,
+        inputs: inputs,
+      });
+
+      await this.eventBus.emit(workflowStartedEvent);
+
       // Don't reset the entire valueStore as it already contains static values
       // Instead, remove only dynamic values (those that are not from static inputs)
       const staticValueIds = new Set<string>();
@@ -344,6 +407,14 @@ export class WorkflowEngine {
       });
     } catch (error) {
       console.error(`[Workflow Engine] Workflow evaluation failed:`, error);
+
+      // Emit workflow run failed event
+      const workflowFailedEvent = EventFactory.createWorkflowRunFailedEvent({
+        workflowRunId: this.workflowRunId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+
+      await this.eventBus.emit(workflowFailedEvent);
       throw error;
     }
   }

@@ -35,19 +35,6 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
 
   private async initializeWorkflow(config: WorkflowConfig): Promise<void> {
     this.workflow = await workflowFactory.fromConfig(config);
-
-    // Subscribe to task events to track nested workflow execution
-    this.workflow.onTaskStart = async (taskId) => {
-      console.log(`Loop iteration task ${taskId} started`);
-    };
-
-    this.workflow.onTaskComplete = async (taskId, output) => {
-      console.log(`Loop iteration task ${taskId} completed`);
-    };
-
-    this.workflow.onTaskError = async (taskId, error) => {
-      console.error(`Loop iteration task ${taskId} failed:`, error);
-    };
   }
 
   private checkCondition(conditionValue: LoopTaskInput["condition"]): boolean {

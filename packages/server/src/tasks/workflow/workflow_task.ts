@@ -42,9 +42,6 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
       const workflowEngine =
         await this.workflowFactory.fromConfig(workflowConfig);
 
-      // Set up event hooks for logging/monitoring the nested workflow execution
-      this.setupWorkflowHooks(workflowEngine);
-
       // Execute the nested workflow with the provided inputs
       console.log(
         `[WorkflowTask ${this.id}] Executing nested workflow with ${workflowInputs.length} inputs`
@@ -68,41 +65,5 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         `Nested workflow execution failed: ${error instanceof Error ? error.message : String(error)}`
       );
     }
-  }
-
-  /**
-   * Set up event hooks to monitor the nested workflow execution
-   */
-  private setupWorkflowHooks(workflowEngine: WorkflowEngine): void {
-    workflowEngine.onStart = async () => {
-      console.log(`[WorkflowTask ${this.id}] Nested workflow started`);
-    };
-
-    workflowEngine.onComplete = async () => {
-      console.log(`[WorkflowTask ${this.id}] Nested workflow completed`);
-    };
-
-    workflowEngine.onError = async (error: Error) => {
-      console.error(`[WorkflowTask ${this.id}] Nested workflow error:`, error);
-    };
-
-    workflowEngine.onTaskStart = async (taskId: string) => {
-      console.log(
-        `[WorkflowTask ${this.id}] Nested workflow task ${taskId} started`
-      );
-    };
-
-    workflowEngine.onTaskComplete = async (taskId: string, output: any) => {
-      console.log(
-        `[WorkflowTask ${this.id}] Nested workflow task ${taskId} completed`
-      );
-    };
-
-    workflowEngine.onTaskError = async (taskId: string, error: Error) => {
-      console.error(
-        `[WorkflowTask ${this.id}] Nested workflow task ${taskId} error:`,
-        error
-      );
-    };
   }
 }
