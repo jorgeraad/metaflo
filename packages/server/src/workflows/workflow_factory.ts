@@ -58,9 +58,12 @@ export class WorkflowFactory {
    * Create a workflow from a config object
    * This is the main method for creating workflows
    */
-  async fromConfig(config: WorkflowConfig): Promise<WorkflowEngine> {
+  async fromConfig(
+    config: WorkflowConfig,
+    workflowRunId?: string
+  ): Promise<WorkflowEngine> {
     workflowValidator.validateWorkflow(config);
-    return new WorkflowEngine(config, this);
+    return new WorkflowEngine(config, this, workflowRunId);
   }
 
   /**

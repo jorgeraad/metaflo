@@ -4,15 +4,30 @@ import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
 import { mapWorkflowRun } from "../graphql/mappers";
 import {
   WorkflowRun as DBWorkflowRun,
-  TaskRun as DBTaskRun,
   RunStatus as DBRunStatus,
-  TaskStatus as DBTaskStatus,
 } from "../../../shared/types";
 import { WorkflowRun } from "../graphql/generated/graphql";
 import * as crypto from "crypto";
+import { EventBus, EventFactory, eventBus } from "../events";
+import { serviceManager } from "./service_manager";
 
 class ExecutionService {
   private workflowFactory = new WorkflowFactory();
+  private eventBus: EventBus;
+
+  constructor(customEventBus?: EventBus) {
+    this.eventBus = customEventBus || eventBus;
+
+    // Ensure the services are initialized through ServiceManager
+    try {
+      serviceManager.taskRunPersistenceService;
+      serviceManager.workflowRunPersistenceService;
+    } catch (error) {
+      console.warn(
+        "[ExecutionService] Services not initialized. Make sure ServiceManager.initialize() is called before using ExecutionService."
+      );
+    }
+  }
 
   async executeWorkflow(id: string, inputs: any[] = []): Promise<WorkflowRun> {
     const entry = await db.getWorkflow(id);
@@ -24,8 +39,9 @@ class ExecutionService {
 
     try {
       // Create a new workflow run
+      const workflowRunId = crypto.randomUUID();
       const workflowRun: DBWorkflowRun = {
-        id: crypto.randomUUID(),
+        id: workflowRunId,
         workflowId: id,
         status: "RUNNING" as DBRunStatus,
         startedAt: new Date().toISOString(),
@@ -34,6 +50,15 @@ class ExecutionService {
 
       // Save the initial workflow run
       await db.createWorkflowRun(workflowRun.id, id, workflowRun);
+
+      // Emit workflow run started event
+      await this.eventBus.emit(
+        EventFactory.createWorkflowRunStartedEvent({
+          workflowRunId: workflowRun.id,
+          workflowId: id,
+          inputs: inputs || [],
+        })
+      );
 
       // Convert inputs to the format expected by the workflow engine
       const workflowInputs = (inputs || []).map((input) => ({
@@ -44,13 +69,11 @@ class ExecutionService {
         value: input.value,
       }));
 
-      // Create and initialize the workflow engine
+      // Create and initialize the workflow engine with the workflow run ID
       const workflowEngine = await this.workflowFactory.fromConfig(
-        workflow.workflowConfig
+        workflow.workflowConfig,
+        workflowRun.id // Pass the workflow run ID to the engine
       );
-
-      // Set up event handlers for task lifecycle events
-      this._setupEventHandlers(workflowEngine, workflowRun, workflow);
 
       // Start workflow execution in the background to avoid blocking the response
       this._executeWorkflowAsync(
@@ -65,77 +88,6 @@ class ExecutionService {
     } catch (error) {
       return this._handleExecutionError(error);
     }
-  }
-
-  private _setupEventHandlers(
-    workflowEngine: any,
-    workflowRun: DBWorkflowRun,
-    workflow: any
-  ) {
-    workflowEngine.onTaskStart = async (taskId: string) => {
-      // Find task in the workflow config
-      const taskConfig = workflow.workflowConfig.tasks.find(
-        (t: any) => t.id === taskId
-      );
-
-      if (!taskConfig) {
-        console.warn(`Task ${taskId} not found in workflow config`);
-        return;
-      }
-
-      // Create a new task run entry
-      const taskRun: DBTaskRun = {
-        id: crypto.randomUUID(),
-        taskId: taskId,
-        status: "RUNNING" as DBTaskStatus,
-        startedAt: new Date().toISOString(),
-      };
-
-      // Add task run to workflow run
-      workflowRun.tasks.push(taskRun);
-
-      // Update workflow run in database
-      await db.updateWorkflowRun(workflowRun.id, workflowRun);
-
-      // Optionally create a separate task run record if needed
-      await db.createTaskRun(taskRun.id, workflowRun.id, taskId, taskRun);
-    };
-
-    workflowEngine.onTaskComplete = async (taskId: string, output: any) => {
-      // Find the task run in the workflow run
-      const taskRun = workflowRun.tasks.find((t) => t.taskId === taskId);
-
-      if (taskRun) {
-        // Update task run status
-        taskRun.status = "COMPLETED" as DBTaskStatus;
-        taskRun.completedAt = new Date().toISOString();
-        taskRun.output = output;
-
-        // Update workflow run in database
-        await db.updateWorkflowRun(workflowRun.id, workflowRun);
-
-        // Update task run in database
-        await db.updateTaskRun(taskRun.id, taskRun);
-      }
-    };
-
-    workflowEngine.onTaskError = async (taskId: string, error: Error) => {
-      // Find the task run in the workflow run
-      const taskRun = workflowRun.tasks.find((t) => t.taskId === taskId);
-
-      if (taskRun) {
-        // Update task run status
-        taskRun.status = "FAILED" as DBTaskStatus;
-        taskRun.completedAt = new Date().toISOString();
-        taskRun.error = error.message;
-
-        // Update workflow run in database
-        await db.updateWorkflowRun(workflowRun.id, workflowRun);
-
-        // Update task run in database
-        await db.updateTaskRun(taskRun.id, taskRun);
-      }
-    };
   }
 
   private _executeWorkflowAsync(
@@ -153,7 +105,7 @@ class ExecutionService {
         workflowRun.status = "COMPLETED" as DBRunStatus;
         workflowRun.completedAt = new Date().toISOString();
 
-        // Calculate duration if needed
+        // Calculate duration
         const startDate = new Date(workflowRun.startedAt);
         const endDate = new Date(workflowRun.completedAt);
         workflowRun.duration = (
@@ -162,6 +114,15 @@ class ExecutionService {
 
         // Update workflow run in database
         await db.updateWorkflowRun(workflowRun.id, workflowRun);
+
+        // Emit workflow run completed event
+        await this.eventBus.emit(
+          EventFactory.createWorkflowRunCompletedEvent({
+            workflowRunId: workflowRun.id,
+            outputs: outputs || [],
+            duration: workflowRun.duration,
+          })
+        );
 
         console.log(
           `Workflow ${id} completed successfully with ${outputs.length} outputs`
@@ -173,6 +134,14 @@ class ExecutionService {
 
         // Update workflow run in database
         await db.updateWorkflowRun(workflowRun.id, workflowRun);
+
+        // Emit workflow run failed event
+        await this.eventBus.emit(
+          EventFactory.createWorkflowRunFailedEvent({
+            workflowRunId: workflowRun.id,
+            error: error instanceof Error ? error.message : String(error),
+          })
+        );
 
         console.error(`Workflow ${id} failed execution:`, error);
       }
@@ -192,4 +161,5 @@ class ExecutionService {
   }
 }
 
-export const executionService = new ExecutionService();
+// Export a singleton instance
+export const executionService = new ExecutionService(eventBus);

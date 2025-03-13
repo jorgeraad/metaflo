@@ -12,6 +12,7 @@ export class WorkflowEngine {
   private waitingForValues: Map<string, Set<string>>;
   private completedTasks: Set<string>;
   private runningTasks: Set<string>;
+  public readonly workflowRunId: string;
 
   readonly inputMappings: ParameterMapping[];
   readonly outputMappings: ParameterMapping[];
@@ -28,7 +29,8 @@ export class WorkflowEngine {
 
   constructor(
     readonly config: WorkflowConfig,
-    private factory: WorkflowFactory
+    private factory: WorkflowFactory,
+    workflowRunId?: string
   ) {
     // Static validation of workflow structure was done in the factory, but we call it again to be safe
     workflowValidator.validateWorkflow(config);
@@ -38,6 +40,7 @@ export class WorkflowEngine {
     this.waitingForValues = new Map();
     this.completedTasks = new Set();
     this.runningTasks = new Set();
+    this.workflowRunId = workflowRunId || "unknown";
 
     // Store config mappings
     this.inputMappings = config.inputs;
@@ -147,6 +150,18 @@ export class WorkflowEngine {
     try {
       await this.onTaskStart(task.id);
       console.log(`[Workflow Engine] Executing task ${task.id}`);
+
+      // Make sure workflowRunId is available to tasks
+      if (this.workflowRunId && !this.valueStore.has("__workflowRunId__")) {
+        this.valueStore.set("__workflowRunId__", {
+          metadata: {
+            id: "__workflowRunId__",
+            description: "Internal workflow run ID",
+          },
+          value: this.workflowRunId,
+        });
+      }
+
       const result = await task.execute(this.valueStore);
       // Add outputs to value store
       result.forEach((value) => {

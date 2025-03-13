@@ -1,0 +1,257 @@
+import * as crypto from "crypto";
+import {
+  EventBus,
+  TaskStartedEvent,
+  TaskCompletedEvent,
+  TaskFailedEvent,
+  eventBus,
+} from "../events";
+import { db } from "../db/database";
+import { TaskRun, TaskStatus } from "../../../shared/types";
+
+/**
+ * Service responsible for persisting task run information to the database
+ * based on task lifecycle events.
+ */
+export class TaskRunPersistenceService {
+  private eventBus: EventBus;
+
+  /**
+   * Creates a new TaskRunPersistenceService.
+   *
+   * @param eventBus The event bus to listen for events (defaults to global instance)
+   */
+  constructor(customEventBus?: EventBus) {
+    this.eventBus = customEventBus || eventBus;
+    this.registerEventHandlers();
+  }
+
+  /**
+   * Registers event handlers for task lifecycle events.
+   */
+  private registerEventHandlers(): void {
+    this.eventBus.on("TASK_STARTED", this.handleTaskStarted.bind(this));
+    this.eventBus.on("TASK_COMPLETED", this.handleTaskCompleted.bind(this));
+    this.eventBus.on("TASK_FAILED", this.handleTaskFailed.bind(this));
+
+    console.log(
+      "[TaskRunPersistenceService] Registered event handlers for task lifecycle events"
+    );
+  }
+
+  /**
+   * Handles task started events.
+   *
+   * @param event The task started event
+   */
+  private async handleTaskStarted(event: TaskStartedEvent): Promise<void> {
+    console.log(
+      `[TaskRunPersistenceService] Task ${event.taskId} started in workflow run ${event.workflowRunId}`
+    );
+
+    try {
+      // Create a new task run with taskId stored explicitly
+      const taskRunId = crypto.randomUUID();
+      const taskRun: TaskRun = {
+        id: taskRunId,
+        taskId: event.taskId,
+        status: "RUNNING" as TaskStatus,
+        startedAt: event.timestamp,
+      };
+
+      // Create the task run in the database
+      await db.createTaskRun(
+        taskRun.id,
+        event.workflowRunId,
+        event.taskId,
+        taskRun
+      );
+
+      // Update the workflow run to include this task
+      const workflowRun = await db.getWorkflowRun(event.workflowRunId);
+      if (workflowRun) {
+        // If tasks array doesn't exist, create it
+        if (!workflowRun.run.tasks) {
+          workflowRun.run.tasks = [];
+        }
+
+        // Add the task to the workflow run
+        workflowRun.run.tasks.push(taskRun);
+        await db.updateWorkflowRun(event.workflowRunId, workflowRun.run);
+
+        console.log(
+          `[TaskRunPersistenceService] Updated workflow run ${event.workflowRunId} to include task ${event.taskId} (task run ID: ${taskRunId})`
+        );
+      } else {
+        console.warn(
+          `[TaskRunPersistenceService] Workflow run ${event.workflowRunId} not found when processing task start`
+        );
+      }
+    } catch (error) {
+      console.error(
+        `[TaskRunPersistenceService] Error handling task started event: ${error}`
+      );
+    }
+  }
+
+  /**
+   * Handles task completed events.
+   *
+   * @param event The task completed event
+   */
+  private async handleTaskCompleted(event: TaskCompletedEvent): Promise<void> {
+    console.log(
+      `[TaskRunPersistenceService] Task ${event.taskId} completed in workflow run ${event.workflowRunId}`
+    );
+
+    try {
+      // Find the task run
+      const taskRunEntry = await this.findTaskRun(
+        event.taskId,
+        event.workflowRunId
+      );
+      if (!taskRunEntry) {
+        console.warn(
+          `[TaskRunPersistenceService] Task run not found for task ${event.taskId} in workflow run ${event.workflowRunId}`
+        );
+        return;
+      }
+
+      // Update the task run
+      const taskRun = taskRunEntry.run;
+      taskRun.status = "COMPLETED";
+      taskRun.completedAt = event.timestamp;
+      taskRun.output = event.output;
+
+      // Update the task run in the database
+      await db.updateTaskRun(taskRun.id, taskRun);
+
+      // Update the workflow run to include this task update
+      const workflowRun = await db.getWorkflowRun(event.workflowRunId);
+      if (workflowRun) {
+        // Ensure tasks array exists
+        if (!workflowRun.run.tasks) {
+          workflowRun.run.tasks = [];
+        }
+
+        // Find the task in the workflow run by taskId
+        const taskIndex = workflowRun.run.tasks.findIndex(
+          (t) => t && t.taskId === event.taskId
+        );
+
+        if (taskIndex >= 0) {
+          // Update existing task
+          workflowRun.run.tasks[taskIndex] = taskRun;
+          await db.updateWorkflowRun(event.workflowRunId, workflowRun.run);
+          console.log(
+            `[TaskRunPersistenceService] Updated task ${event.taskId} in workflow run ${event.workflowRunId}`
+          );
+        } else {
+          // Add task if it doesn't exist in the workflow
+          workflowRun.run.tasks.push(taskRun);
+          await db.updateWorkflowRun(event.workflowRunId, workflowRun.run);
+          console.log(
+            `[TaskRunPersistenceService] Added task ${event.taskId} to workflow run ${event.workflowRunId}`
+          );
+        }
+      }
+    } catch (error) {
+      console.error(
+        `[TaskRunPersistenceService] Error handling task completed event: ${error}`
+      );
+    }
+  }
+
+  /**
+   * Handles task failed events.
+   *
+   * @param event The task failed event
+   */
+  private async handleTaskFailed(event: TaskFailedEvent): Promise<void> {
+    console.log(
+      `[TaskRunPersistenceService] Task ${event.taskId} failed in workflow run ${event.workflowRunId}: ${event.error}`
+    );
+
+    try {
+      // Find the task run
+      const taskRunEntry = await this.findTaskRun(
+        event.taskId,
+        event.workflowRunId
+      );
+      if (!taskRunEntry) {
+        console.warn(
+          `[TaskRunPersistenceService] Task run not found for task ${event.taskId} in workflow run ${event.workflowRunId}`
+        );
+        return;
+      }
+
+      // Update the task run
+      const taskRun = taskRunEntry.run;
+      taskRun.status = "FAILED";
+      taskRun.completedAt = event.timestamp;
+      taskRun.error = event.error;
+
+      // Update the task run in the database
+      await db.updateTaskRun(taskRun.id, taskRun);
+
+      // Update the workflow run to include this task update
+      const workflowRun = await db.getWorkflowRun(event.workflowRunId);
+      if (workflowRun) {
+        // Ensure tasks array exists
+        if (!workflowRun.run.tasks) {
+          workflowRun.run.tasks = [];
+        }
+
+        // Find the task in the workflow run by taskId
+        const taskIndex = workflowRun.run.tasks.findIndex(
+          (t) => t && t.taskId === event.taskId
+        );
+
+        if (taskIndex >= 0) {
+          // Update existing task
+          workflowRun.run.tasks[taskIndex] = taskRun;
+          await db.updateWorkflowRun(event.workflowRunId, workflowRun.run);
+          console.log(
+            `[TaskRunPersistenceService] Updated failed task ${event.taskId} in workflow run ${event.workflowRunId}`
+          );
+        } else {
+          // Add task if it doesn't exist in the workflow
+          workflowRun.run.tasks.push(taskRun);
+          await db.updateWorkflowRun(event.workflowRunId, workflowRun.run);
+          console.log(
+            `[TaskRunPersistenceService] Added failed task ${event.taskId} to workflow run ${event.workflowRunId}`
+          );
+        }
+      }
+    } catch (error) {
+      console.error(
+        `[TaskRunPersistenceService] Error handling task failed event: ${error}`
+      );
+    }
+  }
+
+  /**
+   * Helper method to find a task run by taskId and workflowRunId.
+   *
+   * @param taskId The ID of the task
+   * @param workflowRunId The ID of the workflow run
+   * @returns The task run entry if found, null otherwise
+   */
+  private async findTaskRun(taskId: string, workflowRunId: string) {
+    try {
+      // Get all task runs for the workflow run
+      const taskRuns = await db.listTaskRuns(workflowRunId);
+
+      // Find the task run with the matching taskId
+      return taskRuns.find((tr) => tr.run.taskId === taskId) || null;
+    } catch (error) {
+      console.error(
+        `[TaskRunPersistenceService] Error finding task run: ${error}`
+      );
+      return null;
+    }
+  }
+}
+
+// Export class only, not singleton instance
+// The ServiceManager will create and manage the instance
