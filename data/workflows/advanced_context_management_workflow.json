@@ -1,0 +1,598 @@
+{
+    "id": "advanced-context-management-workflow",
+    "description": "An advanced deep research workflow with specialized task types for managing context window limitations",
+    "inputs": [
+        {
+            "valueId": "user-research-query",
+            "parameterName": "researchQuery",
+            "description": "User's query to investigate through deep research"
+        },
+        {
+            "valueId": "research-context",
+            "parameterName": "researchContext",
+            "description": "Optional additional context about the research question"
+        },
+        {
+            "valueId": "research-timeframe",
+            "parameterName": "researchTimeframe",
+            "description": "Optional timeframe for the research (recent, historical, all)"
+        },
+        {
+            "valueId": "research-depth",
+            "parameterName": "researchDepth",
+            "description": "Optional parameter indicating how comprehensive the research should be (basic, intermediate, advanced)"
+        },
+        {
+            "valueId": "model-context-window",
+            "parameterName": "contextWindowSize",
+            "description": "Available context window size in tokens for the LLM being used",
+            "defaultValue": "8192"
+        }
+    ],
+    "outputs": [
+        {
+            "valueId": "comprehensive-research-report",
+            "parameterName": "researchReport",
+            "description": "Comprehensive research report with findings, analysis, and references"
+        },
+        {
+            "valueId": "knowledge-graph",
+            "parameterName": "knowledgeGraph",
+            "description": "Interactive knowledge graph representing entities and their relationships discovered in the research"
+        },
+        {
+            "valueId": "executive-summary",
+            "parameterName": "executiveSummary",
+            "description": "Concise executive summary of the research findings"
+        }
+    ],
+    "tasks": [
+        {
+            "id": "research-planning",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "planning-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for planning the research approach",
+                    "value": "Plan a comprehensive research approach for the query. Break down the query into 3-5 key sub-questions, each investigating a distinct aspect. For each sub-question, suggest specific search strategies and information types to look for."
+                },
+                {
+                    "valueId": "user-research-query",
+                    "parameterName": "userQuery",
+                    "description": "The user's research query"
+                },
+                {
+                    "valueId": "research-context",
+                    "parameterName": "contextResearchContext",
+                    "description": "Optional additional context about the research"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "research-plan",
+                    "parameterName": "generatedContent",
+                    "description": "Research plan with sub-questions and strategies"
+                }
+            ]
+        },
+        {
+            "id": "decompose-into-subqueries",
+            "type": "QUERY_DECOMPOSITION",
+            "description": "Proposed new task type that intelligently breaks down a research query into optimally sized sub-queries",
+            "inputs": [
+                {
+                    "valueId": "user-research-query",
+                    "parameterName": "mainQuery",
+                    "description": "The main research query to decompose"
+                },
+                {
+                    "valueId": "research-plan",
+                    "parameterName": "researchPlan",
+                    "description": "The research plan with sub-questions to guide decomposition"
+                },
+                {
+                    "valueId": "model-context-window",
+                    "parameterName": "contextSize",
+                    "description": "Context window size to optimize for"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "subqueries",
+                    "parameterName": "decomposedQueries",
+                    "description": "Set of optimally sized sub-queries that collectively cover the research scope"
+                }
+            ]
+        },
+        {
+            "id": "parallel-search-execution",
+            "type": "PARALLEL_SEARCH",
+            "description": "Proposed new task type that executes multiple searches simultaneously and manages result aggregation",
+            "inputs": [
+                {
+                    "valueId": "subqueries",
+                    "parameterName": "queries",
+                    "description": "Set of sub-queries to search for in parallel"
+                },
+                {
+                    "valueId": "research-timeframe",
+                    "parameterName": "timeframe",
+                    "description": "Optional timeframe for limiting search results"
+                },
+                {
+                    "valueId": "model-context-window",
+                    "parameterName": "maxResultSize",
+                    "description": "Maximum size for combined results to manage context"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "parallel-search-results",
+                    "parameterName": "searchResults",
+                    "description": "Results from all parallel searches, organized by sub-query"
+                }
+            ]
+        },
+        {
+            "id": "adaptive-chunking",
+            "type": "CONTENT_CHUNKING",
+            "description": "Proposed new task type that adaptively segments content into optimal chunks for processing",
+            "inputs": [
+                {
+                    "valueId": "parallel-search-results",
+                    "parameterName": "content",
+                    "description": "Content to be chunked"
+                },
+                {
+                    "valueId": "model-context-window",
+                    "parameterName": "targetChunkSize",
+                    "description": "Target size for individual chunks based on context window"
+                },
+                {
+                    "valueId": "chunking-strategy",
+                    "parameterName": "strategy",
+                    "description": "Strategy for chunking (semantic, fixed-size, or hybrid)",
+                    "value": "semantic"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "content-chunks",
+                    "parameterName": "chunks",
+                    "description": "Optimally sized content chunks ready for processing"
+                },
+                {
+                    "valueId": "chunking-metadata",
+                    "parameterName": "metadata",
+                    "description": "Metadata for each chunk including origin and relationship to other chunks"
+                }
+            ]
+        },
+        {
+            "id": "knowledge-extraction",
+            "type": "DISTRIBUTED_EXTRACTION",
+            "description": "Proposed new task type that performs parallel extraction of knowledge from content chunks",
+            "inputs": [
+                {
+                    "valueId": "content-chunks",
+                    "parameterName": "contentChunks",
+                    "description": "Chunks of content to extract knowledge from"
+                },
+                {
+                    "valueId": "chunking-metadata",
+                    "parameterName": "chunkMetadata",
+                    "description": "Metadata for context and relationships between chunks"
+                },
+                {
+                    "valueId": "extraction-schema",
+                    "parameterName": "schema",
+                    "description": "Schema defining what types of information to extract",
+                    "value": {
+                        "entities": ["concepts", "technologies", "methodologies", "organizations", "people", "dates", "locations"],
+                        "relationships": ["influences", "enables", "contradicts", "supports", "part_of", "used_by"],
+                        "claims": ["definitions", "findings", "arguments", "evidence", "limitations"]
+                    }
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "extracted-knowledge",
+                    "parameterName": "extractedKnowledge",
+                    "description": "Knowledge extracted from all content chunks"
+                }
+            ]
+        },
+        {
+            "id": "vector-database-storage",
+            "type": "VECTOR_STORAGE",
+            "description": "Proposed new task type that stores information in a vector database for efficient retrieval",
+            "inputs": [
+                {
+                    "valueId": "extracted-knowledge",
+                    "parameterName": "knowledge",
+                    "description": "Knowledge to be stored in vector database"
+                },
+                {
+                    "valueId": "chunking-metadata",
+                    "parameterName": "metadata",
+                    "description": "Metadata for context and provenance"
+                },
+                {
+                    "valueId": "embedding-model",
+                    "parameterName": "embeddingModel",
+                    "description": "Model to use for creating embeddings",
+                    "value": "text-embedding-ada-002"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "vector-store-id",
+                    "parameterName": "vectorStoreId",
+                    "description": "Identifier for the created vector store"
+                }
+            ]
+        },
+        {
+            "id": "knowledge-graph-construction",
+            "type": "KNOWLEDGE_GRAPH_BUILDER",
+            "description": "Proposed new task type specialized in building comprehensive knowledge graphs",
+            "inputs": [
+                {
+                    "valueId": "extracted-knowledge",
+                    "parameterName": "extractedKnowledge",
+                    "description": "Extracted knowledge to build graph from"
+                },
+                {
+                    "valueId": "graph-schema",
+                    "parameterName": "schema",
+                    "description": "Schema for the knowledge graph structure",
+                    "value": {
+                        "nodeTypes": ["Concept", "Technology", "Methodology", "Organization", "Person", "Event", "Location"],
+                        "edgeTypes": ["influences", "enables", "contradicts", "supports", "part_of", "used_by", "created_by"],
+                        "attributes": ["confidence", "source", "timestamp"]
+                    }
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "knowledge-graph-store",
+                    "parameterName": "knowledgeGraphStore",
+                    "description": "Stored knowledge graph with comprehensive entity-relationship structure"
+                }
+            ]
+        },
+        {
+            "id": "question-routing",
+            "type": "QUERY_ROUTER",
+            "description": "Proposed new task type that routes specific questions to appropriate knowledge sources",
+            "inputs": [
+                {
+                    "valueId": "analysis-questions",
+                    "parameterName": "questions",
+                    "description": "Specific questions to route for analysis",
+                    "value": [
+                        "What are the key entities and their relationships in this domain?",
+                        "What are the main methodologies or approaches used?",
+                        "What contradictions or debates exist in the field?",
+                        "What are the most significant recent developments?",
+                        "What limitations exist in current understanding?"
+                    ]
+                },
+                {
+                    "valueId": "vector-store-id",
+                    "parameterName": "vectorStoreId",
+                    "description": "Vector store containing the knowledge"
+                },
+                {
+                    "valueId": "knowledge-graph-store",
+                    "parameterName": "knowledgeGraphStore",
+                    "description": "Knowledge graph store for graph-based queries"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "routed-questions",
+                    "parameterName": "routedQuestions",
+                    "description": "Questions routed to appropriate knowledge sources"
+                }
+            ]
+        },
+        {
+            "id": "focused-analysis",
+            "type": "RETRIEVAL_AUGMENTED_GENERATION",
+            "description": "Proposed new task type for targeted analysis with dynamic knowledge retrieval",
+            "inputs": [
+                {
+                    "valueId": "routed-questions",
+                    "parameterName": "questions",
+                    "description": "Questions to analyze with associated knowledge sources"
+                },
+                {
+                    "valueId": "vector-store-id",
+                    "parameterName": "vectorStoreId",
+                    "description": "Vector store identifier for retrieval"
+                },
+                {
+                    "valueId": "knowledge-graph-store",
+                    "parameterName": "knowledgeGraphStore",
+                    "description": "Knowledge graph for structural understanding"
+                },
+                {
+                    "valueId": "model-context-window",
+                    "parameterName": "contextSize",
+                    "description": "Context window size to optimize retrieval for"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "focused-analyses",
+                    "parameterName": "analyses",
+                    "description": "Focused analyses for each routed question"
+                }
+            ]
+        },
+        {
+            "id": "gap-identification",
+            "type": "INFORMATION_GAP_ANALYZER",
+            "description": "Proposed new task type that identifies and prioritizes knowledge gaps",
+            "inputs": [
+                {
+                    "valueId": "focused-analyses",
+                    "parameterName": "analyses",
+                    "description": "Completed analyses to identify gaps from"
+                },
+                {
+                    "valueId": "knowledge-graph-store",
+                    "parameterName": "knowledgeGraphStore",
+                    "description": "Knowledge graph to analyze for structural gaps"
+                },
+                {
+                    "valueId": "user-research-query",
+                    "parameterName": "mainQuery",
+                    "description": "Original research query for relevance assessment"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "prioritized-knowledge-gaps",
+                    "parameterName": "gaps",
+                    "description": "Prioritized knowledge gaps with justifications"
+                }
+            ]
+        },
+        {
+            "id": "targeted-gap-research",
+            "type": "TARGETED_RESEARCH",
+            "description": "Proposed new task type that conducts focused research to fill specific knowledge gaps",
+            "inputs": [
+                {
+                    "valueId": "prioritized-knowledge-gaps",
+                    "parameterName": "gaps",
+                    "description": "Knowledge gaps to research"
+                },
+                {
+                    "valueId": "research-timeframe",
+                    "parameterName": "timeframe",
+                    "description": "Timeframe for the research"
+                },
+                {
+                    "valueId": "research-depth",
+                    "parameterName": "depth",
+                    "description": "Depth of research to conduct"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "gap-research-results",
+                    "parameterName": "results",
+                    "description": "Research results addressing the identified gaps"
+                }
+            ]
+        },
+        {
+            "id": "knowledge-integration",
+            "type": "KNOWLEDGE_INTEGRATOR",
+            "description": "Proposed new task type that integrates new knowledge into existing knowledge structures",
+            "inputs": [
+                {
+                    "valueId": "gap-research-results",
+                    "parameterName": "newKnowledge",
+                    "description": "New knowledge to integrate"
+                },
+                {
+                    "valueId": "vector-store-id",
+                    "parameterName": "vectorStoreId",
+                    "description": "Vector store to update"
+                },
+                {
+                    "valueId": "knowledge-graph-store",
+                    "parameterName": "knowledgeGraphStore",
+                    "description": "Knowledge graph to update"
+                },
+                {
+                    "valueId": "conflict-resolution-strategy",
+                    "parameterName": "conflictStrategy",
+                    "description": "Strategy for resolving conflicts between new and existing knowledge",
+                    "value": "evidenceWeighted"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "updated-vector-store-id",
+                    "parameterName": "updatedVectorStoreId",
+                    "description": "Updated vector store with integrated knowledge"
+                },
+                {
+                    "valueId": "updated-knowledge-graph",
+                    "parameterName": "updatedKnowledgeGraph",
+                    "description": "Updated knowledge graph with integrated knowledge"
+                }
+            ]
+        },
+        {
+            "id": "incremental-synthesis",
+            "type": "INCREMENTAL_SYNTHESIZER",
+            "description": "Proposed new task type that synthesizes information progressively to manage context",
+            "inputs": [
+                {
+                    "valueId": "focused-analyses",
+                    "parameterName": "analyses",
+                    "description": "Focused analyses to synthesize"
+                },
+                {
+                    "valueId": "updated-knowledge-graph",
+                    "parameterName": "knowledgeGraph",
+                    "description": "Updated knowledge graph for reference"
+                },
+                {
+                    "valueId": "user-research-query",
+                    "parameterName": "mainQuery",
+                    "description": "Original research query"
+                },
+                {
+                    "valueId": "model-context-window",
+                    "parameterName": "contextSize",
+                    "description": "Context window size to optimize synthesis for"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "research-synthesis",
+                    "parameterName": "synthesis",
+                    "description": "Progressive synthesis of research findings"
+                }
+            ]
+        },
+        {
+            "id": "multi-perspective-analysis",
+            "type": "MULTI_PERSPECTIVE_ANALYZER",
+            "description": "Proposed new task type that analyzes topics from multiple theoretical perspectives",
+            "inputs": [
+                {
+                    "valueId": "research-synthesis",
+                    "parameterName": "synthesis",
+                    "description": "Research synthesis to analyze"
+                },
+                {
+                    "valueId": "updated-knowledge-graph",
+                    "parameterName": "knowledgeGraph",
+                    "description": "Knowledge graph for reference"
+                },
+                {
+                    "valueId": "perspectives",
+                    "parameterName": "perspectives",
+                    "description": "Theoretical perspectives to consider",
+                    "value": ["historical", "technological", "economic", "social", "ethical"]
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "perspective-analyses",
+                    "parameterName": "perspectiveAnalyses",
+                    "description": "Analyses from different theoretical perspectives"
+                }
+            ]
+        },
+        {
+            "id": "interactive-visualization-preparation",
+            "type": "VISUALIZATION_GENERATOR",
+            "description": "Proposed new task type that prepares data for interactive visualizations",
+            "inputs": [
+                {
+                    "valueId": "updated-knowledge-graph",
+                    "parameterName": "knowledgeGraph",
+                    "description": "Knowledge graph to visualize"
+                },
+                {
+                    "valueId": "visualization-types",
+                    "parameterName": "visualizationTypes",
+                    "description": "Types of visualizations to generate",
+                    "value": ["network", "hierarchy", "timeline", "comparison"]
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "visualization-data",
+                    "parameterName": "visualizationData",
+                    "description": "Data prepared for interactive visualizations"
+                }
+            ]
+        },
+        {
+            "id": "adaptive-report-generation",
+            "type": "ADAPTIVE_DOCUMENT_GENERATOR",
+            "description": "Proposed new task type that generates documents with adaptive detail levels",
+            "inputs": [
+                {
+                    "valueId": "research-synthesis",
+                    "parameterName": "synthesis",
+                    "description": "Research synthesis to include"
+                },
+                {
+                    "valueId": "perspective-analyses",
+                    "parameterName": "perspectiveAnalyses",
+                    "description": "Multi-perspective analyses"
+                },
+                {
+                    "valueId": "visualization-data",
+                    "parameterName": "visualizationData",
+                    "description": "Visualization data to reference"
+                },
+                {
+                    "valueId": "detail-levels",
+                    "parameterName": "detailLevels",
+                    "description": "Levels of detail to generate",
+                    "value": ["executive", "standard", "detailed"]
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "comprehensive-research-report",
+                    "parameterName": "standardReport",
+                    "description": "Comprehensive research report with standard detail level"
+                },
+                {
+                    "valueId": "executive-summary",
+                    "parameterName": "executiveSummary",
+                    "description": "Executive summary with high-level findings"
+                },
+                {
+                    "valueId": "detailed-report",
+                    "parameterName": "detailedReport",
+                    "description": "Detailed report with comprehensive information"
+                }
+            ]
+        },
+        {
+            "id": "interactive-knowledge-graph-package",
+            "type": "INTERACTIVE_KNOWLEDGE_PACKAGE",
+            "description": "Proposed new task type that creates interactive knowledge representations",
+            "inputs": [
+                {
+                    "valueId": "updated-knowledge-graph",
+                    "parameterName": "knowledgeGraph",
+                    "description": "Final knowledge graph"
+                },
+                {
+                    "valueId": "visualization-data",
+                    "parameterName": "visualizationData",
+                    "description": "Visualization data"
+                },
+                {
+                    "valueId": "interaction-types",
+                    "parameterName": "interactionTypes",
+                    "description": "Types of interactions to enable",
+                    "value": ["explore", "filter", "search", "query", "annotate"]
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "knowledge-graph",
+                    "parameterName": "interactiveKnowledgeGraph",
+                    "description": "Interactive knowledge graph for exploration"
+                }
+            ]
+        }
+    ]
+} 
