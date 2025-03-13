@@ -6,6 +6,7 @@ import {
   WorkflowRunStartedEvent,
   WorkflowRunCompletedEvent,
   WorkflowRunFailedEvent,
+  EventType,
 } from "./types";
 
 /**
@@ -24,7 +25,7 @@ export class EventFactory {
     return {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
-      type: "TASK_STARTED",
+      type: EventType.TASK_STARTED,
       ...params,
     };
   }
@@ -40,7 +41,7 @@ export class EventFactory {
     return {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
-      type: "TASK_COMPLETED",
+      type: EventType.TASK_COMPLETED,
       ...params,
     };
   }
@@ -56,7 +57,7 @@ export class EventFactory {
     return {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
-      type: "TASK_FAILED",
+      type: EventType.TASK_FAILED,
       ...params,
     };
   }
@@ -72,7 +73,7 @@ export class EventFactory {
     return {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
-      type: "WORKFLOW_RUN_STARTED",
+      type: EventType.WORKFLOW_RUN_STARTED,
       ...params,
     };
   }
@@ -88,7 +89,7 @@ export class EventFactory {
     return {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
-      type: "WORKFLOW_RUN_COMPLETED",
+      type: EventType.WORKFLOW_RUN_COMPLETED,
       ...params,
     };
   }
@@ -103,7 +104,7 @@ export class EventFactory {
     return {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
-      type: "WORKFLOW_RUN_FAILED",
+      type: EventType.WORKFLOW_RUN_FAILED,
       ...params,
     };
   }

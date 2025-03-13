@@ -4,6 +4,7 @@ import {
   WorkflowRunCompletedEvent,
   WorkflowRunFailedEvent,
   eventBus,
+  EventType,
 } from "../events";
 import { db } from "../db/database";
 
@@ -29,15 +30,15 @@ export class WorkflowRunPersistenceService {
    */
   private registerEventHandlers(): void {
     this.eventBus.on(
-      "WORKFLOW_RUN_STARTED",
+      EventType.WORKFLOW_RUN_STARTED,
       this.handleWorkflowRunStarted.bind(this)
     );
     this.eventBus.on(
-      "WORKFLOW_RUN_COMPLETED",
+      EventType.WORKFLOW_RUN_COMPLETED,
       this.handleWorkflowRunCompleted.bind(this)
     );
     this.eventBus.on(
-      "WORKFLOW_RUN_FAILED",
+      EventType.WORKFLOW_RUN_FAILED,
       this.handleWorkflowRunFailed.bind(this)
     );
 

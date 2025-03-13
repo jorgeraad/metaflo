@@ -1,4 +1,4 @@
-import { Event, SystemEvent } from "./types";
+import { Event, SystemEvent, EventType } from "./types";
 
 /**
  * Interface for components that can emit events.
@@ -24,7 +24,7 @@ export interface EventListener {
    * @param handler The function to call when an event of the specified type is emitted
    */
   on<T extends Event>(
-    eventType: T["type"],
+    eventType: EventType,
     handler: (event: T) => Promise<void>
   ): void;
 
@@ -36,7 +36,7 @@ export interface EventListener {
    * @returns True if the handler was found and removed, false otherwise
    */
   off<T extends Event>(
-    eventType: T["type"],
+    eventType: EventType,
     handler: (event: T) => Promise<void>
   ): boolean;
 }
@@ -51,5 +51,5 @@ export interface EventBus extends EventEmitter, EventListener {
    *
    * @returns Array of event types with registered handlers
    */
-  getRegisteredEventTypes(): string[];
+  getRegisteredEventTypes(): EventType[];
 }

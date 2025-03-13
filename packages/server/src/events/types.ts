@@ -1,6 +1,20 @@
 /**
  * Base event interface for all events in the system.
  */
+export enum EventType {
+  // Task events
+  TASK_STARTED = "TASK_STARTED",
+  TASK_COMPLETED = "TASK_COMPLETED",
+  TASK_FAILED = "TASK_FAILED",
+
+  // Workflow events
+  WORKFLOW_RUN_STARTED = "WORKFLOW_RUN_STARTED",
+  WORKFLOW_RUN_COMPLETED = "WORKFLOW_RUN_COMPLETED",
+  WORKFLOW_RUN_FAILED = "WORKFLOW_RUN_FAILED",
+
+  // Add other event types here as needed
+}
+
 export interface Event {
   /** Unique identifier for the event */
   id: string;
@@ -9,14 +23,14 @@ export interface Event {
   timestamp: string;
 
   /** Type of the event for routing */
-  type: string;
+  type: EventType;
 }
 
 /**
  * Event emitted when a task is about to start execution.
  */
 export interface TaskStartedEvent extends Event {
-  type: "TASK_STARTED";
+  type: EventType.TASK_STARTED;
 
   /** ID of the task that started */
   taskId: string;
@@ -35,7 +49,7 @@ export interface TaskStartedEvent extends Event {
  * Event emitted when a task has successfully completed.
  */
 export interface TaskCompletedEvent extends Event {
-  type: "TASK_COMPLETED";
+  type: EventType.TASK_COMPLETED;
 
   /** ID of the task that completed */
   taskId: string;
@@ -51,7 +65,7 @@ export interface TaskCompletedEvent extends Event {
  * Event emitted when a task has failed.
  */
 export interface TaskFailedEvent extends Event {
-  type: "TASK_FAILED";
+  type: EventType.TASK_FAILED;
 
   /** ID of the task that failed */
   taskId: string;
@@ -72,7 +86,7 @@ export type TaskEvent = TaskStartedEvent | TaskCompletedEvent | TaskFailedEvent;
  * Event emitted when a workflow run has started.
  */
 export interface WorkflowRunStartedEvent extends Event {
-  type: "WORKFLOW_RUN_STARTED";
+  type: EventType.WORKFLOW_RUN_STARTED;
 
   /** ID of the workflow run that started */
   workflowRunId: string;
@@ -88,7 +102,7 @@ export interface WorkflowRunStartedEvent extends Event {
  * Event emitted when a workflow run has completed successfully.
  */
 export interface WorkflowRunCompletedEvent extends Event {
-  type: "WORKFLOW_RUN_COMPLETED";
+  type: EventType.WORKFLOW_RUN_COMPLETED;
 
   /** ID of the workflow run that completed */
   workflowRunId: string;
@@ -104,7 +118,7 @@ export interface WorkflowRunCompletedEvent extends Event {
  * Event emitted when a workflow run has failed.
  */
 export interface WorkflowRunFailedEvent extends Event {
-  type: "WORKFLOW_RUN_FAILED";
+  type: EventType.WORKFLOW_RUN_FAILED;
 
   /** ID of the workflow run that failed */
   workflowRunId: string;

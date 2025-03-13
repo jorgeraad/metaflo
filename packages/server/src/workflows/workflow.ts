@@ -3,7 +3,7 @@ import { WorkflowConfig, Value, ParameterMapping } from "../../../shared/types";
 import { workflowValidator } from "./validation/workflow_validator";
 import { WorkflowFactory } from "./workflow_factory";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
-import { EventBus, EventFactory, eventBus } from "../events";
+import { EventBus, EventFactory, eventBus, EventType } from "../events";
 
 export { WorkflowConfig } from "../../../shared/types";
 

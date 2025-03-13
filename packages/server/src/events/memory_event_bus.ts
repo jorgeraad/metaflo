@@ -1,4 +1,4 @@
-import { Event } from "./types";
+import { Event, EventType } from "./types";
 import { EventBus } from "./interfaces";
 
 type EventHandler<T extends Event> = (event: T) => Promise<void>;
@@ -10,7 +10,7 @@ type EventHandler<T extends Event> = (event: T) => Promise<void>;
  * Events are processed synchronously within the same process.
  */
 export class MemoryEventBus implements EventBus {
-  private listeners: Map<string, Array<EventHandler<any>>> = new Map();
+  private listeners: Map<EventType, Array<EventHandler<any>>> = new Map();
   private logger: (message: string) => void;
 
   /**
@@ -64,7 +64,7 @@ export class MemoryEventBus implements EventBus {
    * @param eventType The type of event to listen for
    * @param handler The function to call when an event of the specified type is emitted
    */
-  on<T extends Event>(eventType: T["type"], handler: EventHandler<T>): void {
+  on<T extends Event>(eventType: EventType, handler: EventHandler<T>): void {
     if (!this.listeners.has(eventType)) {
       this.listeners.set(eventType, []);
     }
@@ -81,7 +81,7 @@ export class MemoryEventBus implements EventBus {
    * @returns True if the handler was found and removed, false otherwise
    */
   off<T extends Event>(
-    eventType: T["type"],
+    eventType: EventType,
     handler: EventHandler<T>
   ): boolean {
     if (!this.listeners.has(eventType)) {
@@ -113,7 +113,7 @@ export class MemoryEventBus implements EventBus {
    *
    * @returns Array of event types with registered handlers
    */
-  getRegisteredEventTypes(): string[] {
+  getRegisteredEventTypes(): EventType[] {
     return Array.from(this.listeners.keys());
   }
 }

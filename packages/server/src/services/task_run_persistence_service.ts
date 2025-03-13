@@ -5,6 +5,7 @@ import {
   TaskCompletedEvent,
   TaskFailedEvent,
   eventBus,
+  EventType,
 } from "../events";
 import { db } from "../db/database";
 import { TaskRun, TaskStatus } from "../../../shared/types";
@@ -30,9 +31,12 @@ export class TaskRunPersistenceService {
    * Registers event handlers for task lifecycle events.
    */
   private registerEventHandlers(): void {
-    this.eventBus.on("TASK_STARTED", this.handleTaskStarted.bind(this));
-    this.eventBus.on("TASK_COMPLETED", this.handleTaskCompleted.bind(this));
-    this.eventBus.on("TASK_FAILED", this.handleTaskFailed.bind(this));
+    this.eventBus.on(EventType.TASK_STARTED, this.handleTaskStarted.bind(this));
+    this.eventBus.on(
+      EventType.TASK_COMPLETED,
+      this.handleTaskCompleted.bind(this)
+    );
+    this.eventBus.on(EventType.TASK_FAILED, this.handleTaskFailed.bind(this));
 
     console.log(
       "[TaskRunPersistenceService] Registered event handlers for task lifecycle events"
