@@ -1,7 +1,9 @@
 # Metaflo: AI Workflow Engine
-A powerful TypeScript-based workflow engine for orchestrating AI tasks, with a modern React frontend and GraphQL backend.
+
+A powerful TypeScript-based workflow engine for orchestrating AI tasks, with a modern React frontend, GraphQL backend, and cloud-ready infrastructure.
 
 ## Features
+
 - 🔒 **Type-Safe Workflows**: Built with TypeScript for robust type checking and IDE support
 - 🌐 **Multiple AI Providers**: Supports OpenAI and Google's Generative AI (Gemini)
 - 🔍 **Search Integration**: Built-in support for search operations with Google Custom Search
@@ -10,29 +12,35 @@ A powerful TypeScript-based workflow engine for orchestrating AI tasks, with a m
 - ✨ **Easy Configuration**: JSON-based workflow definitions with schema validation
 - 📈 **Run History**: Detailed execution history and task outputs
 - 🎯 **Task Dependencies**: Support for complex workflow dependencies
+- 🔄 **Event-Driven Architecture**: Decoupled system with event-based communication
+- ☁️ **Cloud-Ready**: Built with SST for seamless AWS deployment
 
 ## Project Structure
+
 ```
-├── client/                    # React frontend application
-│   ├── src/
-│   │   ├── components/       # Reusable UI components
-│   │   ├── pages/           # Route-based components
-│   │   ├── hooks/           # Custom React hooks
-│   │   ├── services/        # API integration
+├── packages/
+│   ├── client/             # React frontend application
+│   │   ├── src/           # Frontend source code
 │   │   └── utils/           # Utility functions
-├── server/                    # Backend server implementation
-│   ├── src/
-│   │   ├── lib/             # Core library code and AI clients
-│   │   ├── model/           # Data models
-│   │   ├── tasks/           # Task implementations
-│   │   └── tests/           # Test suites
-└── shared/                    # Shared TypeScript types
+│   ├── server/             # Backend server implementation
+│   │   ├── src/           # Server source code
+│   │       ├── db/        # Database abstraction layer
+│   │       ├── events/    # Event-driven architecture
+│   │       ├── graphql/   # GraphQL schema and resolvers
+│   │       ├── lib/       # Core library code and AI clients
+│   │       ├── services/  # Business logic services
+│   │       ├── tasks/     # Task implementations
+│   │       └── workflows/ # Workflow execution engine
+│   ├── shared/             # Shared TypeScript types
+│   └── auth/               # Authentication service
+├── sst.config.ts           # SST deployment configuration
+└── data/                   # Sample data and workflows
 ```
 
 ## Prerequisites
 
-- Node.js >= 14
-- npm or yarn
+- Node.js >= 18
+- npm >= 8
 - API keys for:
   - OpenAI
   - Google (Gemini)
@@ -41,25 +49,35 @@ A powerful TypeScript-based workflow engine for orchestrating AI tasks, with a m
 ## Quick Start
 
 1. Install dependencies:
+
 ```bash
 # Install dependencies for all workspaces
 npm install
 ```
 
 2. Set up environment variables:
+
 ```bash
 # Copy and configure the environment file
-cp server/.env.example server/.env
+cp packages/server/.env.example packages/server/.env
 ```
 
 3. Start the development servers:
+
 ```bash
-# Start both frontend and backend
+# Start all services with SST
 npm run dev
+
+# Or start individual services
+npm run dev:client
+npm run dev:server
+npm run dev:auth
 ```
 
 ## Environment Variables
-Required in `server/.env`:
+
+Required environment variables:
+
 ```env
 OPENAI_API_KEY=your_openai_key
 GEMINI_API_KEY=your_gemini_key
@@ -68,6 +86,7 @@ GOOGLE_SEARCH_ENGINE_ID=your_search_engine_id
 ```
 
 ## Development Scripts
+
 ```bash
 # Generate GraphQL types
 npm run codegen
@@ -77,27 +96,46 @@ npm test
 
 # Build all packages for production
 npm run build
+
+# Database migrations (server package)
+npm run db:generate --workspace=metaflo-server
+npm run db:push --workspace=metaflo-server
 ```
+
+## Technologies
+
+- **Frontend**: React, TypeScript
+- **Backend**: Node.js, TypeScript, GraphQL, Hono
+- **Database**: PostgreSQL with Drizzle ORM
+- **Infrastructure**: SST (AWS CDK)
+- **AI Integration**: OpenAI API, Google Gemini API
+- **Authentication**: OpenAuth.js
 
 ## Current Status
 
 ### Implemented Features
+
 - ✅ GraphQL API with comprehensive workflow operations
 - ✅ React-based workflow management UI
 - ✅ Multiple AI provider support (OpenAI, Gemini)
+- ✅ PostgreSQL and JSON file database support
+- ✅ Event-driven architecture
 - ✅ Search task integration
-- ✅ JSON Schema validation
+- ✅ Workflow task for nested workflows
+- ✅ Authentication system
 - ✅ Task dependency management
 - ✅ Run history and task outputs
 
 ### In Progress
+
 - ⚙️ Real-time workflow execution updates
 - ⚙️ Advanced error handling and recovery
-- ⚙️ Persistent workflow storage
+- ⚙️ Cloud deployment optimizations
 - ⚙️ Task result streaming
-- ⚙️ Production deployment configuration
+- ⚙️ Performance optimizations
 
 ### Planned Features
+
 - 📋 AI workflow optimization
 - 📋 Custom task type builder
 - 📋 Workflow templates

@@ -12,9 +12,9 @@ The database layer is designed using an interface-based approach:
 
 ## Available Database Providers
 
-### JsonFileDatabase (Default)
+### JsonFileDatabase
 
-The default database provider that stores data in a JSON file:
+A lightweight database provider that stores data in a JSON file, useful for development and small deployments:
 
 ```typescript
 const jsonFileDb = DatabaseFactory.createDatabase({
@@ -33,22 +33,64 @@ const inMemoryDb = DatabaseFactory.createDatabase({
 });
 ```
 
-### PostgresDatabase
+### PostgresDatabase (Recommended for Production)
 
-A PostgreSQL implementation (requires additional setup):
+The recommended database implementation for production environments, utilizing PostgreSQL with Drizzle ORM:
 
 ```typescript
 const postgresDb = DatabaseFactory.createDatabase({
   type: "postgres",
-  postgresConnectionString:
-    "postgresql://username:password@localhost:5432/metaflo",
+  connectionString: "postgresql://username:password@localhost:5432/metaflo",
 });
 ```
 
-**Note:** To use the PostgreSQL implementation, you need to install the required dependencies:
+**Requirements:**
+
+- PostgreSQL 14+
+- Database connection URL
+
+## Database Migration and Schema Management
+
+For PostgreSQL, we use Drizzle ORM for schema definition and migrations. Drizzle provides:
+
+- Type-safe database operations
+- Automatic schema validation
+- Migration tools
+- Database schema visualization with Drizzle Studio
+
+### Working with Migrations
 
 ```bash
-npm install pg @types/pg --save
+# Generate migration files based on schema changes
+npm run db:generate
+
+# Apply migrations to the database
+npm run db:push
+
+# View and manage your database with Drizzle Studio
+npm run db:studio
+```
+
+## Configuration
+
+The database type can be configured by modifying the `databaseConfig` object or through environment variables:
+
+```typescript
+// Database configuration from code
+const databaseConfig: DatabaseConfig = {
+  type: (process.env.DATABASE_TYPE as DatabaseType) || "json-file",
+  jsonFilePath: process.env.JSON_DB_PATH || path.join(__dirname, "./db.json"),
+  connectionString: process.env.DATABASE_URL,
+};
+
+export const db = DatabaseFactory.createDatabase(databaseConfig);
+```
+
+Or via environment variables:
+
+```env
+DATABASE_TYPE=postgres
+DATABASE_URL=postgresql://username:password@localhost:5432/metaflo
 ```
 
 ## Implementing a New Database Provider
@@ -101,7 +143,7 @@ export type DatabaseType =
 interface DatabaseConfig {
   type: DatabaseType;
   jsonFilePath?: string;
-  postgresConnectionString?: string;
+  connectionString?: string;
   myCustomConfig?: any;
 }
 
@@ -119,15 +161,8 @@ export class DatabaseFactory {
 }
 ```
 
-## Configuration
+## Performance Considerations
 
-The database type can be configured by modifying the `databaseConfig` object in `database.ts`:
-
-```typescript
-const databaseConfig: DatabaseConfig = {
-  type: "json-file",
-  jsonFilePath: path.join(__dirname, "./db.json"),
-};
-
-export const db = DatabaseFactory.createDatabase(databaseConfig);
-```
+- **JsonFileDatabase**: Simple but not suitable for high concurrency; use for development
+- **InMemoryDatabase**: Fast but volatile; primarily for testing
+- **PostgresDatabase**: Best for production use cases with proper connection pooling

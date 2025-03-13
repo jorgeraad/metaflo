@@ -1,46 +1,64 @@
 # Metaflo Server
+
 The server component of the Metaflo AI Workflow Engine, providing GraphQL APIs for workflow management and execution.
 
 ## Features
+
 - 🚀 **GraphQL API**: Type-safe API with code generation
 - 🤖 **AI Integration**: OpenAI and Gemini support
 - 🔍 **Search Tasks**: Google Custom Search integration
 - ⚡ **Task Engine**: Robust task execution and dependency management
 - 📊 **Run Management**: Comprehensive run history and status tracking
+- 🔄 **Event-Driven**: Event-based architecture for decoupled components
+- 💾 **Database Abstraction**: Support for multiple database providers
+- 🔐 **Authentication**: Integrated with OpenAuth.js
 
 ## Technical Stack
+
 - Node.js with TypeScript
-- GraphQL with type generation
+- GraphQL with Apollo Server
+- PostgreSQL with Drizzle ORM
+- Hono for API routing
 - Jest for testing
-- JSON Schema validation
+- Valibot/Zod for validation
 
 ## Project Structure
+
 ```
 server/
 ├── src/
+│   ├── auth/          # Authentication utilities
+│   ├── db/            # Database abstraction layer
+│   ├── events/        # Event-driven architecture
+│   ├── graphql/       # GraphQL schema and resolvers
 │   ├── lib/           # AI clients and core functionality
-│   ├── model/         # Data models and interfaces
+│   ├── services/      # Business logic services
 │   ├── tasks/         # Task implementations
-│   └── tests/         # Test suites
-├── config/            # Configuration schemas
-└── data/             # Sample data and workflows
+│   └── workflows/     # Workflow execution engine
+├── drizzle/           # Database migrations
+└── data/              # Sample data and workflows
 ```
 
 ## Prerequisites
-- Node.js >= 14
+
+- Node.js >= 18
 - TypeScript
 - API keys for OpenAI, Gemini, and Google Search
 
 ## Environment Setup
+
 Copy `.env.example` to `.env` and configure:
+
 ```env
 OPENAI_API_KEY=your_openai_key
 GEMINI_API_KEY=your_gemini_key
 GOOGLE_SEARCH_API_KEY=your_search_key
 GOOGLE_SEARCH_ENGINE_ID=your_search_engine_id
+DATABASE_URL=postgresql://username:password@localhost:5432/metaflo
 ```
 
 ## Development
+
 ```bash
 # Install dependencies
 npm install
@@ -54,6 +72,11 @@ npm run dev
 # Run tests
 npm test
 
+# Database operations
+npm run db:generate  # Generate Drizzle migrations
+npm run db:push     # Apply schema changes to database
+npm run db:studio   # Open Drizzle Studio UI for database browsing
+
 # Build for production
 npm run build
 ```
@@ -61,20 +84,27 @@ npm run build
 ## Current Status
 
 ### Implemented
+
 - ✅ Core workflow execution engine
 - ✅ GraphQL API and schema
 - ✅ AI provider integration
+- ✅ PostgreSQL and JSON file database support
+- ✅ Event-driven architecture
 - ✅ Search task implementation
-- ✅ Basic error handling
+- ✅ Workflow tasks for composition
+- ✅ Authentication integration
+- ✅ Error handling
 - ✅ Test infrastructure
 
 ### In Progress
+
 - ⚙️ Task result streaming
 - ⚙️ Enhanced error recovery
-- ⚙️ Workflow persistence
 - ⚙️ Performance optimization
+- ⚙️ Real-time updates with WebSockets
 
 ### Planned
+
 - 📋 Custom task type framework
 - 📋 Advanced monitoring
 - 📋 Caching layer
@@ -116,8 +146,18 @@ query GetWorkflow($id: ID!) {
 }
 
 # Get workflow runs
-query GetWorkflowRuns($workflowId: ID!, $status: RunStatus, $startDate: String, $endDate: String) {
-  workflowRuns(workflowId: $workflowId, status: $status, startDate: $startDate, endDate: $endDate) {
+query GetWorkflowRuns(
+  $workflowId: ID!
+  $status: RunStatus
+  $startDate: String
+  $endDate: String
+) {
+  workflowRuns(
+    workflowId: $workflowId
+    status: $status
+    startDate: $startDate
+    endDate: $endDate
+  ) {
     id
     workflowId
     status
@@ -276,3 +316,4 @@ input UpdateWorkflowInput {
   description: String
   tasks: [UpdateTaskInput!]
 }
+```
