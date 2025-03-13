@@ -1,12 +1,12 @@
-import { WorkflowConfig, TaskType } from '../../shared/types';
-import { WorkflowEngine } from './model/workflow';
-import { workflowValidator } from './validation/workflow_validator';
-import * as fs from 'fs/promises';
-import { WorkflowValidationError } from '../../shared/errors';
-import { Task, TaskConfig } from './tasks/task';
-import { LlmTask } from './tasks/llm/llm_task';
-import { SearchTask } from './tasks/search/search_task';
-import { LoopTask } from './tasks/loop/loop_task';
+import { WorkflowConfig, TaskType } from "../../../shared/types";
+import { WorkflowEngine } from "./workflow";
+import { workflowValidator } from "./validation/workflow_validator";
+import * as fs from "fs/promises";
+import { WorkflowValidationError } from "../../../shared/errors";
+import { Task, TaskConfig } from "../tasks/task";
+import { LlmTask } from "../tasks/llm/llm_task";
+import { SearchTask } from "../tasks/search/search_task";
+import { LoopTask } from "../tasks/loop/loop_task";
 
 /**
  * Factory class responsible for creating workflow instances
@@ -17,7 +17,7 @@ export class WorkflowFactory {
    */
   async fromWorkflowJsonFile(filePath: string): Promise<WorkflowEngine> {
     try {
-      const content = await fs.readFile(filePath, 'utf-8');
+      const content = await fs.readFile(filePath, "utf-8");
       return this.fromWorkflowJsonString(content);
     } catch (error) {
       throw new WorkflowValidationError(
@@ -41,23 +41,11 @@ export class WorkflowFactory {
   createTask(config: TaskConfig): Task<any, any> {
     switch (config.type) {
       case TaskType.LLM:
-        return new LlmTask(
-          config.id,
-          config.inputs,
-          config.outputs
-        );
+        return new LlmTask(config.id, config.inputs, config.outputs);
       case TaskType.SEARCH:
-        return new SearchTask(
-          config.id,
-          config.inputs,
-          config.outputs
-        );
+        return new SearchTask(config.id, config.inputs, config.outputs);
       case TaskType.LOOP:
-        return new LoopTask(
-          config.id,
-          config.inputs,
-          config.outputs
-        );
+        return new LoopTask(config.id, config.inputs, config.outputs);
       default:
         throw new Error(`Unknown task type: ${config.type}`);
     }

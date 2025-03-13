@@ -1,5 +1,5 @@
 import { db } from "../db/database";
-import { WorkflowFactory } from "../workflow_factory";
+import { WorkflowFactory } from "../workflows/workflow_factory";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
 import { mapWorkflowRun } from "../graphql/mappers";
 import {

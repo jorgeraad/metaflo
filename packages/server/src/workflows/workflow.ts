@@ -1,7 +1,7 @@
 import { Task } from "../tasks/task";
 import { WorkflowConfig, Value, ParameterMapping } from "../../../shared/types";
-import { workflowValidator } from "../validation/workflow_validator";
-import { WorkflowFactory } from "../workflow_factory";
+import { workflowValidator } from "./validation/workflow_validator";
+import { WorkflowFactory } from "./workflow_factory";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
 
 export { WorkflowConfig } from "../../../shared/types";
@@ -147,7 +147,9 @@ export class WorkflowEngine {
       const result = await task.execute(this.valueStore);
       // Add outputs to value store
       result.forEach((value) => {
-        console.log(`[Workflow Engine] Task ${task.id} produced value: ${value.metadata.id}`);
+        console.log(
+          `[Workflow Engine] Task ${task.id} produced value: ${value.metadata.id}`
+        );
         this.valueStore.set(value.metadata.id, value);
       });
       // Mark task as completed
@@ -160,13 +162,17 @@ export class WorkflowEngine {
       // After task completion, trigger the callback to find and start new ready tasks
       await onTaskCompleted();
     } catch (error) {
-      console.error(`[Workflow Engine] Task ${task.id} failed execution:`, error);
+      console.error(
+        `[Workflow Engine] Task ${task.id} failed execution:`,
+        error
+      );
       this.runningTasks.delete(task.id);
       if (this.onTaskError) {
         await this.onTaskError(task.id, error as Error);
       }
       const enhancedError = new Error(
-        `Task execution failed for task "${task.id}": ${error instanceof Error ? error.message : String(error)
+        `Task execution failed for task "${task.id}": ${
+          error instanceof Error ? error.message : String(error)
         }`
       );
       if (error instanceof Error) {
@@ -188,7 +194,9 @@ export class WorkflowEngine {
   }
 
   async evaluate(inputs: Value[]): Promise<Value[]> {
-    console.log(`[Workflow Engine] Starting workflow evaluation with ${inputs.length} inputs`);
+    console.log(
+      `[Workflow Engine] Starting workflow evaluation with ${inputs.length} inputs`
+    );
     try {
       // Don't reset the entire valueStore as it already contains static values
       // Instead, remove only dynamic values (those that are not from static inputs)
@@ -232,7 +240,9 @@ export class WorkflowEngine {
             `No mapping found for workflow input at index ${index}`
           );
         }
-        console.log(`[Workflow Engine] Setting input value: ${mapping.valueId}`);
+        console.log(
+          `[Workflow Engine] Setting input value: ${mapping.valueId}`
+        );
         this.valueStore.set(mapping.valueId, {
           metadata: {
             id: mapping.valueId,
@@ -261,7 +271,9 @@ export class WorkflowEngine {
                 const missingTasks = Array.from(this.pendingTasks.keys()).join(
                   ", "
                 );
-                console.error(`[Workflow Engine] Workflow failed - tasks never executed: ${missingTasks}`);
+                console.error(
+                  `[Workflow Engine] Workflow failed - tasks never executed: ${missingTasks}`
+                );
                 clearTimeout(checkTimeout);
                 reject(
                   new WorkflowExecutionError(

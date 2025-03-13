@@ -1,6 +1,6 @@
 import { Value, ParameterMapping, TaskType } from "../../../shared/types";
-import { TaskInput, TaskOutput } from "../validation/task_schemas";
-import { TaskValidator } from "../validation/task_validator";
+import { TaskInput, TaskOutput } from "../workflows/validation/task_schemas";
+import { TaskValidator } from "../workflows/validation/task_validator";
 
 export { Value, ParameterMapping, TaskConfig } from "../../../shared/types";
 
