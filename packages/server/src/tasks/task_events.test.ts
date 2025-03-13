@@ -1,9 +1,9 @@
-import { Task, Value, ParameterMapping } from "../task";
-import { MemoryEventBus, EventFactory } from "../../events";
-import { TaskType } from "../../../../shared/types";
+import { Task, Value, ParameterMapping } from "./task";
+import { MemoryEventBus, EventFactory } from "../events";
+import { TaskType } from "../../../shared/types";
 
 // Mock the task validator
-jest.mock("../../workflows/validation/task_validator", () => {
+jest.mock("../workflows/validation/task_validator", () => {
   return {
     TaskValidator: jest.fn().mockImplementation(() => {
       return {

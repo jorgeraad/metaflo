@@ -1,5 +1,4 @@
-import { EventFactory } from "../event_factory";
-import * as crypto from "crypto";
+import { EventFactory } from "./event_factory";
 
 // Mock crypto.randomUUID
 jest.mock("crypto", () => {

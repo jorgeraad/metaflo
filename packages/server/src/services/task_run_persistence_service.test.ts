@@ -1,9 +1,9 @@
-import { TaskRunPersistenceService } from "../task_run_persistence_service";
-import { MemoryEventBus, EventFactory } from "../../events";
-import { db } from "../../db/database";
+import { TaskRunPersistenceService } from "./task_run_persistence_service";
+import { MemoryEventBus, EventFactory } from "../events";
+import { db } from "../db/database";
 
 // Mock the database
-jest.mock("../../db/database", () => {
+jest.mock("../db/database", () => {
   return {
     db: {
       createTaskRun: jest.fn().mockResolvedValue({}),

@@ -1,5 +1,5 @@
-import { MemoryEventBus } from "../memory_event_bus";
-import { EventFactory } from "../event_factory";
+import { MemoryEventBus } from "./memory_event_bus";
+import { EventFactory } from "./event_factory";
 
 describe("MemoryEventBus", () => {
   let eventBus: MemoryEventBus;
