@@ -1,0 +1,454 @@
+{
+    "id": "deep-research-workflow",
+    "inputs": [
+        {
+            "valueId": "user-research-query",
+            "parameterName": "researchQuery",
+            "description": "User's query to investigate through deep research"
+        },
+        {
+            "valueId": "research-context",
+            "parameterName": "researchContext",
+            "description": "Optional additional context about the research question"
+        },
+        {
+            "valueId": "research-timeframe",
+            "parameterName": "researchTimeframe",
+            "description": "Optional timeframe for the research (recent, historical, all)"
+        },
+        {
+            "valueId": "research-depth",
+            "parameterName": "researchDepth",
+            "description": "Optional parameter indicating how comprehensive the research should be (basic, intermediate, advanced)"
+        }
+    ],
+    "outputs": [
+        {
+            "valueId": "comprehensive-research-report",
+            "parameterName": "researchReport",
+            "description": "Comprehensive research report with findings, analysis, and references"
+        },
+        {
+            "valueId": "knowledge-graph",
+            "parameterName": "knowledgeGraph",
+            "description": "Generated knowledge graph representing entities and their relationships discovered in the research"
+        }
+    ],
+    "tasks": [
+        {
+            "id": "initial-query-planning",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "query-planning-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for planning the research approach",
+                    "value": "Given the user's research query, analyze and plan a comprehensive research approach. This plan should:\n1. Break down the query into key components and subtopics to investigate\n2. Identify the most relevant knowledge domains for this research\n3. Plan a series of 3-5 search queries that will cover different aspects of the topic\n4. Propose specific types of information to look for (definitions, methodologies, case studies, controversies, etc.)\n5. Suggest any specialized databases or resources that might be particularly relevant\n\nYour response should be structured as a clear research plan with sections for each component above."
+                },
+                {
+                    "valueId": "user-research-query",
+                    "parameterName": "userQuery",
+                    "description": "The user's research query"
+                },
+                {
+                    "valueId": "research-context",
+                    "parameterName": "contextResearchContext",
+                    "description": "Optional additional context about the research"
+                },
+                {
+                    "valueId": "research-depth",
+                    "parameterName": "contextResearchDepth",
+                    "description": "Research depth parameter"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "research-plan",
+                    "parameterName": "generatedContent",
+                    "description": "Generated research plan with subtopics and search strategy"
+                }
+            ]
+        },
+        {
+            "id": "search-query-generation",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "search-query-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for generating search queries",
+                    "value": "Based on the research plan, generate a series of specific search queries that will help gather comprehensive information on the topic. For each subtopic in the plan, create 1-2 precise search queries. Ensure these queries:\n1. Use optimal search operators and syntax for information retrieval\n2. Include technical terminology appropriate to the subject\n3. Are specific enough to return relevant results\n4. Cover different aspects and perspectives of the topic\n\nIMPORTANT: Your response must be in this exact format:\n{\n  \"search-queries\": [\n    {\n      \"description\": \"Purpose of this specific query\",\n      \"value\": \"SEARCH QUERY 1\"\n    },\n    {\n      \"description\": \"Purpose of this specific query\",\n      \"value\": \"SEARCH QUERY 2\"\n    },\n    ...\n  ]\n}"
+                },
+                {
+                    "valueId": "user-research-query",
+                    "parameterName": "userQuery",
+                    "description": "The user's research query"
+                },
+                {
+                    "valueId": "research-plan",
+                    "parameterName": "contextResearchPlan",
+                    "description": "The generated research plan"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "search-queries",
+                    "parameterName": "generatedContent",
+                    "description": "Generated structured search queries"
+                }
+            ]
+        },
+        {
+            "id": "multi-query-search",
+            "type": "SEARCH",
+            "inputs": [
+                {
+                    "valueId": "search-queries",
+                    "parameterName": "searchQueries",
+                    "description": "Multiple search queries to execute"
+                },
+                {
+                    "valueId": "research-timeframe",
+                    "parameterName": "timeframe",
+                    "description": "Optional timeframe for limiting search results"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "search-results",
+                    "parameterName": "searchResults",
+                    "description": "Combined search results from all queries"
+                }
+            ]
+        },
+        {
+            "id": "graphrag-entity-extraction",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "entity-extraction-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for extracting entities and relationships from search results",
+                    "value": "Analyze the search results and extract key entities, relationships, and claims for building a knowledge graph. For each entity:\n1. Identify its type (person, organization, concept, technology, etc.)\n2. Note key attributes and properties\n3. Map relationships to other entities\n4. Record important claims or assertions made about it\n\nFocus on creating a comprehensive network of interconnected entities that represents the key information in these search results. Your response should be structured as a list of entities with their properties and relationships."
+                },
+                {
+                    "valueId": "search-results",
+                    "parameterName": "contextSearchResults",
+                    "description": "Search results to analyze"
+                },
+                {
+                    "valueId": "user-research-query",
+                    "parameterName": "contextUserQuery",
+                    "description": "Original research query for context"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "entity-relationship-data",
+                    "parameterName": "generatedContent",
+                    "description": "Extracted entities and relationships from search results"
+                }
+            ]
+        },
+        {
+            "id": "knowledge-graph-generation",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "knowledge-graph-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for generating a knowledge graph",
+                    "value": "Using the entity and relationship data extracted from the search results, generate a structured knowledge graph representation. The knowledge graph should:\n1. Organize entities by category (people, organizations, concepts, technologies, etc.)\n2. Show directional relationships between entities\n3. Include key attributes for each entity\n4. Highlight the most central or important entities\n5. Group related entities into communities or clusters\n\nFormat this as a structured JSON knowledge graph that clearly shows the hierarchy and relationships between entities."
+                },
+                {
+                    "valueId": "entity-relationship-data",
+                    "parameterName": "contextEntityData",
+                    "description": "Entity and relationship data extracted from search results"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "knowledge-graph",
+                    "parameterName": "generatedContent",
+                    "description": "Generated knowledge graph of entities and relationships"
+                }
+            ]
+        },
+        {
+            "id": "tree-of-thoughts-analysis",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "tot-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for analyzing the research topic using Tree of Thoughts",
+                    "value": "Using the Tree of Thoughts approach, analyze the research topic by exploring multiple lines of reasoning simultaneously. For this analysis:\n1. Break the research question into 3-4 key aspects or perspectives\n2. For each aspect, generate 2-3 different thought paths or hypotheses\n3. Evaluate each thought path based on the evidence from our search results\n4. Identify which paths lead to the most robust conclusions\n5. Synthesize the best paths into a coherent analysis\n\nYour response should show the branching exploration of different ideas and perspectives, evaluation of each branch, and final synthesis of the most valuable insights."
+                },
+                {
+                    "valueId": "user-research-query",
+                    "parameterName": "contextUserQuery",
+                    "description": "The original research query"
+                },
+                {
+                    "valueId": "search-results",
+                    "parameterName": "contextSearchResults",
+                    "description": "Search results for evidence"
+                },
+                {
+                    "valueId": "knowledge-graph",
+                    "parameterName": "contextKnowledgeGraph",
+                    "description": "Knowledge graph for structured information"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "tot-analysis",
+                    "parameterName": "generatedContent",
+                    "description": "Tree of Thoughts analysis with multiple reasoning paths"
+                }
+            ]
+        },
+        {
+            "id": "multi-agent-debate",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "debate-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for simulating a multi-agent debate",
+                    "value": "Simulate a collaborative debate between four expert agents with different perspectives on this research topic. Each agent should have a distinct expertise and viewpoint:\n\n1. Agent 1: Domain Expert - focuses on factual information and technical details\n2. Agent 2: Critic - challenges assumptions and identifies potential flaws or gaps\n3. Agent 3: Innovator - explores novel connections and unconventional perspectives\n4. Agent 4: Synthesizer - brings together insights and creates coherent understanding\n\nThe debate should proceed in rounds, with each agent responding to others' points and building on the collective understanding. After 3-4 rounds, the Synthesizer should provide a final summary of the key insights gained through this collaborative process."
+                },
+                {
+                    "valueId": "user-research-query",
+                    "parameterName": "contextUserQuery",
+                    "description": "The research query being debated"
+                },
+                {
+                    "valueId": "search-results",
+                    "parameterName": "contextSearchResults",
+                    "description": "Search results providing factual basis"
+                },
+                {
+                    "valueId": "tot-analysis",
+                    "parameterName": "contextTotAnalysis",
+                    "description": "Tree of Thoughts analysis for different perspectives"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "debate-results",
+                    "parameterName": "generatedContent",
+                    "description": "Results of the multi-agent debate with key insights"
+                }
+            ]
+        },
+        {
+            "id": "additional-query-generation",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "additional-query-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for generating additional research queries",
+                    "value": "Based on the research conducted so far, identify any significant gaps or areas that require deeper investigation. Generate 1-3 highly specific follow-up search queries that will help fill these knowledge gaps. These queries should:\n1. Target specific unanswered questions identified in the debate\n2. Seek evidence for or against key hypotheses\n3. Explore contradictions or inconsistencies in the findings\n4. Investigate emerging patterns that warrant further exploration\n\nIMPORTANT: Your response must be in this exact format:\n{\n  \"gap-queries\": [\n    {\n      \"gap\": \"Description of the knowledge gap\",\n      \"query\": \"FOLLOW-UP SEARCH QUERY\"\n    },\n    ...\n  ]\n}"
+                },
+                {
+                    "valueId": "debate-results",
+                    "parameterName": "contextDebateResults",
+                    "description": "Results from the multi-agent debate"
+                },
+                {
+                    "valueId": "tot-analysis",
+                    "parameterName": "contextTotAnalysis",
+                    "description": "Tree of Thoughts analysis"
+                },
+                {
+                    "valueId": "search-results",
+                    "parameterName": "contextSearchResults",
+                    "description": "Initial search results"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "gap-queries",
+                    "parameterName": "generatedContent",
+                    "description": "Queries addressing knowledge gaps"
+                }
+            ]
+        },
+        {
+            "id": "gap-search",
+            "type": "SEARCH",
+            "inputs": [
+                {
+                    "valueId": "gap-queries",
+                    "parameterName": "searchQueries",
+                    "description": "Queries targeting knowledge gaps"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "gap-search-results",
+                    "parameterName": "searchResults",
+                    "description": "Search results addressing knowledge gaps"
+                }
+            ]
+        },
+        {
+            "id": "graph-integration",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "graph-integration-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for integrating new information into knowledge graph",
+                    "value": "Update and enhance the existing knowledge graph by integrating the additional information from the gap search results. For this task:\n1. Identify new entities and relationships discovered in the follow-up research\n2. Add these to the existing knowledge graph structure\n3. Update any entities with new attributes or information\n4. Modify relationship strengths or types based on new evidence\n5. Highlight any conflicts or contradictions between sources\n\nProvide a comprehensive updated knowledge graph that incorporates all of the research findings."
+                },
+                {
+                    "valueId": "knowledge-graph",
+                    "parameterName": "contextKnowledgeGraph",
+                    "description": "Original knowledge graph"
+                },
+                {
+                    "valueId": "gap-search-results",
+                    "parameterName": "contextGapSearchResults",
+                    "description": "Results from follow-up searches"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "enhanced-knowledge-graph",
+                    "parameterName": "generatedContent",
+                    "description": "Enhanced knowledge graph with integrated information"
+                }
+            ]
+        },
+        {
+            "id": "draft-report-generation",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "report-draft-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for generating a draft research report",
+                    "value": "Create a comprehensive draft research report that synthesizes all findings from this investigation. The report should:\n1. Begin with an executive summary of key findings and insights\n2. Provide background context on the research question\n3. Present a structured analysis of the topic using clear sections and subsections\n4. Include relevant evidence from the search results to support claims\n5. Address different perspectives and potential contradictions\n6. Discuss limitations of the current research and potential future directions\n7. End with well-supported conclusions\n\nThe report should be comprehensive, well-organized, and objective, presenting a nuanced view of the topic based on all available evidence."
+                },
+                {
+                    "valueId": "user-research-query",
+                    "parameterName": "contextUserQuery",
+                    "description": "Original research query"
+                },
+                {
+                    "valueId": "search-results",
+                    "parameterName": "contextSearchResults",
+                    "description": "Initial search results"
+                },
+                {
+                    "valueId": "gap-search-results",
+                    "parameterName": "contextGapSearchResults",
+                    "description": "Follow-up search results"
+                },
+                {
+                    "valueId": "tot-analysis",
+                    "parameterName": "contextTotAnalysis",
+                    "description": "Tree of Thoughts analysis"
+                },
+                {
+                    "valueId": "debate-results",
+                    "parameterName": "contextDebateResults",
+                    "description": "Results from multi-agent debate"
+                },
+                {
+                    "valueId": "enhanced-knowledge-graph",
+                    "parameterName": "contextEnhancedKnowledgeGraph",
+                    "description": "Enhanced knowledge graph"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "report-draft",
+                    "parameterName": "generatedContent",
+                    "description": "Draft research report"
+                }
+            ]
+        },
+        {
+            "id": "self-critique",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "critique-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for self-critique of the research report",
+                    "value": "Critically analyze the draft research report to identify potential issues, gaps, or weaknesses. Your critique should focus on:\n1. Factual accuracy - Are there any potential errors or unsupported claims?\n2. Logical coherence - Does the argumentation flow logically and avoid contradictions?\n3. Comprehensiveness - Are there important aspects of the topic not adequately covered?\n4. Balance - Is the treatment of different perspectives fair and objective?\n5. Clarity - Are complex concepts explained clearly and precisely?\n6. Evidence - Is there sufficient evidence to support key claims?\n\nProvide specific recommendations for how to address each identified issue in the final report."
+                },
+                {
+                    "valueId": "report-draft",
+                    "parameterName": "contextReportDraft",
+                    "description": "Draft research report to critique"
+                },
+                {
+                    "valueId": "search-results",
+                    "parameterName": "contextSearchResults",
+                    "description": "Search results for fact-checking"
+                },
+                {
+                    "valueId": "gap-search-results",
+                    "parameterName": "contextGapSearchResults",
+                    "description": "Follow-up search results for fact-checking"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "report-critique",
+                    "parameterName": "generatedContent",
+                    "description": "Critique of the draft report with improvement suggestions"
+                }
+            ]
+        },
+        {
+            "id": "final-report-generation",
+            "type": "LLM",
+            "inputs": [
+                {
+                    "valueId": "final-report-prompt",
+                    "parameterName": "mainQuery",
+                    "description": "Instructions for generating the final research report",
+                    "value": "Create the final, refined research report by addressing the issues identified in the critique. The report should:\n1. Incorporate all the improvements suggested in the critique\n2. Provide a balanced, comprehensive analysis of the research topic\n3. Be well-structured with clear sections and logical flow\n4. Include properly attributed references to sources\n5. Highlight areas of consensus and controversy\n6. Present conclusions that are well-supported by the evidence\n\nEnsure the final report is authoritative, nuanced, and presents a thorough analysis of the topic based on all available evidence."
+                },
+                {
+                    "valueId": "report-draft",
+                    "parameterName": "contextReportDraft",
+                    "description": "Draft research report"
+                },
+                {
+                    "valueId": "report-critique",
+                    "parameterName": "contextReportCritique",
+                    "description": "Critique with improvement suggestions"
+                },
+                {
+                    "valueId": "search-results",
+                    "parameterName": "contextSearchResults",
+                    "description": "Search results for reference"
+                },
+                {
+                    "valueId": "gap-search-results",
+                    "parameterName": "contextGapSearchResults",
+                    "description": "Follow-up search results for reference"
+                },
+                {
+                    "valueId": "enhanced-knowledge-graph",
+                    "parameterName": "contextEnhancedKnowledgeGraph",
+                    "description": "Enhanced knowledge graph"
+                }
+            ],
+            "outputs": [
+                {
+                    "valueId": "comprehensive-research-report",
+                    "parameterName": "generatedContent",
+                    "description": "Final comprehensive research report"
+                }
+            ]
+        }
+    ]
+} 
