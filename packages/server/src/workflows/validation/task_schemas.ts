@@ -18,6 +18,13 @@ import {
   LoopTaskInput,
   LoopTaskOutput,
 } from "../../tasks/loop/loop_schemas";
+import {
+  workflowTaskInputSchema,
+  workflowTaskOutputSchema,
+  WorkflowTaskInput,
+  WorkflowTaskOutput,
+  validateWorkflowTaskInput,
+} from "../../tasks/workflow/workflow_schemas";
 
 // ---------- Base Value Type Schemas ----------
 export const valueTypes = {
@@ -38,6 +45,8 @@ export type {
   SearchTaskOutput,
   LoopTaskInput,
   LoopTaskOutput,
+  WorkflowTaskInput,
+  WorkflowTaskOutput,
 };
 
 // ---------- Input Validation Functions ----------
@@ -64,6 +73,7 @@ export const taskInputSchema = z.union([
   llmTaskInputSchema,
   searchTaskInputSchema,
   loopTaskInputSchema,
+  workflowTaskInputSchema,
 ]);
 
 export type TaskInput = z.infer<typeof taskInputSchema>;
@@ -72,6 +82,7 @@ export const taskOutputSchema = z.union([
   llmTaskOutputSchema,
   searchTaskOutputSchema,
   loopTaskOutputSchema,
+  workflowTaskOutputSchema,
 ]);
 
 export type TaskOutput = z.infer<typeof taskOutputSchema>;
@@ -92,6 +103,11 @@ export const taskSchemaMap = {
     inputSchema: loopTaskInputSchema,
     outputSchema: loopTaskOutputSchema,
     validate: validateLoopTaskInput,
+  },
+  [TaskType.WORKFLOW]: {
+    inputSchema: workflowTaskInputSchema,
+    outputSchema: workflowTaskOutputSchema,
+    validate: validateWorkflowTaskInput,
   },
 } as const;
 

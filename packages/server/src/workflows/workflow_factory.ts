@@ -7,6 +7,7 @@ import { Task, TaskConfig } from "../tasks/task";
 import { LlmTask } from "../tasks/llm/llm_task";
 import { SearchTask } from "../tasks/search/search_task";
 import { LoopTask } from "../tasks/loop/loop_task";
+import { WorkflowTask } from "../tasks/workflow/workflow_task";
 
 /**
  * Factory class responsible for creating workflow instances
@@ -46,6 +47,8 @@ export class WorkflowFactory {
         return new SearchTask(config.id, config.inputs, config.outputs);
       case TaskType.LOOP:
         return new LoopTask(config.id, config.inputs, config.outputs);
+      case TaskType.WORKFLOW:
+        return new WorkflowTask(config.id, config.inputs, config.outputs, this);
       default:
         throw new Error(`Unknown task type: ${config.type}`);
     }
