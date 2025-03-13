@@ -1,5 +1,5 @@
-import { WorkflowConfig, Value, ParameterMapping } from "../../../shared/types";
-import { WorkflowValidationError } from "../../../shared/errors";
+import { Value, ParameterMapping } from "../../../../shared/types";
+import { WorkflowValidationError } from "../../../../shared/errors";
 
 /**
  * Class responsible for tracking value production and consumption

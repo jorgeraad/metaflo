@@ -3,8 +3,8 @@ import {
   Value,
   ParameterMapping,
   TaskConfig,
-} from "../../../shared/types";
-import { WorkflowValidationError } from "../../../shared/errors";
+} from "../../../../shared/types";
+import { WorkflowValidationError } from "../../../../shared/errors";
 import { DependencyGraph } from "./dependency_graph";
 import { ValueTracker } from "./value_tracker";
 

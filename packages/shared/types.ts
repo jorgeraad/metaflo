@@ -3,12 +3,13 @@ import {
   ParameterMapping,
   Task as TaskConfig,
   Workflow as WorkflowConfigZod,
-} from "../server/src/validation/workflow_schema";
+} from "../server/src/workflows/validation/workflow_schema";
 
 export enum TaskType {
   LLM = "LLM",
   SEARCH = "SEARCH",
   LOOP = "LOOP",
+  WORKFLOW = "WORKFLOW",
 }
 
 export type RunStatus = "RUNNING" | "COMPLETED" | "FAILED";

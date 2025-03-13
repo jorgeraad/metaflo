@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TaskType, Value, ValueMetadata } from "../../../shared/types";
+import { TaskType, Value, ValueMetadata } from "../../../../shared/types";
 
 // Value type schemas that match the TypeScript interfaces exactly
 const valueMetadataSchema: z.ZodType<ValueMetadata> = z

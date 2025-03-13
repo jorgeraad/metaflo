@@ -4,7 +4,7 @@ import { executionService } from "../services/execution_service";
 import { db } from "../db/database";
 import * as crypto from "crypto";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
-import { WorkflowFactory } from "../workflow_factory";
+import { WorkflowFactory } from "../workflows/workflow_factory";
 import { mapWorkflowRun, mapRunStatus, mapTaskStatus } from "./mappers";
 import {
   WorkflowRun as DBWorkflowRun,

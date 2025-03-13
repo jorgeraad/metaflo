@@ -2,10 +2,10 @@ import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
 import { LoopTaskInput, LoopTaskOutput } from "./loop_schemas";
 import { LoopReferenceResolver } from "./loop_reference_resolver";
 import { TaskType, WorkflowConfig, Value } from "../../../../shared/types";
-import { valueSchema } from "../../validation/workflow_schema";
+import { valueSchema } from "../../workflows/validation/workflow_schema";
 import { z } from "zod";
-import { WorkflowEngine } from "../../model/workflow";
-import { workflowFactory } from "../../workflow_factory";
+import { WorkflowEngine } from "../../workflows/workflow";
+import { workflowFactory } from "../../workflows/workflow_factory";
 
 export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
   private referenceResolver: LoopReferenceResolver;
@@ -35,19 +35,6 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
 
   private async initializeWorkflow(config: WorkflowConfig): Promise<void> {
     this.workflow = await workflowFactory.fromConfig(config);
-
-    // Subscribe to task events to track nested workflow execution
-    this.workflow.onTaskStart = async (taskId) => {
-      console.log(`Loop iteration task ${taskId} started`);
-    };
-
-    this.workflow.onTaskComplete = async (taskId, output) => {
-      console.log(`Loop iteration task ${taskId} completed`);
-    };
-
-    this.workflow.onTaskError = async (taskId, error) => {
-      console.error(`Loop iteration task ${taskId} failed:`, error);
-    };
   }
 
   private checkCondition(conditionValue: LoopTaskInput["condition"]): boolean {
@@ -56,24 +43,24 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
 
   /**
    * Given a reference with loop references, return a map of loop indices
-   * 
+   *
    * Example: Given outer loop is in iteration 3 and inner loop is in iteration 5,
    *          an input of loop-task.$current.inner-loop.$current.output will result
    *          in searching the valueStore for loop-task.$metadata.index and loop-task.3.inner-loop.$metadata.index
    *          resulting in a map of { "loop-task": 3, "inner-loop": 5 }
-   * @param reference 
-   * @returns 
+   * @param reference
+   * @returns
    */
   private getLoopIndicesMap(reference: string): Map<string, number> {
     const loopIndices = new Map<string, number>();
-    const parts = reference.split('.');
-    let currentPath = '';
+    const parts = reference.split(".");
+    let currentPath = "";
 
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
 
       // When we find a $current token, we need to look up the index for the current loop
-      if (part === '$current') {
+      if (part === "$current") {
         const loopId = parts[i - 1]; // The loop task ID is the previous part
         if (!loopId) continue;
 
@@ -90,7 +77,7 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
         const metadataKey = `${lookupPath}.$metadata.index`;
         const index = this.valueStore.get(metadataKey);
 
-        if (typeof index === 'number') {
+        if (typeof index === "number") {
           loopIndices.set(loopId, index);
         }
       }
@@ -102,7 +89,10 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
   }
 
   private resolveReference(reference: string, iteration: number): any {
-    const id = this.referenceResolver.getValueIdFromReference(reference, new Map([[this.id, { currentIndex: iteration }]]));
+    const id = this.referenceResolver.getValueIdFromReference(
+      reference,
+      new Map([[this.id, { currentIndex: iteration }]])
+    );
 
     if (!id) {
       throw new Error(`Failed to resolve reference ${reference}`);
@@ -115,7 +105,10 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
     }
   }
 
-  private transformWorkflowConfig(config: WorkflowConfig, iteration: number): WorkflowConfig {
+  private transformWorkflowConfig(
+    config: WorkflowConfig,
+    iteration: number
+  ): WorkflowConfig {
     return config;
   }
 
@@ -135,21 +128,29 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
     let finalResult: z.infer<typeof valueSchema>[] = [];
 
     while (currentCondition && iterationCount < this.maxIterations) {
-      this.valueStore.set(`${this.getValueIdPrefix(iterationCount)}.$metadata.index`, iterationCount);
+      this.valueStore.set(
+        `${this.getValueIdPrefix(iterationCount)}.$metadata.index`,
+        iterationCount
+      );
       try {
         // Execute workflow with resolved references for current iteration
         const resolvedInputs = workflowConfig.inputs.map((input) => ({
           valueId: input.valueId,
           value: this.resolveReference(input.value, iterationCount),
         }));
-        const results = await this.workflow.evaluate([{
-          metadata: currentInput.metadata,
-          value: resolvedInputs[0]?.value || currentInput.value
-        }]);
+        const results = await this.workflow.evaluate([
+          {
+            metadata: currentInput.metadata,
+            value: resolvedInputs[0]?.value || currentInput.value,
+          },
+        ]);
 
         // Store workflow results in context
         for (const result of results) {
-          this.valueStore.set(`${this.getValueIdPrefix(iterationCount)}.${result.metadata.id}`, result);
+          this.valueStore.set(
+            `${this.getValueIdPrefix(iterationCount)}.${result.metadata.id}`,
+            result
+          );
         }
 
         allResults.push(results);
@@ -157,7 +158,6 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
         // Update condition for next iteration using current results
         currentCondition = this.checkCondition(inputs.condition);
         iterationCount++;
-
       } catch (error) {
         throw new Error(`Loop iteration ${iterationCount} failed: ${error}`);
       }
@@ -170,7 +170,9 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
           id: "finalLoopResult",
           description: "Final output from the last iteration",
         },
-        value: this.valueStore.get(`${this.getValueIdPrefix(iterationCount - 1)}`),
+        value: this.valueStore.get(
+          `${this.getValueIdPrefix(iterationCount - 1)}`
+        ),
       },
       allLoopResults: {
         metadata: {

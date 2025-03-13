@@ -1,18 +1,14 @@
-export default {
-    preset: 'ts-jest/presets/default-esm',
+module.exports = {
+    preset: 'ts-jest',
     testEnvironment: 'node',
     roots: ['<rootDir>/src'],
     testMatch: ['**/*.test.ts'],
     transform: {
-        '^.+\\.tsx?$': [
-            'ts-jest',
-            {
-                useESM: true,
-            },
-        ],
+        '^.+\\.tsx?$': ['ts-jest']
     },
     moduleNameMapper: {
         '^(\\.{1,2}/.*)\\.js$': '$1',
-    },
-    extensionsToTreatAsEsm: ['.ts'],
+        '^shared/(.*)$': '<rootDir>/../shared/$1',
+        '^auth/(.*)$': '<rootDir>/../auth/$1'
+    }
 };

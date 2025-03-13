@@ -1,6 +1,6 @@
 import { ValueTracker } from "./value_tracker";
-import { WorkflowValidationError } from "../../../shared/errors";
-import { Value, ParameterMapping } from "../../../shared/types";
+import { WorkflowValidationError } from "../../../../shared/errors";
+import { Value, ParameterMapping } from "../../../../shared/types";
 
 describe("ValueTracker", () => {
   describe("workflow input registration", () => {

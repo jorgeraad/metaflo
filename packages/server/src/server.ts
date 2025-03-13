@@ -4,6 +4,7 @@ import { startStandaloneServer } from "@apollo/server/standalone";
 import { readFileSync } from "fs";
 import * as path from "path";
 import { resolvers } from "./graphql/resolvers";
+import { serviceManager } from "./services/service_manager";
 
 // Define Context interface locally since it's not exported from generated/graphql
 export interface Context {
@@ -13,6 +14,9 @@ export interface Context {
 const typeDefs = readFileSync(path.join(__dirname, "schema.graphql"), "utf-8");
 
 async function startServer() {
+  // Initialize services before starting the server
+  await serviceManager.initialize();
+
   const server = new ApolloServer<Context>({
     typeDefs,
     resolvers,
