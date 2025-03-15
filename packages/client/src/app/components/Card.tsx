@@ -26,7 +26,7 @@ const Card: FC<CardProps> = ({
     const animationStyle = animationDelay !== undefined ?
         { ...style, '--animation-order': animationDelay } : style;
 
-    const baseStyles = 'rounded-xl shadow-lg overflow-hidden backdrop-blur-sm';
+    const baseStyles = 'rounded-xl shadow-lg backdrop-blur-sm';
     const variantStyles = {
         default: 'bg-white/95 border border-gray-100',
         workflow: 'bg-gradient-to-br from-white/95 to-gray-50/95 border border-gray-100 hover:shadow-xl hover:scale-[1.02] hover:border-blue-100 transition-all duration-300',

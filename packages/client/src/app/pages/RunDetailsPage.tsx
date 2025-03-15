@@ -8,12 +8,13 @@ import Card from '../components/Card';
 import LoadingState from '../components/LoadingState';
 import Timeline from '../components/Timeline';
 import { formatDuration } from '../utils/formUtils';
+import { TaskStatus } from '../types';
 import './RunDetailsPage.css';
 
 interface TaskRun {
     id: string;
     taskId: string;
-    status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+    status: TaskStatus;
     startedAt?: string;
     completedAt?: string;
     output?: any;
@@ -27,6 +28,8 @@ interface WorkflowRun {
     startedAt: string;
     completedAt?: string;
     duration?: string;
+    output?: any;
+    error?: string;
     tasks: TaskRun[];
 }
 

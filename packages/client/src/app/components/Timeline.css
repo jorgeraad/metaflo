@@ -2,6 +2,7 @@
     position: relative;
     margin: 2rem 0;
     padding-left: 1.5rem;
+    overflow: visible;
 }
 
 .timeline-item {
@@ -57,6 +58,7 @@
     background: rgba(255, 255, 255, 0.02);
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.05);
+    overflow: visible;
 }
 
 .timeline-header {
@@ -85,6 +87,7 @@
 
 .timeline-events {
     padding: 1rem 0;
+    overflow: visible;
 }
 
 @media (max-width: 768px) {
