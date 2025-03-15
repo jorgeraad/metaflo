@@ -71,7 +71,6 @@ type WorkflowRun {
   status: RunStatus!
   startedAt: String!
   completedAt: String
-  duration: String
   output: JSON
   error: String
   tasks: [TaskRun!]!

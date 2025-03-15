@@ -47,7 +47,6 @@ export interface WorkflowRun {
   status: RunStatus;
   startedAt: string;
   completedAt?: string;
-  duration?: string;
   output?: any;
   error?: string;
   tasks: TaskRun[];

@@ -196,7 +196,6 @@ export type WorkflowJsonTaskInput = {
 export type WorkflowRun = {
   __typename?: 'WorkflowRun';
   completedAt?: Maybe<Scalars['String']['output']>;
-  duration?: Maybe<Scalars['String']['output']>;
   error?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   initiatedBy?: Maybe<User>;
@@ -418,7 +417,6 @@ export type WorkflowJsonTaskResolvers<ContextType = Context, ParentType extends 
 
 export type WorkflowRunResolvers<ContextType = Context, ParentType extends ResolversParentTypes['WorkflowRun'] = ResolversParentTypes['WorkflowRun']> = ResolversObject<{
   completedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
-  duration?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   error?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   initiatedBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;

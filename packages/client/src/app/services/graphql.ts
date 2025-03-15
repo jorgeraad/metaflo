@@ -74,7 +74,6 @@ export const GET_WORKFLOW_RUNS = gql`
       status
       startedAt
       completedAt
-      duration
     }
   }
 `;
@@ -87,7 +86,6 @@ export const GET_WORKFLOW_RUN = gql`
       status
       startedAt
       completedAt
-      duration
       output
       error
       tasks {

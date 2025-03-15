@@ -181,9 +181,6 @@ class ExecutionService {
         // Calculate duration
         const startDate = new Date(workflowRun.startedAt);
         const endDate = new Date(workflowRun.completedAt);
-        workflowRun.duration = (
-          endDate.getTime() - startDate.getTime()
-        ).toString();
 
         // Update workflow run in database
         await db.updateWorkflowRun(workflowRun.id, workflowRun);
@@ -196,7 +193,7 @@ class ExecutionService {
           EventFactory.createWorkflowRunCompletedEvent({
             workflowRunId: workflowRun.id,
             outputs: outputs || [],
-            duration: workflowRun.duration,
+            duration: (endDate.getTime() - startDate.getTime()).toString(),
           })
         );
 

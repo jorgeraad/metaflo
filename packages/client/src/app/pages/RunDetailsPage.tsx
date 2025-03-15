@@ -7,7 +7,7 @@ import PageLayout from '../components/PageLayout';
 import Card from '../components/Card';
 import LoadingState from '../components/LoadingState';
 import Timeline from '../components/Timeline';
-import { formatDuration } from '../utils/formUtils';
+import { calculateDuration } from '../utils/formUtils';
 import { TaskStatus } from '../types';
 import './RunDetailsPage.css';
 
@@ -27,7 +27,6 @@ interface WorkflowRun {
     status: 'RUNNING' | 'COMPLETED' | 'FAILED';
     startedAt: string;
     completedAt?: string;
-    duration?: string;
     output?: any;
     error?: string;
     tasks: TaskRun[];
@@ -79,7 +78,7 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
                     </div>
                     <div className="info-item">
                         <label>Duration</label>
-                        <span>{workflowRun.duration ? formatDuration(workflowRun.duration) : 'In Progress'}</span>
+                        <span>{calculateDuration(workflowRun.startedAt, workflowRun.completedAt || undefined)}</span>
                     </div>
                     <div className="info-item">
                         <label>Started At</label>
