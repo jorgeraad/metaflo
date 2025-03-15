@@ -167,14 +167,12 @@ export type Workflow = {
 
 export type WorkflowJson = {
   __typename?: 'WorkflowJson';
-  id: Scalars['String']['output'];
   inputs: Array<ParameterMapping>;
   outputs: Array<ParameterMapping>;
   tasks: Array<WorkflowJsonTask>;
 };
 
 export type WorkflowJsonInput = {
-  id: Scalars['String']['input'];
   inputs: Array<ParameterMappingInput>;
   outputs: Array<ParameterMappingInput>;
   tasks: Array<WorkflowJsonTaskInput>;
@@ -199,8 +197,10 @@ export type WorkflowRun = {
   __typename?: 'WorkflowRun';
   completedAt?: Maybe<Scalars['String']['output']>;
   duration?: Maybe<Scalars['String']['output']>;
+  error?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   initiatedBy?: Maybe<User>;
+  output?: Maybe<Scalars['JSON']['output']>;
   startedAt: Scalars['String']['output'];
   status: RunStatus;
   tasks: Array<TaskRun>;
@@ -227,7 +227,7 @@ export type GetWorkflowQueryVariables = Exact<{
 }>;
 
 
-export type GetWorkflowQuery = { __typename?: 'Query', workflow?: { __typename?: 'Workflow', id: string, name: string, description: string, lastRun?: string | null, createdAt: string, updatedAt: string, workflowConfig: { __typename?: 'WorkflowJson', id: string, inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, tasks: Array<{ __typename?: 'WorkflowJsonTask', id: string, type: string, inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }> }> } } | null };
+export type GetWorkflowQuery = { __typename?: 'Query', workflow?: { __typename?: 'Workflow', id: string, name: string, description: string, lastRun?: string | null, createdAt: string, updatedAt: string, workflowConfig: { __typename?: 'WorkflowJson', inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, tasks: Array<{ __typename?: 'WorkflowJsonTask', id: string, type: string, inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }> }> } } | null };
 
 export type GetWorkflowRunsQueryVariables = Exact<{
   workflowId: Scalars['ID']['input'];
@@ -245,14 +245,14 @@ export type GetWorkflowRunQueryVariables = Exact<{
 }>;
 
 
-export type GetWorkflowRunQuery = { __typename?: 'Query', workflowRun?: { __typename?: 'WorkflowRun', id: string, workflowId: string, status: RunStatus, startedAt: string, completedAt?: string | null, duration?: string | null, tasks: Array<{ __typename?: 'TaskRun', id: string, taskId: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null }> } | null };
+export type GetWorkflowRunQuery = { __typename?: 'Query', workflowRun?: { __typename?: 'WorkflowRun', id: string, workflowId: string, status: RunStatus, startedAt: string, completedAt?: string | null, duration?: string | null, output?: any | null, error?: string | null, tasks: Array<{ __typename?: 'TaskRun', id: string, taskId: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null }> } | null };
 
 export type CreateWorkflowMutationVariables = Exact<{
   input: CreateWorkflowInput;
 }>;
 
 
-export type CreateWorkflowMutation = { __typename?: 'Mutation', createWorkflow: { __typename?: 'Workflow', id: string, name: string, description: string, workflowConfig: { __typename?: 'WorkflowJson', id: string, inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, tasks: Array<{ __typename?: 'WorkflowJsonTask', id: string, type: string, inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }> }> } } };
+export type CreateWorkflowMutation = { __typename?: 'Mutation', createWorkflow: { __typename?: 'Workflow', id: string, name: string, description: string, workflowConfig: { __typename?: 'WorkflowJson', inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, tasks: Array<{ __typename?: 'WorkflowJsonTask', id: string, type: string, inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }> }> } } };
 
 export type UpdateWorkflowMutationVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -260,7 +260,7 @@ export type UpdateWorkflowMutationVariables = Exact<{
 }>;
 
 
-export type UpdateWorkflowMutation = { __typename?: 'Mutation', updateWorkflow: { __typename?: 'Workflow', id: string, name: string, description: string, workflowConfig: { __typename?: 'WorkflowJson', id: string, inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, tasks: Array<{ __typename?: 'WorkflowJsonTask', id: string, type: string, inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }> }> } } };
+export type UpdateWorkflowMutation = { __typename?: 'Mutation', updateWorkflow: { __typename?: 'Workflow', id: string, name: string, description: string, workflowConfig: { __typename?: 'WorkflowJson', inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, tasks: Array<{ __typename?: 'WorkflowJsonTask', id: string, type: string, inputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }>, outputs: Array<{ __typename?: 'ParameterMapping', valueId: string, parameterName: string, description: string, value?: any | null }> }> } } };
 
 export type DeleteWorkflowMutationVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -275,7 +275,7 @@ export type RunWorkflowMutationVariables = Exact<{
 }>;
 
 
-export type RunWorkflowMutation = { __typename?: 'Mutation', runWorkflow: { __typename?: 'WorkflowRun', id: string, workflowId: string, status: RunStatus, startedAt: string, completedAt?: string | null, tasks: Array<{ __typename?: 'TaskRun', id: string, taskId: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null }> } };
+export type RunWorkflowMutation = { __typename?: 'Mutation', runWorkflow: { __typename?: 'WorkflowRun', id: string, workflowId: string, status: RunStatus, startedAt: string, completedAt?: string | null, output?: any | null, error?: string | null, tasks: Array<{ __typename?: 'TaskRun', id: string, taskId: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null }> } };
 
 
 export const GetWorkflowsDocument = gql`
@@ -329,7 +329,6 @@ export const GetWorkflowDocument = gql`
     name
     description
     workflowConfig {
-      id
       inputs {
         valueId
         parameterName
@@ -460,6 +459,8 @@ export const GetWorkflowRunDocument = gql`
     startedAt
     completedAt
     duration
+    output
+    error
     tasks {
       id
       taskId
@@ -513,7 +514,6 @@ export const CreateWorkflowDocument = gql`
     name
     description
     workflowConfig {
-      id
       inputs {
         valueId
         parameterName
@@ -579,7 +579,6 @@ export const UpdateWorkflowDocument = gql`
     name
     description
     workflowConfig {
-      id
       inputs {
         valueId
         parameterName
@@ -678,6 +677,8 @@ export const RunWorkflowDocument = gql`
     status
     startedAt
     completedAt
+    output
+    error
     tasks {
       id
       taskId

@@ -51,9 +51,7 @@ export class WorkflowValidator {
    */
   private validateConfig(config: WorkflowConfig): void {
     // Basic structure validation
-    if (!config.id) {
-      throw new WorkflowValidationError("Workflow config missing id");
-    }
+    // We don't require an ID in the workflow config anymore
 
     if (!Array.isArray(config.inputs)) {
       throw new WorkflowValidationError("Workflow config missing inputs array");

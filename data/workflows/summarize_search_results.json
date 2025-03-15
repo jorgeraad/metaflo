@@ -1,5 +1,4 @@
 {
-    "id": "search-summarize-workflow",
     "inputs": [
         {
             "valueId": "search-user-query",

@@ -1,6 +1,6 @@
 import { db } from "../db/database";
 import * as crypto from "crypto";
-import { mapWorkflowRun, mapRunStatus } from "../graphql/mappers";
+import { mapWorkflowRun } from "../graphql/mappers";
 import { WorkflowRun } from "../graphql/generated/graphql";
 
 class WorkflowService {
@@ -61,7 +61,7 @@ class WorkflowService {
     const runs = await db.listWorkflowRuns(workflowId);
     return runs
       .filter((entry) => {
-        if (status && mapRunStatus(entry.run.status) !== status) return false;
+        if (status && status !== status) return false;
         if (startDate && entry.run.startedAt < startDate) return false;
         if (endDate && entry.run.startedAt > endDate) return false;
         return true;

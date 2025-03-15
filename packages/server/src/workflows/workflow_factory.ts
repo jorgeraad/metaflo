@@ -1,6 +1,5 @@
 import { WorkflowConfig, TaskType } from "../../../shared/types";
 import { WorkflowEngine } from "./workflow";
-import { workflowValidator } from "./validation/workflow_validator";
 import * as fs from "fs/promises";
 import { WorkflowValidationError } from "../../../shared/errors";
 import { Task, TaskConfig } from "../tasks/task";
@@ -32,7 +31,6 @@ export class WorkflowFactory {
    */
   async fromWorkflowJsonString(json: string): Promise<WorkflowEngine> {
     const config = JSON.parse(json) as WorkflowConfig;
-    workflowValidator.validateWorkflow(config);
     return new WorkflowEngine(config, this);
   }
 
@@ -62,7 +60,6 @@ export class WorkflowFactory {
     config: WorkflowConfig,
     workflowRunId?: string
   ): Promise<WorkflowEngine> {
-    workflowValidator.validateWorkflow(config);
     return new WorkflowEngine(config, this, workflowRunId);
   }
 

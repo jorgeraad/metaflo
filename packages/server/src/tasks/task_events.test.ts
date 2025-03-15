@@ -1,5 +1,5 @@
 import { Task, Value, ParameterMapping } from "./task";
-import { MemoryEventBus, EventFactory } from "../events";
+import { MemoryEventBus, EventType } from "../events";
 import { TaskType } from "../../../shared/types";
 
 // Mock the task validator
@@ -52,9 +52,9 @@ describe("Task Events", () => {
     mockErrorHandler = jest.fn().mockResolvedValue(undefined);
 
     // Register mock handlers
-    eventBus.on("TASK_STARTED", mockStartHandler);
-    eventBus.on("TASK_COMPLETED", mockCompleteHandler);
-    eventBus.on("TASK_FAILED", mockErrorHandler);
+    eventBus.on(EventType.TASK_STARTED, mockStartHandler);
+    eventBus.on(EventType.TASK_COMPLETED, mockCompleteHandler);
+    eventBus.on(EventType.TASK_FAILED, mockErrorHandler);
   });
 
   it("emits TASK_STARTED and TASK_COMPLETED events on successful execution", async () => {

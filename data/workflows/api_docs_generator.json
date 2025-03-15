@@ -1,5 +1,4 @@
 {
-    "id": "api-docs-workflow",
     "inputs": [
         {
             "valueId": "input-source-files",

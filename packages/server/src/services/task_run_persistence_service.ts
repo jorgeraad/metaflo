@@ -123,7 +123,7 @@ export class TaskRunPersistenceService {
 
       // Update the task run
       const taskRun = taskRunEntry.run;
-      taskRun.status = "COMPLETED";
+      taskRun.status = TaskStatus.COMPLETED;
       taskRun.completedAt = event.timestamp;
       taskRun.output = event.output;
 
@@ -191,7 +191,7 @@ export class TaskRunPersistenceService {
 
       // Update the task run
       const taskRun = taskRunEntry.run;
-      taskRun.status = "FAILED";
+      taskRun.status = TaskStatus.FAILED;
       taskRun.completedAt = event.timestamp;
       taskRun.error = event.error;
 

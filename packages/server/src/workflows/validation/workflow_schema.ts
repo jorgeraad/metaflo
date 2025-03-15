@@ -39,7 +39,6 @@ const taskSchema = z.object({
 // Main Workflow Schema
 export const workflowSchema = z
   .object({
-    id: z.string(),
     inputs: z.array(parameterMappingSchema),
     outputs: z.array(parameterMappingSchema),
     tasks: z.array(taskSchema),

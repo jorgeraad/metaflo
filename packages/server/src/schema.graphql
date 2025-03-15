@@ -46,7 +46,6 @@ type WorkflowJsonTask {
 }
 
 type WorkflowJson {
-  id: String!
   inputs: [ParameterMapping!]!
   outputs: [ParameterMapping!]!
   tasks: [WorkflowJsonTask!]!
@@ -73,6 +72,8 @@ type WorkflowRun {
   startedAt: String!
   completedAt: String
   duration: String
+  output: JSON
+  error: String
   tasks: [TaskRun!]!
   # User who initiated the run
   initiatedBy: User
@@ -118,7 +119,6 @@ input WorkflowJsonTaskInput {
 }
 
 input WorkflowJsonInput {
-  id: String!
   inputs: [ParameterMappingInput!]!
   outputs: [ParameterMappingInput!]!
   tasks: [WorkflowJsonTaskInput!]!

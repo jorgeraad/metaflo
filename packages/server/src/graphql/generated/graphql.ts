@@ -167,14 +167,12 @@ export type Workflow = {
 
 export type WorkflowJson = {
   __typename?: 'WorkflowJson';
-  id: Scalars['String']['output'];
   inputs: Array<ParameterMapping>;
   outputs: Array<ParameterMapping>;
   tasks: Array<WorkflowJsonTask>;
 };
 
 export type WorkflowJsonInput = {
-  id: Scalars['String']['input'];
   inputs: Array<ParameterMappingInput>;
   outputs: Array<ParameterMappingInput>;
   tasks: Array<WorkflowJsonTaskInput>;
@@ -199,8 +197,10 @@ export type WorkflowRun = {
   __typename?: 'WorkflowRun';
   completedAt?: Maybe<Scalars['String']['output']>;
   duration?: Maybe<Scalars['String']['output']>;
+  error?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   initiatedBy?: Maybe<User>;
+  output?: Maybe<Scalars['JSON']['output']>;
   startedAt: Scalars['String']['output'];
   status: RunStatus;
   tasks: Array<TaskRun>;
@@ -402,7 +402,6 @@ export type WorkflowResolvers<ContextType = Context, ParentType extends Resolver
 }>;
 
 export type WorkflowJsonResolvers<ContextType = Context, ParentType extends ResolversParentTypes['WorkflowJson'] = ResolversParentTypes['WorkflowJson']> = ResolversObject<{
-  id?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   inputs?: Resolver<Array<ResolversTypes['ParameterMapping']>, ParentType, ContextType>;
   outputs?: Resolver<Array<ResolversTypes['ParameterMapping']>, ParentType, ContextType>;
   tasks?: Resolver<Array<ResolversTypes['WorkflowJsonTask']>, ParentType, ContextType>;
@@ -420,8 +419,10 @@ export type WorkflowJsonTaskResolvers<ContextType = Context, ParentType extends 
 export type WorkflowRunResolvers<ContextType = Context, ParentType extends ResolversParentTypes['WorkflowRun'] = ResolversParentTypes['WorkflowRun']> = ResolversObject<{
   completedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   duration?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  error?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   initiatedBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  output?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
   startedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['RunStatus'], ParentType, ContextType>;
   tasks?: Resolver<Array<ResolversTypes['TaskRun']>, ParentType, ContextType>;

@@ -20,12 +20,13 @@ import {
  * Maps database run status to GraphQL run status
  */
 export function mapRunStatus(status: DBRunStatus): GraphQLRunStatus {
+  // Map between enum values
   switch (status) {
-    case "RUNNING":
+    case DBRunStatus.RUNNING:
       return GraphQLRunStatus.Running;
-    case "COMPLETED":
+    case DBRunStatus.COMPLETED:
       return GraphQLRunStatus.Completed;
-    case "FAILED":
+    case DBRunStatus.FAILED:
       return GraphQLRunStatus.Failed;
     default:
       return GraphQLRunStatus.Running;
@@ -36,15 +37,16 @@ export function mapRunStatus(status: DBRunStatus): GraphQLRunStatus {
  * Maps GraphQL run status to database run status
  */
 export function mapRunStatusToDb(status: GraphQLRunStatus): DBRunStatus {
+  // Map between enum values
   switch (status) {
     case GraphQLRunStatus.Running:
-      return "RUNNING";
+      return DBRunStatus.RUNNING;
     case GraphQLRunStatus.Completed:
-      return "COMPLETED";
+      return DBRunStatus.COMPLETED;
     case GraphQLRunStatus.Failed:
-      return "FAILED";
+      return DBRunStatus.FAILED;
     default:
-      return "RUNNING";
+      return DBRunStatus.RUNNING;
   }
 }
 
@@ -52,14 +54,15 @@ export function mapRunStatusToDb(status: GraphQLRunStatus): DBRunStatus {
  * Maps database task status to GraphQL task status
  */
 export function mapTaskStatus(status: DBTaskStatus): GraphQLTaskStatus {
+  // Map between enum values
   switch (status) {
-    case "PENDING":
+    case DBTaskStatus.PENDING:
       return GraphQLTaskStatus.Pending;
-    case "RUNNING":
+    case DBTaskStatus.RUNNING:
       return GraphQLTaskStatus.Running;
-    case "COMPLETED":
+    case DBTaskStatus.COMPLETED:
       return GraphQLTaskStatus.Completed;
-    case "FAILED":
+    case DBTaskStatus.FAILED:
       return GraphQLTaskStatus.Failed;
     default:
       return GraphQLTaskStatus.Pending;
@@ -70,17 +73,18 @@ export function mapTaskStatus(status: DBTaskStatus): GraphQLTaskStatus {
  * Maps GraphQL task status to database task status
  */
 export function mapTaskStatusToDb(status: GraphQLTaskStatus): DBTaskStatus {
+  // Map between enum values
   switch (status) {
     case GraphQLTaskStatus.Pending:
-      return "PENDING";
+      return DBTaskStatus.PENDING;
     case GraphQLTaskStatus.Running:
-      return "RUNNING";
+      return DBTaskStatus.RUNNING;
     case GraphQLTaskStatus.Completed:
-      return "COMPLETED";
+      return DBTaskStatus.COMPLETED;
     case GraphQLTaskStatus.Failed:
-      return "FAILED";
+      return DBTaskStatus.FAILED;
     default:
-      return "PENDING";
+      return DBTaskStatus.PENDING;
   }
 }
 
@@ -110,6 +114,8 @@ export function mapWorkflowRun(workflowRun: DBWorkflowRun): GraphQLWorkflowRun {
     startedAt: workflowRun.startedAt,
     completedAt: workflowRun.completedAt || null,
     duration: workflowRun.duration || null,
+    output: workflowRun.output || null,
+    error: workflowRun.error || null,
     tasks: workflowRun.tasks.map(mapTaskRun),
     initiatedBy: null, // Not implemented yet
   };
@@ -128,6 +134,8 @@ export function mapWorkflowRunToDb(
     startedAt: workflowRun.startedAt,
     completedAt: workflowRun.completedAt || undefined,
     duration: workflowRun.duration || undefined,
+    output: workflowRun.output || undefined,
+    error: workflowRun.error || undefined,
     tasks: workflowRun.tasks?.map(mapTaskRunToDb) || [],
   };
 }

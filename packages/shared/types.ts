@@ -12,8 +12,18 @@ export enum TaskType {
   WORKFLOW = "WORKFLOW",
 }
 
-export type RunStatus = "RUNNING" | "COMPLETED" | "FAILED";
-export type TaskStatus = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
+export enum RunStatus {
+  RUNNING = "RUNNING",
+  COMPLETED = "COMPLETED",
+  FAILED = "FAILED",
+}
+
+export enum TaskStatus {
+  PENDING = "PENDING",
+  RUNNING = "RUNNING",
+  COMPLETED = "COMPLETED",
+  FAILED = "FAILED",
+}
 
 // Re-export Zod-generated types
 export type { ParameterMapping, TaskConfig };
@@ -38,6 +48,8 @@ export interface WorkflowRun {
   startedAt: string;
   completedAt?: string;
   duration?: string;
+  output?: any;
+  error?: string;
   tasks: TaskRun[];
 }
 

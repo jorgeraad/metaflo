@@ -14,8 +14,6 @@ export class WorkflowEngine {
   public completedTasks: Set<string>;
   public runningTasks: Set<string>;
   public readonly workflowRunId: string;
-  private readonly workflowId: string;
-  private startTime: Date | null = null;
 
   // Promise resolvers for workflow completion
   private resolveWorkflow: ((value: Value[]) => void) | null = null;
@@ -34,7 +32,6 @@ export class WorkflowEngine {
     workflowRunId?: string,
     customEventBus?: EventBus
   ) {
-    // Static validation of workflow structure was done in the factory, but we call it again to be safe
     workflowValidator.validateWorkflow(config);
 
     this.valueStore = new Map();
@@ -43,7 +40,6 @@ export class WorkflowEngine {
     this.completedTasks = new Set();
     this.runningTasks = new Set();
     this.workflowRunId = workflowRunId || "unknown";
-    this.workflowId = config.id || "unknown";
 
     // Use provided event bus or default to global
     this.eventBus = customEventBus || eventBus;
@@ -283,8 +279,6 @@ export class WorkflowEngine {
       `[Workflow Engine] Starting workflow evaluation with ${inputs.length} inputs`
     );
     try {
-      this.startTime = new Date();
-
       // Don't reset the entire valueStore as it already contains static values
       // Instead, remove only dynamic values (those that are not from static inputs)
       const staticValueIds = new Set<string>();

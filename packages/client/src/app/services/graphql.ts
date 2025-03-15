@@ -20,7 +20,6 @@ export const GET_WORKFLOW = gql`
       name
       description
       workflowConfig {
-        id
         inputs {
           valueId
           parameterName
@@ -89,6 +88,8 @@ export const GET_WORKFLOW_RUN = gql`
       startedAt
       completedAt
       duration
+      output
+      error
       tasks {
         id
         taskId
@@ -109,7 +110,6 @@ export const CREATE_WORKFLOW = gql`
       name
       description
       workflowConfig {
-        id
         inputs {
           valueId
           parameterName
@@ -150,7 +150,6 @@ export const UPDATE_WORKFLOW = gql`
       name
       description
       workflowConfig {
-        id
         inputs {
           valueId
           parameterName
@@ -198,6 +197,8 @@ export const RUN_WORKFLOW = gql`
       status
       startedAt
       completedAt
+      output
+      error
       tasks {
         id
         taskId

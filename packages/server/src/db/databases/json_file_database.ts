@@ -72,6 +72,28 @@ export class JsonFileDatabase implements DatabaseInterface {
       throw new Error(`Workflow with ID ${id} already exists`);
     }
 
+    // Validate that the workflow JSON contains an ID field
+    try {
+      const workflowData = JSON.parse(workflowConfig);
+      if (!workflowData.id) {
+        throw new Error("Workflow configuration must contain an 'id' field");
+      }
+      // Ensure the ID in the JSON matches the provided ID
+      if (workflowData.id !== id) {
+        console.warn(
+          `Workflow ID in JSON (${workflowData.id}) does not match the provided ID (${id}). Using provided ID.`
+        );
+        // Update the ID in the JSON to match the provided ID
+        workflowData.id = id;
+        workflowConfig = JSON.stringify(workflowData);
+      }
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        throw new Error("Invalid JSON provided for workflow configuration");
+      }
+      throw error;
+    }
+
     const now = new Date().toISOString();
     const entry: WorkflowEntry = {
       id,
@@ -92,6 +114,28 @@ export class JsonFileDatabase implements DatabaseInterface {
     const existing = this.workflows.get(id);
     if (!existing) {
       throw new Error(`Workflow with ID ${id} not found`);
+    }
+
+    // Validate that the workflow JSON contains an ID field
+    try {
+      const workflowData = JSON.parse(workflowConfig);
+      if (!workflowData.id) {
+        throw new Error("Workflow configuration must contain an 'id' field");
+      }
+      // Ensure the ID in the JSON matches the provided ID
+      if (workflowData.id !== id) {
+        console.warn(
+          `Workflow ID in JSON (${workflowData.id}) does not match the provided ID (${id}). Using provided ID.`
+        );
+        // Update the ID in the JSON to match the provided ID
+        workflowData.id = id;
+        workflowConfig = JSON.stringify(workflowData);
+      }
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        throw new Error("Invalid JSON provided for workflow configuration");
+      }
+      throw error;
     }
 
     const entry: WorkflowEntry = {

@@ -17,7 +17,6 @@ import {
 } from "../events";
 import { serviceManager } from "./service_manager";
 import { WorkflowEngine } from "../workflows/workflow";
-import { Task } from "../tasks/task";
 
 class ExecutionService {
   private workflowFactory = new WorkflowFactory();
@@ -176,6 +175,9 @@ class ExecutionService {
         workflowRun.status = "COMPLETED" as DBRunStatus;
         workflowRun.completedAt = new Date().toISOString();
 
+        // Set the workflow outputs
+        workflowRun.output = outputs;
+
         // Calculate duration
         const startDate = new Date(workflowRun.startedAt);
         const endDate = new Date(workflowRun.completedAt);
@@ -205,6 +207,10 @@ class ExecutionService {
         // Update workflow run to failed
         workflowRun.status = "FAILED" as DBRunStatus;
         workflowRun.completedAt = new Date().toISOString();
+
+        // Set the error message
+        workflowRun.error =
+          error instanceof Error ? error.message : String(error);
 
         // Update workflow run in database
         await db.updateWorkflowRun(workflowRun.id, workflowRun);

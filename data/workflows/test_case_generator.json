@@ -1,5 +1,4 @@
 {
-    "id": "test-generator-workflow",
     "inputs": [
         {
             "valueId": "input-source-code",
