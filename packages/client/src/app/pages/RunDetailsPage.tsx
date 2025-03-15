@@ -50,6 +50,20 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
 
     const { workflowRun } = data;
 
+    // Format JSON output for better display
+    const formatOutput = (output: any) => {
+        try {
+            // If output is an object, format it as JSON
+            if (typeof output === 'object' && output !== null) {
+                return JSON.stringify(output, null, 2);
+            }
+            // Otherwise, return as string
+            return String(output);
+        } catch (err) {
+            return String(output);
+        }
+    };
+
     return (
         <PageLayout
             title={`Run #${runId}`}
@@ -88,13 +102,21 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
                             id: task.id,
                             title: `Task ${task.taskId}`,
                             status: task.status,
-                            timestamp: task.startedAt || 'Pending',
-                            description: task.error,
-                            details: task.output && (
-                                <pre className="output-preview">
-                                    {JSON.stringify(task.output, null, 2)}
-                                </pre>
-                            )
+                            timestamp: task.startedAt ? new Date(task.startedAt).toLocaleString() : 'Pending',
+                            description: task.error ? (
+                                <div className="task-error">
+                                    <h4>Error</h4>
+                                    <div className="error-content">{task.error}</div>
+                                </div>
+                            ) : null,
+                            details: task.output ? (
+                                <div className="task-output">
+                                    <h4>Output</h4>
+                                    <pre className="output-preview">
+                                        {formatOutput(task.output)}
+                                    </pre>
+                                </div>
+                            ) : null
                         }))} />
                     ) : (
                         <p className="empty-state">No tasks executed yet</p>
