@@ -10,6 +10,7 @@ import Button from '../components/Button';
 import Card from '../components/Card';
 import LoadingState from '../components/LoadingState';
 import WorkflowRunsList from '../components/WorkflowRunsList';
+import RefreshButton from '../components/RefreshButton';
 import { GET_WORKFLOW, GET_WORKFLOW_RUNS } from '../services/graphql';
 import './WorkflowDetailsPage.css';
 import { formatWorkflowConfig } from '../utils/formUtils';
@@ -29,14 +30,14 @@ const WorkflowDetailsPage = ({ workflowId }: { workflowId: string }) => {
         variables: { id: workflowId }
     });
 
-    // Fetch recent runs
+    // Fetch recent runs - without polling
     const {
         loading: runsLoading,
         error: runsError,
-        data: runsData
+        data: runsData,
+        refetch: refetchRuns
     } = useQuery(GET_WORKFLOW_RUNS, {
-        variables: { workflowId },
-        pollInterval: 5000
+        variables: { workflowId }
     });
 
     useEffect(() => {
@@ -62,6 +63,10 @@ const WorkflowDetailsPage = ({ workflowId }: { workflowId: string }) => {
 
     const handleEdit = () => {
         router.push(`/workflows/${workflowId}/edit`);
+    };
+
+    const handleRefreshRuns = async () => {
+        return await refetchRuns();
     };
 
     const renderConfiguration = () => {
@@ -161,7 +166,10 @@ const WorkflowDetailsPage = ({ workflowId }: { workflowId: string }) => {
             {renderConfiguration()}
 
             <div className="recent-runs-section">
-                <h3>Recent Runs</h3>
+                <div className="section-header">
+                    <h3>Recent Runs</h3>
+                    <RefreshButton onRefresh={handleRefreshRuns} />
+                </div>
                 {runsLoading ? (
                     <LoadingState message="Loading runs..." />
                 ) : runsError ? (

@@ -5,6 +5,7 @@ import PageLayout from '../components/PageLayout';
 import Card from '../components/Card';
 import { Input, Select } from '../components/FormControls';
 import WorkflowRunsList from '../components/WorkflowRunsList';
+import RefreshButton from '../components/RefreshButton';
 import './WorkflowRunsPage.css';
 import { RunStatus, useGetWorkflowRunsQuery } from '../generated/graphql';
 
@@ -27,15 +28,18 @@ const WorkflowRunsPage = ({ params }: { params: WorkflowRunsParams }) => {
         return undefined;
     };
 
-    const { loading, error, data } = useGetWorkflowRunsQuery({
+    const { loading, error, data, refetch } = useGetWorkflowRunsQuery({
         variables: {
             workflowId,
             status: getStatusEnum(status),
             startDate: startDate || undefined,
             endDate: endDate || undefined
-        },
-        pollInterval: 5000 // Poll every 5 seconds for updates
+        }
     });
+
+    const handleRefresh = async () => {
+        return await refetch();
+    };
 
     const statusOptions = [
         { value: 'all', label: 'All Statuses' },
@@ -48,6 +52,11 @@ const WorkflowRunsPage = ({ params }: { params: WorkflowRunsParams }) => {
         <PageLayout
             title={`Runs - Workflow #${workflowId}`}
             subtitle="View and analyze workflow execution history"
+            actions={
+                <div className="list-actions">
+                    <RefreshButton onRefresh={handleRefresh} label="Refresh Data" />
+                </div>
+            }
         >
             <Card variant="default">
                 <div className="run-filters">
