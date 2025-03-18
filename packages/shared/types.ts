@@ -55,11 +55,13 @@ export interface WorkflowRun {
 export interface TaskRun {
   id: string;
   taskId: string;
+  workflowRunId: string;
   status: TaskStatus;
   startedAt?: string;
   completedAt?: string;
   output?: any;
   error?: string;
+  parentTaskRunId?: string; // Reference to parent task run
 }
 
 export interface UpdateWorkflowInput {

@@ -22,7 +22,7 @@ const database = url.pathname.substring(1); // Remove leading '/'
 const isDevelopment = process.env.NODE_ENV === "development";
 
 export default defineConfig({
-  schema: "./src/db/databases/postgresql_database.ts",
+  schema: "./src/db/databases/postgres/schema",
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {

@@ -95,11 +95,14 @@ export function mapTaskRun(taskRun: TaskRun): GraphQLTaskRun {
   return {
     id: taskRun.id,
     taskId: taskRun.taskId,
+    workflowRunId: taskRun.workflowRunId,
     status: mapTaskStatus(taskRun.status),
     startedAt: taskRun.startedAt || null,
     completedAt: taskRun.completedAt || null,
     output: taskRun.output,
     error: taskRun.error || null,
+    parentTaskRunId: taskRun.parentTaskRunId || null,
+    children: [],
   };
 }
 
@@ -145,10 +148,12 @@ export function mapTaskRunToDb(taskRun: GraphQLTaskRun): TaskRun {
   return {
     id: taskRun.id,
     taskId: taskRun.taskId,
+    workflowRunId: taskRun.workflowRunId,
     status: mapTaskStatusToDb(taskRun.status),
     startedAt: taskRun.startedAt || undefined,
     completedAt: taskRun.completedAt || undefined,
     output: taskRun.output,
     error: taskRun.error || undefined,
+    parentTaskRunId: taskRun.parentTaskRunId || undefined,
   };
 }

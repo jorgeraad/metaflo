@@ -44,6 +44,9 @@ export interface TaskStartedEvent extends Event {
 
   /** Configuration data for the task */
   taskConfig: any;
+
+  /** Optional parent task run ID for nested tasks */
+  parentTaskRunId?: string;
 }
 
 /**
@@ -155,4 +158,7 @@ export interface WorkflowTaskReadyEvent extends Event {
 
   /** Type of the task */
   taskType: string;
+
+  /** Optional parent task run ID for nested tasks */
+  parentTaskRunId?: string;
 }

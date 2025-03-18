@@ -117,13 +117,16 @@ export enum RunStatus {
 
 export type TaskRun = {
   __typename?: 'TaskRun';
+  children?: Maybe<Array<TaskRun>>;
   completedAt?: Maybe<Scalars['String']['output']>;
   error?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   output?: Maybe<Scalars['JSON']['output']>;
+  parentTaskRunId?: Maybe<Scalars['ID']['output']>;
   startedAt?: Maybe<Scalars['String']['output']>;
   status: TaskStatus;
   taskId: Scalars['ID']['output'];
+  workflowRunId: Scalars['ID']['output'];
 };
 
 export enum TaskStatus {
@@ -368,13 +371,16 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
 }>;
 
 export type TaskRunResolvers<ContextType = Context, ParentType extends ResolversParentTypes['TaskRun'] = ResolversParentTypes['TaskRun']> = ResolversObject<{
+  children?: Resolver<Maybe<Array<ResolversTypes['TaskRun']>>, ParentType, ContextType>;
   completedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   error?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   output?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
+  parentTaskRunId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
   startedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   status?: Resolver<ResolversTypes['TaskStatus'], ParentType, ContextType>;
   taskId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  workflowRunId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 

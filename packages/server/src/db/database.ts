@@ -35,7 +35,8 @@ export interface DatabaseInterface {
     id: string,
     workflowRunId: string,
     taskId: string,
-    run: TaskRun
+    run: TaskRun,
+    parentTaskRunId?: string
   ): Promise<TaskRun>;
   updateTaskRun(id: string, run: TaskRun): Promise<TaskRun>;
   getTaskRun(id: string): Promise<TaskRun | null>;
@@ -58,7 +59,9 @@ export class DatabaseFactory {
     switch (config.type) {
       case DatabaseType.POSTGRES:
         // Lazy-load the PostgresDatabase to avoid loading the dependency if not used
-        const { PostgresDatabase } = require("./databases/postgresql_database");
+        const {
+          PostgresDatabase,
+        } = require("./databases/postgres/postgresql_database");
         if (!config.postgresConnectionString) {
           throw new Error(
             "PostgreSQL connection string is required for postgres database type"

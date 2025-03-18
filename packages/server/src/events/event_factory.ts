@@ -22,6 +22,7 @@ export class EventFactory {
     workflowRunId: string;
     taskType: string;
     taskConfig: any;
+    parentTaskRunId?: string;
   }): TaskStartedEvent {
     return {
       id: crypto.randomUUID(),
@@ -117,6 +118,7 @@ export class EventFactory {
     taskId: string;
     workflowRunId: string;
     taskType: string;
+    parentTaskRunId?: string;
   }): WorkflowTaskReadyEvent {
     return {
       id: crypto.randomUUID(),

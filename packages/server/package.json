@@ -7,7 +7,7 @@
     "test": "jest",
     "coverage": "jest --coverage",
     "clean": "rm -rf node_modules dist",
-    "db:generate": "NODE_ENV=development drizzle-kit generate:pg",
+    "db:generate": "NODE_ENV=development drizzle-kit generate",
     "db:migrate": "NODE_ENV=development drizzle-kit migrate",
     "db:push": "NODE_ENV=development drizzle-kit push:pg",
     "db:studio": "NODE_ENV=development drizzle-kit studio",

@@ -61,6 +61,8 @@ export class TaskRunPersistenceService {
         taskId: event.taskId,
         status: "RUNNING" as TaskStatus,
         startedAt: event.timestamp,
+        parentTaskRunId: event.parentTaskRunId, // Add parent task run ID if present
+        workflowRunId: event.workflowRunId,
       };
 
       // Create the task run in the database
@@ -68,7 +70,8 @@ export class TaskRunPersistenceService {
         taskRun.id,
         event.workflowRunId,
         event.taskId,
-        taskRun
+        taskRun,
+        event.parentTaskRunId // Pass parent task run ID to the database
       );
 
       // Update the workflow run to include this task

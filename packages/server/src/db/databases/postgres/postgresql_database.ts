@@ -1,91 +1,22 @@
-import { DatabaseInterface, WorkflowEntry } from "../database";
+import { DatabaseInterface, WorkflowEntry } from "../../database";
 import { WorkflowRun, TaskRun, RunStatus, TaskStatus } from "shared/types";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { eq } from "drizzle-orm";
 import postgres from "postgres";
+
+// Import schema from separate files
 import {
-  pgTable,
-  serial,
-  text,
-  timestamp,
-  json,
-  varchar,
-  index,
-} from "drizzle-orm/pg-core";
-
-// Define Drizzle schema
-export const workflows = pgTable(
-  "workflows",
-  {
-    id: text("id").primaryKey(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-    modifiedAt: timestamp("modified_at", { withTimezone: true }).notNull(),
-    workflow: json("workflow").notNull(), // Storing workflow as JSON instead of text
-  },
-  (table) => ({
-    ifNotExists: true,
-  })
-);
-
-export const workflowRuns = pgTable(
-  "workflow_runs",
-  {
-    id: text("id").primaryKey(),
-    workflowId: text("workflow_id")
-      .notNull()
-      .references(() => workflows.id, { onDelete: "cascade" }),
-    status: text("status").notNull(), // Enum: RUNNING, COMPLETED, FAILED
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
-    completedAt: timestamp("completed_at", { withTimezone: true }),
-    output: json("output"),
-    error: json("error"),
-    additionalData: json("additional_data"),
-  },
-  (table) => ({
-    workflowIdIdx: index("idx_workflow_runs_workflow_id").on(table.workflowId),
-    statusIdx: index("idx_workflow_runs_status").on(table.status),
-    completedAtIdx: index("idx_workflow_runs_completed_at").on(
-      table.completedAt
-    ),
-    ifNotExists: true,
-  })
-);
-
-export const taskRuns = pgTable(
-  "task_runs",
-  {
-    id: text("id").primaryKey(),
-    workflowRunId: text("workflow_run_id")
-      .notNull()
-      .references(() => workflowRuns.id, { onDelete: "cascade" }),
-    taskId: text("task_id").notNull(),
-    status: text("status").notNull(), // Enum: PENDING, RUNNING, COMPLETED, FAILED
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-    startedAt: timestamp("started_at", { withTimezone: true }),
-    completedAt: timestamp("completed_at", { withTimezone: true }),
-    output: json("output"),
-    error: json("error"),
-    additionalData: json("additional_data"),
-  },
-  (table) => ({
-    workflowRunIdIdx: index("idx_task_runs_workflow_run_id").on(
-      table.workflowRunId
-    ),
-    taskIdIdx: index("idx_task_runs_task_id").on(table.taskId),
-    statusIdx: index("idx_task_runs_status").on(table.status),
-    ifNotExists: true,
-  })
-);
-
-// Define types for our tables
-export type WorkflowDb = typeof workflows.$inferSelect;
-export type WorkflowInsert = typeof workflows.$inferInsert;
-export type WorkflowRunDb = typeof workflowRuns.$inferSelect;
-export type WorkflowRunInsert = typeof workflowRuns.$inferInsert;
-export type TaskRunDb = typeof taskRuns.$inferSelect;
-export type TaskRunInsert = typeof taskRuns.$inferInsert;
+  workflows,
+  workflowRuns,
+  taskRuns,
+  WorkflowDb,
+  WorkflowInsert,
+  WorkflowRunDb,
+  WorkflowRunInsert,
+  TaskRunDb,
+  TaskRunInsert,
+} from "./schema";
 
 /**
  * PostgreSQL database implementation using Drizzle ORM
@@ -408,7 +339,8 @@ export class PostgresDatabase implements DatabaseInterface {
     id: string,
     workflowRunId: string,
     taskId: string,
-    run: TaskRun
+    run: TaskRun,
+    parentTaskRunId?: string
   ): Promise<TaskRun> {
     try {
       const now = new Date();
@@ -420,6 +352,7 @@ export class PostgresDatabase implements DatabaseInterface {
           id,
           workflowRunId,
           taskId,
+          parentTaskRunId: parentTaskRunId || null,
           status: run.status,
           createdAt: now,
           startedAt: run.startedAt ? new Date(run.startedAt) : null,
@@ -527,6 +460,8 @@ export class PostgresDatabase implements DatabaseInterface {
     const run: TaskRun = {
       id: dbRun.id,
       taskId: dbRun.taskId,
+      workflowRunId: dbRun.workflowRunId,
+      parentTaskRunId: dbRun.parentTaskRunId || undefined,
       status: dbRun.status as TaskStatus,
       startedAt: dbRun.startedAt?.toISOString(),
       completedAt: dbRun.completedAt?.toISOString(),

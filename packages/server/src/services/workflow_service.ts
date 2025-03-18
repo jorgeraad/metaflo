@@ -1,7 +1,7 @@
 import { db } from "../db/database";
 import * as crypto from "crypto";
-import { mapWorkflowRun } from "../graphql/mappers";
-import { WorkflowRun } from "../graphql/generated/graphql";
+import { mapWorkflowRun, mapTaskRun } from "../graphql/mappers";
+import { WorkflowRun, TaskRun } from "../graphql/generated/graphql";
 
 class WorkflowService {
   async listWorkflows() {

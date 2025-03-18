@@ -2,6 +2,9 @@ import { Resolvers } from "./generated/graphql";
 import { workflowService } from "../services/workflow_service";
 import { executionService } from "../services/execution_service";
 import { WorkflowFactory } from "../workflows/workflow_factory";
+import { db } from "../db/database";
+import { mapTaskRun } from "./mappers";
+import { TaskRun as DbTaskRun } from "shared/types";
 
 // Instantiate the workflow factory here since it's used in resolvers
 const workflowFactory = new WorkflowFactory();
@@ -41,6 +44,22 @@ export const resolvers: Resolvers = {
     runWorkflow: async (_, { id, inputs }) => {
       // Ensure we always pass an array to the service
       return executionService.executeWorkflow(id, inputs || []);
+    },
+  },
+  TaskRun: {
+    children: async (parent) => {
+      try {
+        // Get all task runs for the parent's workflow run
+        const allTaskRuns = await db.listTaskRuns(parent.workflowRunId);
+
+        // Find direct children of this task run
+        return allTaskRuns
+          .filter((taskRun) => taskRun.parentTaskRunId === parent.id)
+          .map((taskRun) => mapTaskRun(taskRun));
+      } catch (error) {
+        console.error("Error resolving task run children:", error);
+        return [];
+      }
     },
   },
 };

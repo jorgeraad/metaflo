@@ -117,13 +117,16 @@ export enum RunStatus {
 
 export type TaskRun = {
   __typename?: 'TaskRun';
+  children?: Maybe<Array<TaskRun>>;
   completedAt?: Maybe<Scalars['String']['output']>;
   error?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   output?: Maybe<Scalars['JSON']['output']>;
+  parentTaskRunId?: Maybe<Scalars['ID']['output']>;
   startedAt?: Maybe<Scalars['String']['output']>;
   status: TaskStatus;
   taskId: Scalars['ID']['output'];
+  workflowRunId: Scalars['ID']['output'];
 };
 
 export enum TaskStatus {
