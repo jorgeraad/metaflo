@@ -92,12 +92,12 @@ export class WorkflowRunPersistenceService {
       // This is a defensive measure in case some tasks weren't properly associated during execution
       if (taskRuns.length > 0) {
         // Check if each task run is in the workflow run tasks array
-        if (!workflowRun.run.tasks) {
-          workflowRun.run.tasks = [];
+        if (!workflowRun.tasks) {
+          workflowRun.tasks = [];
         }
 
         const workflowTaskIds = new Set(
-          workflowRun.run.tasks
+          workflowRun.tasks
             .filter((t) => t && t.taskId) // Ensure we only consider valid tasks
             .map((t) => t.taskId)
         );
@@ -105,23 +105,19 @@ export class WorkflowRunPersistenceService {
         let updated = false;
         for (const taskRun of taskRuns) {
           // Only add the task if its taskId is not already in the workflow
-          if (
-            taskRun.run &&
-            taskRun.run.taskId &&
-            !workflowTaskIds.has(taskRun.run.taskId)
-          ) {
-            workflowRun.run.tasks.push(taskRun.run);
-            workflowTaskIds.add(taskRun.run.taskId); // Add to set to avoid duplicates
+          if (taskRun.taskId && !workflowTaskIds.has(taskRun.taskId)) {
+            workflowRun.tasks.push(taskRun);
+            workflowTaskIds.add(taskRun.taskId); // Add to set to avoid duplicates
             updated = true;
             console.log(
-              `[WorkflowRunPersistenceService] Added missing task ${taskRun.run.taskId} to workflow run ${event.workflowRunId}`
+              `[WorkflowRunPersistenceService] Added missing task ${taskRun.taskId} to workflow run ${event.workflowRunId}`
             );
           }
         }
 
         // Update the workflow run if changes were made
         if (updated) {
-          await db.updateWorkflowRun(event.workflowRunId, workflowRun.run);
+          await db.updateWorkflowRun(event.workflowRunId, workflowRun);
           console.log(
             `[WorkflowRunPersistenceService] Updated workflow run ${event.workflowRunId} to include all task runs`
           );
@@ -161,12 +157,12 @@ export class WorkflowRunPersistenceService {
 
       // Ensure the workflow run has all task runs properly associated
       if (taskRuns.length > 0) {
-        if (!workflowRun.run.tasks) {
-          workflowRun.run.tasks = [];
+        if (!workflowRun.tasks) {
+          workflowRun.tasks = [];
         }
 
         const workflowTaskIds = new Set(
-          workflowRun.run.tasks
+          workflowRun.tasks
             .filter((t) => t && t.taskId) // Ensure we only consider valid tasks
             .map((t) => t.taskId)
         );
@@ -174,22 +170,18 @@ export class WorkflowRunPersistenceService {
         let updated = false;
         for (const taskRun of taskRuns) {
           // Only add the task if its taskId is not already in the workflow
-          if (
-            taskRun.run &&
-            taskRun.run.taskId &&
-            !workflowTaskIds.has(taskRun.run.taskId)
-          ) {
-            workflowRun.run.tasks.push(taskRun.run);
-            workflowTaskIds.add(taskRun.run.taskId); // Add to set to avoid duplicates
+          if (taskRun.taskId && !workflowTaskIds.has(taskRun.taskId)) {
+            workflowRun.tasks.push(taskRun);
+            workflowTaskIds.add(taskRun.taskId); // Add to set to avoid duplicates
             updated = true;
             console.log(
-              `[WorkflowRunPersistenceService] Added missing task ${taskRun.run.taskId} to workflow run ${event.workflowRunId}`
+              `[WorkflowRunPersistenceService] Added missing task ${taskRun.taskId} to workflow run ${event.workflowRunId}`
             );
           }
         }
 
         if (updated) {
-          await db.updateWorkflowRun(event.workflowRunId, workflowRun.run);
+          await db.updateWorkflowRun(event.workflowRunId, workflowRun);
           console.log(
             `[WorkflowRunPersistenceService] Updated workflow run ${event.workflowRunId} to include all task runs`
           );

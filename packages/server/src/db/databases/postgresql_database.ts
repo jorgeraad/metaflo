@@ -1,10 +1,5 @@
-import {
-  DatabaseInterface,
-  WorkflowEntry,
-  WorkflowRunEntry,
-  TaskRunEntry,
-} from "../database";
-import { WorkflowRun, TaskRun } from "shared/types";
+import { DatabaseInterface, WorkflowEntry } from "../database";
+import { WorkflowRun, TaskRun, RunStatus, TaskStatus } from "shared/types";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { eq } from "drizzle-orm";
@@ -16,91 +11,113 @@ import {
   timestamp,
   json,
   varchar,
+  index,
 } from "drizzle-orm/pg-core";
 
 // Define Drizzle schema
-export const workflows = pgTable("workflows", {
-  id: text("id").primaryKey(),
-  createdAt: timestamp("created_at").notNull(),
-  modifiedAt: timestamp("modified_at").notNull(),
-  workflow: json("workflow").notNull(), // Storing workflow as JSON instead of text
-});
+export const workflows = pgTable(
+  "workflows",
+  {
+    id: text("id").primaryKey(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    modifiedAt: timestamp("modified_at", { withTimezone: true }).notNull(),
+    workflow: json("workflow").notNull(), // Storing workflow as JSON instead of text
+  },
+  (table) => ({
+    ifNotExists: true,
+  })
+);
 
-export const workflowRuns = pgTable("workflow_runs", {
-  id: text("id").primaryKey(),
-  workflowId: text("workflow_id")
-    .notNull()
-    .references(() => workflows.id),
-  createdAt: timestamp("created_at").notNull(),
-  run: json("run").notNull(),
-});
+export const workflowRuns = pgTable(
+  "workflow_runs",
+  {
+    id: text("id").primaryKey(),
+    workflowId: text("workflow_id")
+      .notNull()
+      .references(() => workflows.id, { onDelete: "cascade" }),
+    status: text("status").notNull(), // Enum: RUNNING, COMPLETED, FAILED
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    output: json("output"),
+    error: json("error"),
+    additionalData: json("additional_data"),
+  },
+  (table) => ({
+    workflowIdIdx: index("idx_workflow_runs_workflow_id").on(table.workflowId),
+    statusIdx: index("idx_workflow_runs_status").on(table.status),
+    completedAtIdx: index("idx_workflow_runs_completed_at").on(
+      table.completedAt
+    ),
+    ifNotExists: true,
+  })
+);
 
-export const taskRuns = pgTable("task_runs", {
-  id: text("id").primaryKey(),
-  workflowRunId: text("workflow_run_id")
-    .notNull()
-    .references(() => workflowRuns.id),
-  taskId: text("task_id").notNull(),
-  createdAt: timestamp("created_at").notNull(),
-  run: json("run").notNull(),
-});
+export const taskRuns = pgTable(
+  "task_runs",
+  {
+    id: text("id").primaryKey(),
+    workflowRunId: text("workflow_run_id")
+      .notNull()
+      .references(() => workflowRuns.id, { onDelete: "cascade" }),
+    taskId: text("task_id").notNull(),
+    status: text("status").notNull(), // Enum: PENDING, RUNNING, COMPLETED, FAILED
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    output: json("output"),
+    error: json("error"),
+    additionalData: json("additional_data"),
+  },
+  (table) => ({
+    workflowRunIdIdx: index("idx_task_runs_workflow_run_id").on(
+      table.workflowRunId
+    ),
+    taskIdIdx: index("idx_task_runs_task_id").on(table.taskId),
+    statusIdx: index("idx_task_runs_status").on(table.status),
+    ifNotExists: true,
+  })
+);
 
 // Define types for our tables
-export type Workflow = typeof workflows.$inferSelect;
+export type WorkflowDb = typeof workflows.$inferSelect;
 export type WorkflowInsert = typeof workflows.$inferInsert;
-export type WorkflowRuns = typeof workflowRuns.$inferSelect;
-export type WorkflowRunsInsert = typeof workflowRuns.$inferInsert;
-export type TaskRuns = typeof taskRuns.$inferSelect;
-export type TaskRunsInsert = typeof taskRuns.$inferInsert;
+export type WorkflowRunDb = typeof workflowRuns.$inferSelect;
+export type WorkflowRunInsert = typeof workflowRuns.$inferInsert;
+export type TaskRunDb = typeof taskRuns.$inferSelect;
+export type TaskRunInsert = typeof taskRuns.$inferInsert;
 
 /**
- * A PostgreSQL implementation of the DatabaseInterface using Drizzle ORM.
- * This implementation is recommended for production use.
+ * PostgreSQL database implementation using Drizzle ORM
  */
 export class PostgresDatabase implements DatabaseInterface {
+  private client: postgres.Sql;
   private db: ReturnType<typeof drizzle>;
-  private migrationClient: postgres.Sql<{}>;
-  private connectionString: string;
 
   constructor(connectionString: string) {
-    this.connectionString = connectionString;
-
-    // Create a Postgres client for the database with connection pool limits
-    const client = postgres(connectionString, {
-      max: 20, // Limiting max connections
-      ssl: process.env.NODE_ENV === "production" ? "require" : undefined, // SSL for production
-    });
-
-    // Create a separate client for migrations with a single connection
-    this.migrationClient = postgres(connectionString, {
-      max: 1,
-      ssl: process.env.NODE_ENV === "production" ? "require" : undefined,
-    });
-
-    // Initialize drizzle with the postgres client
-    this.db = drizzle(client, {
-      schema: { workflows, workflowRuns, taskRuns },
-    });
-  }
-
-  async initialize(): Promise<void> {
-    try {
-      // Run migrations if needed
-      await migrate(this.db, {
-        migrationsFolder: "./drizzle",
-      });
-    } catch (error) {
-      console.error("Error running migrations:", error);
-      // We're still catching the error but re-throwing it to make sure it's not silently ignored
-      throw new Error(
-        `Failed to initialize database: ${(error as Error).message}`
-      );
-    }
+    this.client = postgres(connectionString);
+    this.db = drizzle(this.client);
   }
 
   /**
-   * Creates a new workflow entry in the database
+   * Initialize the database and optionally run migrations
+   * @param options Configuration options for initialization
    */
+  async initialize(options: { runMigrations?: boolean } = {}): Promise<void> {
+    try {
+      if (options.runMigrations) {
+        await migrate(this.db, { migrationsFolder: "./drizzle" });
+        console.log("Database migrations completed successfully");
+      } else {
+        console.log("Skipping migrations during initialization");
+      }
+    } catch (error) {
+      console.error("Error during database initialization:", error);
+      throw error;
+    }
+  }
+
+  // Workflow operations
   async createWorkflow(
     id: string,
     workflowConfig: string
@@ -178,6 +195,32 @@ export class PostgresDatabase implements DatabaseInterface {
     }
   }
 
+  async getWorkflow(id: string): Promise<WorkflowEntry | null> {
+    try {
+      const results = await this.db
+        .select()
+        .from(workflows)
+        .where(eq(workflows.id, id));
+
+      if (results.length === 0) {
+        return null;
+      }
+
+      const row = results[0];
+      return {
+        id: row.id,
+        createdAt: row.createdAt.toISOString(),
+        modifiedAt: row.modifiedAt.toISOString(),
+        workflow: JSON.stringify(row.workflow),
+      };
+    } catch (error) {
+      console.error("Error retrieving workflow:", error);
+      throw new Error(
+        `Failed to retrieve workflow: ${(error as Error).message}`
+      );
+    }
+  }
+
   async deleteWorkflow(id: string): Promise<void> {
     try {
       // First check if workflow exists
@@ -225,32 +268,6 @@ export class PostgresDatabase implements DatabaseInterface {
     }
   }
 
-  async getWorkflow(id: string): Promise<WorkflowEntry | null> {
-    try {
-      const results = await this.db
-        .select()
-        .from(workflows)
-        .where(eq(workflows.id, id));
-
-      if (results.length === 0) {
-        return null;
-      }
-
-      const row = results[0];
-      return {
-        id: row.id,
-        createdAt: row.createdAt.toISOString(),
-        modifiedAt: row.modifiedAt.toISOString(),
-        workflow: JSON.stringify(row.workflow),
-      };
-    } catch (error) {
-      console.error("Error retrieving workflow:", error);
-      throw new Error(
-        `Failed to retrieve workflow: ${(error as Error).message}`
-      );
-    }
-  }
-
   async listWorkflows(): Promise<WorkflowEntry[]> {
     try {
       const results = await this.db.select().from(workflows);
@@ -267,228 +284,256 @@ export class PostgresDatabase implements DatabaseInterface {
     }
   }
 
+  // Workflow run operations
   async createWorkflowRun(
     id: string,
     workflowId: string,
     run: WorkflowRun
-  ): Promise<WorkflowRunEntry> {
+  ): Promise<WorkflowRun> {
     try {
       const now = new Date();
 
-      const inserted = await this.db
+      // Create a new workflow run with properly structured data
+      const result = await this.db
         .insert(workflowRuns)
         .values({
           id,
           workflowId,
+          status: run.status,
           createdAt: now,
-          run,
+          startedAt: run.startedAt ? new Date(run.startedAt) : now,
+          completedAt: run.completedAt ? new Date(run.completedAt) : null,
+          output: run.output || null,
+          error: run.error || null,
+          additionalData: null,
         })
         .returning();
 
-      if (!inserted.length) {
-        throw new Error("Failed to insert workflow run, no rows returned");
+      if (!result.length) {
+        throw new Error(`Failed to create workflow run: ${id}`);
       }
 
-      const row = inserted[0];
-      return {
-        id: row.id,
-        workflowId: row.workflowId,
-        createdAt: row.createdAt.toISOString(),
-        run: row.run as WorkflowRun,
-      };
+      // Return the original run object as expected by the interface
+      return run;
     } catch (error) {
       console.error("Error creating workflow run:", error);
-      throw new Error(
-        `Failed to create workflow run: ${(error as Error).message}`
-      );
+      throw error;
     }
   }
 
-  async updateWorkflowRun(
-    id: string,
-    run: WorkflowRun
-  ): Promise<WorkflowRunEntry> {
+  async updateWorkflowRun(id: string, run: WorkflowRun): Promise<WorkflowRun> {
     try {
-      const updated = await this.db
+      // Update the workflow run with structured data
+      const result = await this.db
         .update(workflowRuns)
-        .set({ run })
+        .set({
+          status: run.status,
+          startedAt: run.startedAt ? new Date(run.startedAt) : undefined,
+          completedAt: run.completedAt ? new Date(run.completedAt) : null,
+          output: run.output || null,
+          error: run.error || null,
+        })
         .where(eq(workflowRuns.id, id))
         .returning();
 
-      if (!updated.length) {
-        throw new Error(`WorkflowRun with ID ${id} not found`);
+      if (!result.length) {
+        throw new Error(`Failed to update workflow run: ${id}`);
       }
 
-      const row = updated[0];
-      return {
-        id: row.id,
-        workflowId: row.workflowId,
-        createdAt: row.createdAt.toISOString(),
-        run: row.run as WorkflowRun,
-      };
+      // Return the updated run object
+      return run;
     } catch (error) {
       console.error("Error updating workflow run:", error);
-      throw new Error(
-        `Failed to update workflow run: ${(error as Error).message}`
-      );
+      throw error;
     }
   }
 
-  async getWorkflowRun(id: string): Promise<WorkflowRunEntry | null> {
+  async getWorkflowRun(id: string): Promise<WorkflowRun | null> {
     try {
-      const results = await this.db
+      const result = await this.db
         .select()
         .from(workflowRuns)
         .where(eq(workflowRuns.id, id));
 
-      if (results.length === 0) {
+      if (!result.length) {
         return null;
       }
 
-      const row = results[0];
-      return {
-        id: row.id,
-        workflowId: row.workflowId,
-        createdAt: row.createdAt.toISOString(),
-        run: row.run as WorkflowRun,
-      };
+      // Fetch associated task runs for this workflow run
+      const taskRunsResult = await this.db
+        .select()
+        .from(taskRuns)
+        .where(eq(taskRuns.workflowRunId, id));
+
+      // Build a complete WorkflowRun object from the DB data
+      return this.buildWorkflowRunFromDb(result[0], taskRunsResult);
     } catch (error) {
-      console.error("Error retrieving workflow run:", error);
-      throw new Error(
-        `Failed to retrieve workflow run: ${(error as Error).message}`
-      );
+      console.error("Error getting workflow run:", error);
+      throw error;
     }
   }
 
-  async listWorkflowRuns(workflowId: string): Promise<WorkflowRunEntry[]> {
+  async listWorkflowRuns(workflowId: string): Promise<WorkflowRun[]> {
     try {
-      const results = await this.db
+      const result = await this.db
         .select()
         .from(workflowRuns)
         .where(eq(workflowRuns.workflowId, workflowId));
 
-      return results.map((row) => ({
-        id: row.id,
-        workflowId: row.workflowId,
-        createdAt: row.createdAt.toISOString(),
-        run: row.run as WorkflowRun,
-      }));
+      // For each workflow run, get its associated task runs and build the complete objects
+      const workflowRunsList: WorkflowRun[] = [];
+
+      for (const workflowRunDb of result) {
+        const taskRunsResult = await this.db
+          .select()
+          .from(taskRuns)
+          .where(eq(taskRuns.workflowRunId, workflowRunDb.id));
+
+        const fullRun = this.buildWorkflowRunFromDb(
+          workflowRunDb,
+          taskRunsResult
+        );
+        workflowRunsList.push(fullRun);
+      }
+
+      return workflowRunsList;
     } catch (error) {
       console.error("Error listing workflow runs:", error);
-      throw new Error(
-        `Failed to list workflow runs: ${(error as Error).message}`
-      );
+      throw error;
     }
   }
 
+  // Task run operations
   async createTaskRun(
     id: string,
     workflowRunId: string,
     taskId: string,
     run: TaskRun
-  ): Promise<TaskRunEntry> {
+  ): Promise<TaskRun> {
     try {
       const now = new Date();
 
-      const inserted = await this.db
+      // Create a new task run with structured data
+      const result = await this.db
         .insert(taskRuns)
         .values({
           id,
           workflowRunId,
           taskId,
+          status: run.status,
           createdAt: now,
-          run,
+          startedAt: run.startedAt ? new Date(run.startedAt) : null,
+          completedAt: run.completedAt ? new Date(run.completedAt) : null,
+          output: run.output || null,
+          error: run.error || null,
+          additionalData: null,
         })
         .returning();
 
-      if (!inserted.length) {
-        throw new Error("Failed to insert task run, no rows returned");
+      if (!result.length) {
+        throw new Error(`Failed to create task run: ${id}`);
       }
 
-      const row = inserted[0];
-      return {
-        id: row.id,
-        workflowRunId: row.workflowRunId,
-        taskId: row.taskId,
-        createdAt: row.createdAt.toISOString(),
-        run: row.run as TaskRun,
-      };
+      // Return the original task run
+      return run;
     } catch (error) {
       console.error("Error creating task run:", error);
-      throw new Error(`Failed to create task run: ${(error as Error).message}`);
+      throw error;
     }
   }
 
-  async updateTaskRun(id: string, run: TaskRun): Promise<TaskRunEntry> {
+  async updateTaskRun(id: string, run: TaskRun): Promise<TaskRun> {
     try {
-      const updated = await this.db
+      // Update the task run with structured data
+      const result = await this.db
         .update(taskRuns)
-        .set({ run })
+        .set({
+          status: run.status,
+          startedAt: run.startedAt ? new Date(run.startedAt) : null,
+          completedAt: run.completedAt ? new Date(run.completedAt) : null,
+          output: run.output || null,
+          error: run.error || null,
+        })
         .where(eq(taskRuns.id, id))
         .returning();
 
-      if (!updated.length) {
-        throw new Error(`TaskRun with ID ${id} not found`);
+      if (!result.length) {
+        throw new Error(`Failed to update task run: ${id}`);
       }
 
-      const row = updated[0];
-      return {
-        id: row.id,
-        workflowRunId: row.workflowRunId,
-        taskId: row.taskId,
-        createdAt: row.createdAt.toISOString(),
-        run: row.run as TaskRun,
-      };
+      // Return the updated task run
+      return run;
     } catch (error) {
       console.error("Error updating task run:", error);
-      throw new Error(`Failed to update task run: ${(error as Error).message}`);
+      throw error;
     }
   }
 
-  async getTaskRun(id: string): Promise<TaskRunEntry | null> {
+  async getTaskRun(id: string): Promise<TaskRun | null> {
     try {
-      const results = await this.db
+      const result = await this.db
         .select()
         .from(taskRuns)
         .where(eq(taskRuns.id, id));
 
-      if (results.length === 0) {
+      if (!result.length) {
         return null;
       }
 
-      const row = results[0];
-      return {
-        id: row.id,
-        workflowRunId: row.workflowRunId,
-        taskId: row.taskId,
-        createdAt: row.createdAt.toISOString(),
-        run: row.run as TaskRun,
-      };
+      // Build a TaskRun object from the DB data
+      return this.buildTaskRunFromDb(result[0]);
     } catch (error) {
-      console.error("Error retrieving task run:", error);
-      throw new Error(
-        `Failed to retrieve task run: ${(error as Error).message}`
-      );
+      console.error("Error getting task run:", error);
+      throw error;
     }
   }
 
-  async listTaskRuns(workflowRunId: string): Promise<TaskRunEntry[]> {
+  async listTaskRuns(workflowRunId: string): Promise<TaskRun[]> {
     try {
-      const results = await this.db
+      const result = await this.db
         .select()
         .from(taskRuns)
         .where(eq(taskRuns.workflowRunId, workflowRunId));
 
-      return results.map((row) => ({
-        id: row.id,
-        workflowRunId: row.workflowRunId,
-        taskId: row.taskId,
-        createdAt: row.createdAt.toISOString(),
-        run: row.run as TaskRun,
-      }));
+      return result.map((row) => this.buildTaskRunFromDb(row));
     } catch (error) {
       console.error("Error listing task runs:", error);
-      throw new Error(`Failed to list task runs: ${(error as Error).message}`);
+      throw error;
     }
+  }
+
+  // Helper methods for mapping between DB and interface formats
+  private buildWorkflowRunFromDb(
+    dbRun: WorkflowRunDb,
+    taskRunsData: TaskRunDb[]
+  ): WorkflowRun {
+    // Build a WorkflowRun object from the DB data
+    const run: WorkflowRun = {
+      id: dbRun.id,
+      workflowId: dbRun.workflowId,
+      status: dbRun.status as RunStatus,
+      startedAt: dbRun.startedAt?.toISOString(),
+      completedAt: dbRun.completedAt?.toISOString(),
+      output: dbRun.output || undefined,
+      error: dbRun.error as string | undefined,
+      tasks: taskRunsData.map((tr) => this.buildTaskRunFromDb(tr)),
+    };
+
+    return run;
+  }
+
+  private buildTaskRunFromDb(dbRun: TaskRunDb): TaskRun {
+    // Build a TaskRun object from the DB data
+    const run: TaskRun = {
+      id: dbRun.id,
+      taskId: dbRun.taskId,
+      status: dbRun.status as TaskStatus,
+      startedAt: dbRun.startedAt?.toISOString(),
+      completedAt: dbRun.completedAt?.toISOString(),
+      output: dbRun.output || undefined,
+      error: dbRun.error as string | undefined,
+    };
+
+    return run;
   }
 }

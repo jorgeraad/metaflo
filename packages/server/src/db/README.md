@@ -104,12 +104,7 @@ To add a new database provider, follow these steps:
 Example implementation structure:
 
 ```typescript
-import {
-  DatabaseInterface,
-  WorkflowEntry,
-  WorkflowRunEntry,
-  TaskRunEntry,
-} from "../database";
+import { DatabaseInterface, WorkflowEntry } from "../database";
 import { WorkflowRun, TaskRun } from "../../../../shared/types";
 
 export class MyCustomDatabase implements DatabaseInterface {

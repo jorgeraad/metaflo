@@ -61,17 +61,17 @@ class WorkflowService {
     const runs = await db.listWorkflowRuns(workflowId);
     return runs
       .filter((entry) => {
-        if (status && status !== status) return false;
-        if (startDate && entry.run.startedAt < startDate) return false;
-        if (endDate && entry.run.startedAt > endDate) return false;
+        if (status && entry.status !== status) return false;
+        if (startDate && entry.startedAt < startDate) return false;
+        if (endDate && entry.startedAt > endDate) return false;
         return true;
       })
-      .map((entry) => mapWorkflowRun(entry.run));
+      .map((entry) => mapWorkflowRun(entry));
   }
 
   async getWorkflowRun(runId: string): Promise<WorkflowRun | null> {
     const entry = await db.getWorkflowRun(runId);
-    return entry?.run ? mapWorkflowRun(entry.run) : null;
+    return entry ? mapWorkflowRun(entry) : null;
   }
 }
 

@@ -121,7 +121,7 @@ export class ServiceManager {
           );
 
           // Check if each task run is in the workflow run tasks array
-          const workflowTasks = workflowRun.run.tasks || [];
+          const workflowTasks = workflowRun.tasks || [];
           console.log(
             `    ${workflowTasks.length} tasks in workflow run tasks array`
           );
@@ -132,22 +132,16 @@ export class ServiceManager {
           );
 
           for (const taskRun of taskRuns) {
-            if (
-              taskRun.run &&
-              taskRun.run.taskId &&
-              !workflowTaskIds.has(taskRun.run.taskId)
-            ) {
+            if (taskRun.taskId && !workflowTaskIds.has(taskRun.taskId)) {
               console.log(
-                `    ⚠️ Task ${taskRun.run.taskId} (task run ID: ${taskRun.id}) is not in workflow run tasks array`
+                `    ⚠️ Task ${taskRun.taskId} (task run ID: ${taskRun.id}) is not in workflow run tasks array`
               );
             }
           }
 
           // Check for tasks in workflow that have no task run
           const taskRunIds = new Set(
-            taskRuns
-              .filter((tr) => tr.run && tr.run.taskId)
-              .map((tr) => tr.run.taskId)
+            taskRuns.filter((tr) => tr && tr.taskId).map((tr) => tr.taskId)
           );
 
           for (const task of workflowTasks) {

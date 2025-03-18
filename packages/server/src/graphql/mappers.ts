@@ -10,23 +10,23 @@ import {
 } from "./generated/graphql";
 
 import {
-  RunStatus as DBRunStatus,
-  TaskStatus as DBTaskStatus,
-  WorkflowRun as DBWorkflowRun,
-  TaskRun as DBTaskRun,
+  RunStatus,
+  TaskStatus,
+  WorkflowRun,
+  TaskRun,
 } from "../../../shared/types";
 
 /**
  * Maps database run status to GraphQL run status
  */
-export function mapRunStatus(status: DBRunStatus): GraphQLRunStatus {
+export function mapRunStatus(status: RunStatus): GraphQLRunStatus {
   // Map between enum values
   switch (status) {
-    case DBRunStatus.RUNNING:
+    case RunStatus.RUNNING:
       return GraphQLRunStatus.Running;
-    case DBRunStatus.COMPLETED:
+    case RunStatus.COMPLETED:
       return GraphQLRunStatus.Completed;
-    case DBRunStatus.FAILED:
+    case RunStatus.FAILED:
       return GraphQLRunStatus.Failed;
     default:
       return GraphQLRunStatus.Running;
@@ -36,33 +36,33 @@ export function mapRunStatus(status: DBRunStatus): GraphQLRunStatus {
 /**
  * Maps GraphQL run status to database run status
  */
-export function mapRunStatusToDb(status: GraphQLRunStatus): DBRunStatus {
+export function mapRunStatusToDb(status: GraphQLRunStatus): RunStatus {
   // Map between enum values
   switch (status) {
     case GraphQLRunStatus.Running:
-      return DBRunStatus.RUNNING;
+      return RunStatus.RUNNING;
     case GraphQLRunStatus.Completed:
-      return DBRunStatus.COMPLETED;
+      return RunStatus.COMPLETED;
     case GraphQLRunStatus.Failed:
-      return DBRunStatus.FAILED;
+      return RunStatus.FAILED;
     default:
-      return DBRunStatus.RUNNING;
+      return RunStatus.RUNNING;
   }
 }
 
 /**
  * Maps database task status to GraphQL task status
  */
-export function mapTaskStatus(status: DBTaskStatus): GraphQLTaskStatus {
+export function mapTaskStatus(status: TaskStatus): GraphQLTaskStatus {
   // Map between enum values
   switch (status) {
-    case DBTaskStatus.PENDING:
+    case TaskStatus.PENDING:
       return GraphQLTaskStatus.Pending;
-    case DBTaskStatus.RUNNING:
+    case TaskStatus.RUNNING:
       return GraphQLTaskStatus.Running;
-    case DBTaskStatus.COMPLETED:
+    case TaskStatus.COMPLETED:
       return GraphQLTaskStatus.Completed;
-    case DBTaskStatus.FAILED:
+    case TaskStatus.FAILED:
       return GraphQLTaskStatus.Failed;
     default:
       return GraphQLTaskStatus.Pending;
@@ -72,26 +72,26 @@ export function mapTaskStatus(status: DBTaskStatus): GraphQLTaskStatus {
 /**
  * Maps GraphQL task status to database task status
  */
-export function mapTaskStatusToDb(status: GraphQLTaskStatus): DBTaskStatus {
+export function mapTaskStatusToDb(status: GraphQLTaskStatus): TaskStatus {
   // Map between enum values
   switch (status) {
     case GraphQLTaskStatus.Pending:
-      return DBTaskStatus.PENDING;
+      return TaskStatus.PENDING;
     case GraphQLTaskStatus.Running:
-      return DBTaskStatus.RUNNING;
+      return TaskStatus.RUNNING;
     case GraphQLTaskStatus.Completed:
-      return DBTaskStatus.COMPLETED;
+      return TaskStatus.COMPLETED;
     case GraphQLTaskStatus.Failed:
-      return DBTaskStatus.FAILED;
+      return TaskStatus.FAILED;
     default:
-      return DBTaskStatus.PENDING;
+      return TaskStatus.PENDING;
   }
 }
 
 /**
  * Maps database task run to GraphQL task run
  */
-export function mapTaskRun(taskRun: DBTaskRun): GraphQLTaskRun {
+export function mapTaskRun(taskRun: TaskRun): GraphQLTaskRun {
   return {
     id: taskRun.id,
     taskId: taskRun.taskId,
@@ -106,7 +106,7 @@ export function mapTaskRun(taskRun: DBTaskRun): GraphQLTaskRun {
 /**
  * Maps database workflow run to GraphQL workflow run
  */
-export function mapWorkflowRun(workflowRun: DBWorkflowRun): GraphQLWorkflowRun {
+export function mapWorkflowRun(workflowRun: WorkflowRun): GraphQLWorkflowRun {
   return {
     id: workflowRun.id,
     workflowId: workflowRun.workflowId,
@@ -125,7 +125,7 @@ export function mapWorkflowRun(workflowRun: DBWorkflowRun): GraphQLWorkflowRun {
  */
 export function mapWorkflowRunToDb(
   workflowRun: GraphQLWorkflowRun
-): DBWorkflowRun {
+): WorkflowRun {
   return {
     id: workflowRun.id,
     workflowId: workflowRun.workflowId,
@@ -141,7 +141,7 @@ export function mapWorkflowRunToDb(
 /**
  * Maps GraphQL task run to database task run
  */
-export function mapTaskRunToDb(taskRun: GraphQLTaskRun): DBTaskRun {
+export function mapTaskRunToDb(taskRun: GraphQLTaskRun): TaskRun {
   return {
     id: taskRun.id,
     taskId: taskRun.taskId,
