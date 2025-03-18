@@ -7,6 +7,8 @@ import {
   WorkflowRunCompletedEvent,
   WorkflowRunFailedEvent,
   WorkflowTaskReadyEvent,
+  WorkflowTaskCompletedEvent,
+  WorkflowTaskFailedEvent,
   EventType,
 } from "./types";
 
@@ -124,6 +126,39 @@ export class EventFactory {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
       type: EventType.WORKFLOW_TASK_READY,
+      ...params,
+    };
+  }
+
+  /**
+   * Creates a WorkflowTaskCompletedEvent.
+   */
+  static createWorkflowTaskCompletedEvent(params: {
+    taskId: string;
+    workflowRunId: string;
+    taskType: string;
+    outputs: any[];
+  }): WorkflowTaskCompletedEvent {
+    return {
+      id: crypto.randomUUID(),
+      timestamp: new Date().toISOString(),
+      type: EventType.WORKFLOW_TASK_COMPLETED,
+      ...params,
+    };
+  }
+
+  /**
+   * Creates a WorkflowTaskFailedEvent.
+   */
+  static createWorkflowTaskFailedEvent(params: {
+    taskId: string;
+    workflowRunId: string;
+    error: string;
+  }): WorkflowTaskFailedEvent {
+    return {
+      id: crypto.randomUUID(),
+      timestamp: new Date().toISOString(),
+      type: EventType.WORKFLOW_TASK_FAILED,
       ...params,
     };
   }

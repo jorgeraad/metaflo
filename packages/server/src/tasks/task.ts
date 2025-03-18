@@ -9,12 +9,23 @@ export { Value, ParameterMapping, TaskConfig } from "../../../shared/types";
 export type InputParameterMapping = ParameterMapping;
 export type OutputParameterMapping = ParameterMapping;
 
+/**
+ * Context information for task execution
+ */
+export interface TaskContext {
+  /** The workflow run ID this task is executing within */
+  workflowRunId: string;
+  /** Optional parent task run ID for nested tasks */
+  parentTaskRunId?: string;
+}
+
 export abstract class Task<
   TInputs extends TaskInput = TaskInput,
   TOutputs extends TaskOutput = TaskOutput,
 > {
   private validator: TaskValidator;
   private eventEmitter: EventEmitter;
+  private context?: TaskContext;
 
   constructor(
     readonly id: string,
@@ -30,10 +41,30 @@ export abstract class Task<
 
   abstract run(inputs: TInputs): Promise<TOutputs>;
 
+  /**
+   * Set execution context for the task
+   */
+  setContext(context: TaskContext): void {
+    this.context = context;
+  }
+
+  /**
+   * Get the current workflow run ID, or "unknown" if not set
+   */
+  getWorkflowRunId(): string {
+    return this.context?.workflowRunId || "unknown";
+  }
+
+  /**
+   * Get the parent task run ID if available
+   */
+  getParentTaskRunId(): string | undefined {
+    return this.context?.parentTaskRunId;
+  }
+
   async execute(availableValues: Map<string, Value>): Promise<Value[]> {
-    // Extract the workflow run ID from the available values if present
-    const workflowRunId =
-      (availableValues.get("__workflowRunId__")?.value as string) || "unknown";
+    // Use the context's workflow run ID if available
+    const workflowRunId = this.getWorkflowRunId();
 
     // Emit task started event
     await this.eventEmitter.emit(
@@ -45,6 +76,7 @@ export abstract class Task<
           inputs: this.inputParameterMappings,
           outputs: this.outputParameterMappings,
         },
+        parentTaskRunId: this.getParentTaskRunId(),
       })
     );
 
