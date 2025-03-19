@@ -115,12 +115,6 @@ export type QueryWorkflowRunsArgs = {
   workflowId: Scalars['ID']['input'];
 };
 
-export enum RunStatus {
-  Completed = 'COMPLETED',
-  Failed = 'FAILED',
-  Running = 'RUNNING'
-}
-
 export type TaskRun = {
   __typename?: 'TaskRun';
   children?: Maybe<Array<TaskRun>>;
@@ -214,7 +208,7 @@ export type WorkflowRun = {
   initiatedBy?: Maybe<User>;
   output?: Maybe<Scalars['JSON']['output']>;
   startedAt: Scalars['String']['output'];
-  status: RunStatus;
+  status: TaskStatus;
   tasks: Array<TaskRun>;
   workflowId: Scalars['ID']['output'];
 };

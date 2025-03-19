@@ -1,6 +1,6 @@
 import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
 import { WorkflowTaskInput, WorkflowTaskOutput } from "./workflow_schemas";
-import { TaskType, Value, RunStatus } from "../../../../shared/types";
+import { TaskType, Value, TaskStatus } from "../../../../shared/types";
 import * as crypto from "crypto";
 import { db } from "../../db/database";
 
@@ -62,7 +62,7 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
       const workflowRun = {
         id: workflowRunId,
         workflowId: "embedded-workflow",
-        status: "RUNNING" as RunStatus,
+        status: "RUNNING" as TaskStatus,
         startedAt: new Date().toISOString(),
         tasks: [],
         parentWorkflowRunId:

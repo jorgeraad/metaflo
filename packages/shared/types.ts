@@ -12,12 +12,6 @@ export enum TaskType {
   WORKFLOW = "WORKFLOW",
 }
 
-export enum RunStatus {
-  RUNNING = "RUNNING",
-  COMPLETED = "COMPLETED",
-  FAILED = "FAILED",
-}
-
 export enum TaskStatus {
   PENDING = "PENDING",
   RUNNING = "RUNNING",

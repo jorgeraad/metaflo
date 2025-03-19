@@ -3,52 +3,12 @@
  */
 
 import {
-  RunStatus as GraphQLRunStatus,
   TaskStatus as GraphQLTaskStatus,
   WorkflowRun as GraphQLWorkflowRun,
   TaskRun as GraphQLTaskRun,
 } from "./generated/graphql";
 
-import {
-  RunStatus,
-  TaskStatus,
-  TaskType,
-  TaskRun,
-} from "../../../shared/types";
-
-/**
- * Maps database run status to GraphQL run status
- */
-export function mapRunStatus(status: RunStatus): GraphQLRunStatus {
-  // Map between enum values
-  switch (status) {
-    case RunStatus.RUNNING:
-      return GraphQLRunStatus.Running;
-    case RunStatus.COMPLETED:
-      return GraphQLRunStatus.Completed;
-    case RunStatus.FAILED:
-      return GraphQLRunStatus.Failed;
-    default:
-      return GraphQLRunStatus.Running;
-  }
-}
-
-/**
- * Maps GraphQL run status to database run status
- */
-export function mapRunStatusToDb(status: GraphQLRunStatus): RunStatus {
-  // Map between enum values
-  switch (status) {
-    case GraphQLRunStatus.Running:
-      return RunStatus.RUNNING;
-    case GraphQLRunStatus.Completed:
-      return RunStatus.COMPLETED;
-    case GraphQLRunStatus.Failed:
-      return RunStatus.FAILED;
-    default:
-      return RunStatus.RUNNING;
-  }
-}
+import { TaskStatus, TaskType, TaskRun } from "../../../shared/types";
 
 /**
  * Maps database task status to GraphQL task status
@@ -116,12 +76,7 @@ export function mapWorkflowRun(workflowTaskRun: TaskRun): GraphQLWorkflowRun {
   return {
     id: workflowTaskRun.id,
     workflowId: workflowTaskRun.taskId,
-    status:
-      workflowTaskRun.status === TaskStatus.COMPLETED
-        ? GraphQLRunStatus.Completed
-        : workflowTaskRun.status === TaskStatus.FAILED
-          ? GraphQLRunStatus.Failed
-          : GraphQLRunStatus.Running,
+    status: mapTaskStatus(workflowTaskRun.status),
     startedAt: workflowTaskRun.startedAt || "",
     completedAt: workflowTaskRun.completedAt || null,
     output: workflowTaskRun.output || null,
@@ -140,12 +95,7 @@ export function mapWorkflowRunToDb(workflowRun: GraphQLWorkflowRun): TaskRun {
     taskId: workflowRun.workflowId,
     taskType: TaskType.WORKFLOW,
     rootTaskRunId: workflowRun.id, // Workflow is its own root
-    status:
-      workflowRun.status === GraphQLRunStatus.Completed
-        ? TaskStatus.COMPLETED
-        : workflowRun.status === GraphQLRunStatus.Failed
-          ? TaskStatus.FAILED
-          : TaskStatus.RUNNING,
+    status: mapTaskStatusToDb(workflowRun.status),
     startedAt: workflowRun.startedAt,
     completedAt: workflowRun.completedAt || undefined,
     output: workflowRun.output || undefined,

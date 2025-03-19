@@ -7,7 +7,7 @@ import { Input, Select } from '../components/FormControls';
 import WorkflowRunsList from '../components/WorkflowRunsList';
 import RefreshButton from '../components/RefreshButton';
 import './WorkflowRunsPage.css';
-import { RunStatus, useGetWorkflowRunsQuery } from '../generated/graphql';
+import { TaskStatus, useGetWorkflowRunsQuery } from '../generated/graphql';
 
 type WorkflowRunsParams = {
     workflowId: string;
@@ -20,11 +20,12 @@ const WorkflowRunsPage = ({ params }: { params: WorkflowRunsParams }) => {
     const [endDate, setEndDate] = useState<string>('');
 
     // Convert string status to RunStatus enum
-    const getStatusEnum = (statusStr: string): RunStatus | undefined => {
+    const getStatusEnum = (statusStr: string): TaskStatus | undefined => {
         if (statusStr === 'all') return undefined;
-        if (statusStr === 'completed') return RunStatus.Completed;
-        if (statusStr === 'failed') return RunStatus.Failed;
-        if (statusStr === 'running') return RunStatus.Running;
+        if (statusStr === 'pending') return TaskStatus.Pending;
+        if (statusStr === 'completed') return TaskStatus.Completed;
+        if (statusStr === 'failed') return TaskStatus.Failed;
+        if (statusStr === 'running') return TaskStatus.Running;
         return undefined;
     };
 

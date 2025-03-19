@@ -90,19 +90,13 @@ type TaskRun {
 type WorkflowRun {
   id: ID!
   workflowId: ID!
-  status: RunStatus!
+  status: TaskStatus!
   startedAt: String!
   completedAt: String
   output: JSON
   error: String
   tasks: [TaskRun!]!
   initiatedBy: User
-}
-
-enum RunStatus {
-  RUNNING
-  COMPLETED
-  FAILED
 }
 
 enum TaskStatus {

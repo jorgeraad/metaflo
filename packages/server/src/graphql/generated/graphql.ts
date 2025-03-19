@@ -115,12 +115,6 @@ export type QueryWorkflowRunsArgs = {
   workflowId: Scalars['ID']['input'];
 };
 
-export enum RunStatus {
-  Completed = 'COMPLETED',
-  Failed = 'FAILED',
-  Running = 'RUNNING'
-}
-
 export type TaskRun = {
   __typename?: 'TaskRun';
   children?: Maybe<Array<TaskRun>>;
@@ -214,7 +208,7 @@ export type WorkflowRun = {
   initiatedBy?: Maybe<User>;
   output?: Maybe<Scalars['JSON']['output']>;
   startedAt: Scalars['String']['output'];
-  status: RunStatus;
+  status: TaskStatus;
   tasks: Array<TaskRun>;
   workflowId: Scalars['ID']['output'];
 };
@@ -309,7 +303,6 @@ export type ResolversTypes = ResolversObject<{
   ParameterMapping: ResolverTypeWrapper<ParameterMapping>;
   ParameterMappingInput: ParameterMappingInput;
   Query: ResolverTypeWrapper<{}>;
-  RunStatus: RunStatus;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   TaskRun: ResolverTypeWrapper<TaskRun>;
   TaskStatus: TaskStatus;
@@ -443,7 +436,7 @@ export type WorkflowRunResolvers<ContextType = Context, ParentType extends Resol
   initiatedBy?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   output?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
   startedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
-  status?: Resolver<ResolversTypes['RunStatus'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['TaskStatus'], ParentType, ContextType>;
   tasks?: Resolver<Array<ResolversTypes['TaskRun']>, ParentType, ContextType>;
   workflowId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;

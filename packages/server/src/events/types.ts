@@ -7,17 +7,6 @@ export enum EventType {
   TASK_STARTED = "TASK_STARTED",
   TASK_COMPLETED = "TASK_COMPLETED",
   TASK_FAILED = "TASK_FAILED",
-
-  // Legacy workflow events - kept for backward compatibility with existing event handlers
-  // These should not be used in new code and will be removed in a future version
-  /** @deprecated Use TASK_STARTED instead */
-  WORKFLOW_RUN_STARTED = "WORKFLOW_RUN_STARTED",
-  /** @deprecated Use TASK_COMPLETED instead */
-  WORKFLOW_RUN_COMPLETED = "WORKFLOW_RUN_COMPLETED",
-  /** @deprecated Use TASK_FAILED instead */
-  WORKFLOW_RUN_FAILED = "WORKFLOW_RUN_FAILED",
-  /** @deprecated Use TASK_READY instead */
-  WORKFLOW_TASK_READY = "WORKFLOW_TASK_READY",
 }
 
 export interface Event {
@@ -123,54 +112,3 @@ export type TaskEvent =
  * Union type of all events in the system
  */
 export type SystemEvent = TaskEvent;
-
-// LEGACY TYPES BELOW - DEPRECATED
-
-/**
- * @deprecated Use TaskStartedEvent instead
- */
-export interface WorkflowRunStartedEvent extends Event {
-  type: EventType.WORKFLOW_RUN_STARTED;
-  workflowRunId: string;
-  workflowId: string;
-  inputs: any[];
-}
-
-/**
- * @deprecated Use TaskCompletedEvent instead
- */
-export interface WorkflowRunCompletedEvent extends Event {
-  type: EventType.WORKFLOW_RUN_COMPLETED;
-  workflowRunId: string;
-  outputs: any[];
-  duration: string;
-}
-
-/**
- * @deprecated Use TaskFailedEvent instead
- */
-export interface WorkflowRunFailedEvent extends Event {
-  type: EventType.WORKFLOW_RUN_FAILED;
-  workflowRunId: string;
-  error: string;
-}
-
-/**
- * @deprecated Use TaskReadyEvent instead
- */
-export interface WorkflowTaskReadyEvent extends Event {
-  type: EventType.WORKFLOW_TASK_READY;
-  taskId: string;
-  workflowRunId: string;
-  taskType: string;
-  parentTaskRunId?: string;
-}
-
-/**
- * @deprecated Use TaskEvent instead
- */
-export type WorkflowEvent =
-  | WorkflowRunStartedEvent
-  | WorkflowRunCompletedEvent
-  | WorkflowRunFailedEvent
-  | WorkflowTaskReadyEvent;
