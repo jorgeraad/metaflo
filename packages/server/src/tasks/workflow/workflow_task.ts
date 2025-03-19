@@ -2,7 +2,6 @@ import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
 import { WorkflowTaskInput, WorkflowTaskOutput } from "./workflow_schemas";
 import { TaskType, Value, RunStatus } from "../../../../shared/types";
 import * as crypto from "crypto";
-import { EventBus, EventFactory, EventType } from "../../events";
 import { db } from "../../db/database";
 
 /**
@@ -13,8 +12,7 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
   constructor(
     id: string,
     inputParameterMappings: InputParameterMapping[],
-    outputParameterMappings: OutputParameterMapping[],
-    private readonly eventBus: EventBus
+    outputParameterMappings: OutputParameterMapping[]
   ) {
     super(id, inputParameterMappings, outputParameterMappings);
   }
@@ -46,13 +44,6 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         // Listen for workflow completion event
         const completeHandler = async (event: any) => {
           if (event.workflowRunId === workflowRunId) {
-            // Remove event listeners to prevent memory leaks
-            this.eventBus.off(
-              EventType.WORKFLOW_RUN_COMPLETED,
-              completeHandler
-            );
-            this.eventBus.off(EventType.WORKFLOW_RUN_FAILED, failHandler);
-
             // Resolve with the workflow outputs
             resolve(event.outputs || []);
           }
@@ -61,21 +52,10 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         // Listen for workflow failure event
         const failHandler = async (event: any) => {
           if (event.workflowRunId === workflowRunId) {
-            // Remove event listeners to prevent memory leaks
-            this.eventBus.off(
-              EventType.WORKFLOW_RUN_COMPLETED,
-              completeHandler
-            );
-            this.eventBus.off(EventType.WORKFLOW_RUN_FAILED, failHandler);
-
             // Reject with the error
             reject(new Error(event.error));
           }
         };
-
-        // Register event handlers
-        this.eventBus.on(EventType.WORKFLOW_RUN_COMPLETED, completeHandler);
-        this.eventBus.on(EventType.WORKFLOW_RUN_FAILED, failHandler);
       });
 
       // Create a workflow run entry in the database with parent reference
@@ -98,15 +78,6 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
 
       console.log(
         `[WorkflowTask ${this.id}] Created nested workflow run ${workflowRunId} with parent ${parentWorkflowRunId}`
-      );
-
-      // Emit workflow run started event
-      await this.eventBus.emit(
-        EventFactory.createWorkflowRunStartedEvent({
-          workflowRunId: workflowRunId,
-          workflowId: "embedded-workflow",
-          inputs: workflowInputs,
-        })
       );
 
       // Wait for the workflow to complete

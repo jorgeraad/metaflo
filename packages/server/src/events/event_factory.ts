@@ -1,11 +1,8 @@
 import * as crypto from "crypto";
 import {
+  TaskReadyEvent,
   TaskStartedEvent,
   TaskCompletedEvent,
-  WorkflowRunStartedEvent,
-  WorkflowRunCompletedEvent,
-  WorkflowRunFailedEvent,
-  WorkflowTaskReadyEvent,
   TaskFailedEvent,
   EventType,
 } from "./types";
@@ -14,6 +11,23 @@ import {
  * Factory class for creating properly structured events.
  */
 export class EventFactory {
+  /**
+   * Creates a TaskReadyEvent.
+   */
+  static createTaskReadyEvent(params: {
+    taskId: string;
+    workflowRunId: string;
+    taskType: string;
+    parentTaskRunId?: string;
+  }): TaskReadyEvent {
+    return {
+      id: crypto.randomUUID(),
+      timestamp: new Date().toISOString(),
+      type: EventType.TASK_READY,
+      ...params,
+    };
+  }
+
   /**
    * Creates a TaskStartedEvent.
    */
@@ -62,70 +76,6 @@ export class EventFactory {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
       type: EventType.TASK_FAILED,
-      ...params,
-    };
-  }
-
-  /**
-   * Creates a WorkflowRunStartedEvent.
-   */
-  static createWorkflowRunStartedEvent(params: {
-    workflowRunId: string;
-    workflowId: string;
-    inputs: any[];
-  }): WorkflowRunStartedEvent {
-    return {
-      id: crypto.randomUUID(),
-      timestamp: new Date().toISOString(),
-      type: EventType.WORKFLOW_RUN_STARTED,
-      ...params,
-    };
-  }
-
-  /**
-   * Creates a WorkflowRunCompletedEvent.
-   */
-  static createWorkflowRunCompletedEvent(params: {
-    workflowRunId: string;
-    outputs: any[];
-    duration: string;
-  }): WorkflowRunCompletedEvent {
-    return {
-      id: crypto.randomUUID(),
-      timestamp: new Date().toISOString(),
-      type: EventType.WORKFLOW_RUN_COMPLETED,
-      ...params,
-    };
-  }
-
-  /**
-   * Creates a WorkflowRunFailedEvent.
-   */
-  static createWorkflowRunFailedEvent(params: {
-    workflowRunId: string;
-    error: string;
-  }): WorkflowRunFailedEvent {
-    return {
-      id: crypto.randomUUID(),
-      timestamp: new Date().toISOString(),
-      type: EventType.WORKFLOW_RUN_FAILED,
-      ...params,
-    };
-  }
-
-  /**
-   * Creates a WorkflowTaskReadyEvent.
-   */
-  static createWorkflowTaskReadyEvent(params: {
-    taskId: string;
-    workflowRunId: string;
-    taskType: string;
-    parentTaskRunId?: string;
-  }): WorkflowTaskReadyEvent {
-    return {
-      id: crypto.randomUUID(),
-      timestamp: new Date().toISOString(),
-      type: EventType.WORKFLOW_TASK_READY,
       ...params,
     };
   }

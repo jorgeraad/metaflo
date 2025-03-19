@@ -3,17 +3,21 @@
  */
 export enum EventType {
   // Task events
+  TASK_READY = "TASK_READY",
   TASK_STARTED = "TASK_STARTED",
   TASK_COMPLETED = "TASK_COMPLETED",
   TASK_FAILED = "TASK_FAILED",
 
-  // Workflow events
+  // Legacy workflow events - kept for backward compatibility with existing event handlers
+  // These should not be used in new code and will be removed in a future version
+  /** @deprecated Use TASK_STARTED instead */
   WORKFLOW_RUN_STARTED = "WORKFLOW_RUN_STARTED",
+  /** @deprecated Use TASK_COMPLETED instead */
   WORKFLOW_RUN_COMPLETED = "WORKFLOW_RUN_COMPLETED",
+  /** @deprecated Use TASK_FAILED instead */
   WORKFLOW_RUN_FAILED = "WORKFLOW_RUN_FAILED",
+  /** @deprecated Use TASK_READY instead */
   WORKFLOW_TASK_READY = "WORKFLOW_TASK_READY",
-
-  // Add other event types here as needed
 }
 
 export interface Event {
@@ -25,6 +29,25 @@ export interface Event {
 
   /** Type of the event for routing */
   type: EventType;
+}
+
+/**
+ * Event emitted when a task is ready to be executed.
+ */
+export interface TaskReadyEvent extends Event {
+  type: EventType.TASK_READY;
+
+  /** ID of the task that is ready to be executed */
+  taskId: string;
+
+  /** ID of the workflow run this task belongs to */
+  workflowRunId: string;
+
+  /** Type of the task */
+  taskType: string;
+
+  /** Optional parent task run ID for nested tasks */
+  parentTaskRunId?: string;
 }
 
 /**
@@ -90,82 +113,64 @@ export interface TaskFailedEvent extends Event {
 /**
  * Union type of all task-related events
  */
-export type TaskEvent = TaskStartedEvent | TaskCompletedEvent | TaskFailedEvent;
+export type TaskEvent =
+  | TaskReadyEvent
+  | TaskStartedEvent
+  | TaskCompletedEvent
+  | TaskFailedEvent;
 
 /**
- * Event emitted when a workflow run has started.
+ * Union type of all events in the system
+ */
+export type SystemEvent = TaskEvent;
+
+// LEGACY TYPES BELOW - DEPRECATED
+
+/**
+ * @deprecated Use TaskStartedEvent instead
  */
 export interface WorkflowRunStartedEvent extends Event {
   type: EventType.WORKFLOW_RUN_STARTED;
-
-  /** ID of the workflow run that started */
   workflowRunId: string;
-
-  /** ID of the workflow definition */
   workflowId: string;
-
-  /** Input values for the workflow */
   inputs: any[];
 }
 
 /**
- * Event emitted when a workflow run has completed successfully.
+ * @deprecated Use TaskCompletedEvent instead
  */
 export interface WorkflowRunCompletedEvent extends Event {
   type: EventType.WORKFLOW_RUN_COMPLETED;
-
-  /** ID of the workflow run that completed */
   workflowRunId: string;
-
-  /** Output values produced by the workflow */
   outputs: any[];
-
-  /** Duration of the workflow run in milliseconds */
   duration: string;
 }
 
 /**
- * Event emitted when a workflow run has failed.
+ * @deprecated Use TaskFailedEvent instead
  */
 export interface WorkflowRunFailedEvent extends Event {
   type: EventType.WORKFLOW_RUN_FAILED;
-
-  /** ID of the workflow run that failed */
   workflowRunId: string;
-
-  /** Error message or reason for the failure */
   error: string;
 }
 
 /**
- * Event emitted when a task is ready to be executed in a workflow.
+ * @deprecated Use TaskReadyEvent instead
  */
 export interface WorkflowTaskReadyEvent extends Event {
   type: EventType.WORKFLOW_TASK_READY;
-
-  /** ID of the task that is ready to be executed */
   taskId: string;
-
-  /** ID of the workflow run this task belongs to */
   workflowRunId: string;
-
-  /** Type of the task */
   taskType: string;
-
-  /** Optional parent task run ID for nested tasks */
   parentTaskRunId?: string;
 }
 
 /**
- * Union type of all workflow-related events
+ * @deprecated Use TaskEvent instead
  */
 export type WorkflowEvent =
   | WorkflowRunStartedEvent
   | WorkflowRunCompletedEvent
   | WorkflowRunFailedEvent
   | WorkflowTaskReadyEvent;
-
-/**
- * Union type of all events in the system
- */
-export type SystemEvent = TaskEvent | WorkflowEvent;

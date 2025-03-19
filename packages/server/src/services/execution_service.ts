@@ -9,9 +9,9 @@ import {
   EventBus,
   EventFactory,
   EventType,
-  WorkflowTaskReadyEvent,
   TaskCompletedEvent,
   TaskFailedEvent,
+  TaskReadyEvent,
 } from "../events";
 import { WorkflowState } from "../workflows/workflow_state";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
@@ -25,11 +25,8 @@ export class ExecutionService {
     private readonly eventBus: EventBus,
     private readonly workflowValidator: WorkflowValidator
   ) {
-    // Register event handlers for workflow execution
-    this.eventBus.on(
-      EventType.WORKFLOW_TASK_READY,
-      this.handleTaskReady.bind(this)
-    );
+    // Register for unified task events
+    this.eventBus.on(EventType.TASK_READY, this.handleTaskReady.bind(this));
 
     this.eventBus.on(
       EventType.TASK_COMPLETED,
@@ -37,95 +34,12 @@ export class ExecutionService {
     );
 
     this.eventBus.on(EventType.TASK_FAILED, this.handleTaskFailed.bind(this));
-
-    // Register event handlers for workflow completion/failure
-    this.eventBus.on(
-      EventType.WORKFLOW_RUN_COMPLETED,
-      this.handleWorkflowCompleted.bind(this)
-    );
-
-    this.eventBus.on(
-      EventType.WORKFLOW_RUN_FAILED,
-      this.handleWorkflowFailed.bind(this)
-    );
-  }
-
-  /**
-   * Handle workflow completed events by updating the database
-   */
-  private async handleWorkflowCompleted(event: any): Promise<void> {
-    try {
-      // Get the existing task run that represents the workflow
-      const taskRun = await db.getTaskRun(event.workflowRunId);
-      if (!taskRun) {
-        console.warn(`Task run ${event.workflowRunId} not found in database`);
-        return;
-      }
-
-      // Update status and completion time
-      taskRun.status = TaskStatus.COMPLETED;
-      taskRun.completedAt = new Date().toISOString();
-      taskRun.output = event.outputs;
-
-      // Calculate duration for logging purposes
-      let durationMs = 0;
-      if (taskRun.startedAt) {
-        const startDate = new Date(taskRun.startedAt);
-        const endDate = new Date(taskRun.completedAt);
-        durationMs = endDate.getTime() - startDate.getTime();
-        console.log(`Workflow execution took ${durationMs}ms`);
-      }
-
-      // Update the task run in the database
-      await db.updateTaskRun(event.workflowRunId, taskRun);
-
-      console.log(
-        `Updated task run ${event.workflowRunId} to COMPLETED status`
-      );
-    } catch (error) {
-      console.error(`Error updating task run ${event.workflowRunId}:`, error);
-    }
-  }
-
-  /**
-   * Handle workflow failed events by updating the database
-   */
-  private async handleWorkflowFailed(event: any): Promise<void> {
-    try {
-      // Get the existing task run that represents the workflow
-      const taskRun = await db.getTaskRun(event.workflowRunId);
-      if (!taskRun) {
-        console.warn(`Task run ${event.workflowRunId} not found in database`);
-        return;
-      }
-
-      // Update status and completion time
-      taskRun.status = TaskStatus.FAILED;
-      taskRun.completedAt = new Date().toISOString();
-      taskRun.error = event.error;
-
-      // Calculate duration for logging purposes
-      let durationMs = 0;
-      if (taskRun.startedAt) {
-        const startDate = new Date(taskRun.startedAt);
-        const endDate = new Date(taskRun.completedAt);
-        durationMs = endDate.getTime() - startDate.getTime();
-        console.log(`Failed workflow execution took ${durationMs}ms`);
-      }
-
-      // Update the task run in the database
-      await db.updateTaskRun(event.workflowRunId, taskRun);
-
-      console.log(`Updated task run ${event.workflowRunId} to FAILED status`);
-    } catch (error) {
-      console.error(`Error updating task run ${event.workflowRunId}:`, error);
-    }
   }
 
   /**
    * Handles task ready events, which are emitted when a task is ready to be executed.
    */
-  private async handleTaskReady(event: WorkflowTaskReadyEvent): Promise<void> {
+  private async handleTaskReady(event: TaskReadyEvent): Promise<void> {
     const workflowState = this.activeWorkflows.get(event.workflowRunId);
     if (!workflowState) {
       console.warn(
@@ -166,6 +80,41 @@ export class ExecutionService {
       `[ExecutionService] Task ${event.taskId} completed in workflow run ${event.workflowRunId}`
     );
 
+    // If this is a workflow-level task completion, update the task run
+    if (event.taskId === event.workflowRunId) {
+      try {
+        // Get the existing task run that represents the workflow
+        const taskRun = await db.getTaskRun(event.workflowRunId);
+        if (!taskRun) {
+          console.warn(`Task run ${event.workflowRunId} not found in database`);
+          return;
+        }
+
+        // Update status and completion time
+        taskRun.status = TaskStatus.COMPLETED;
+        taskRun.completedAt = event.timestamp;
+        taskRun.output = event.outputs;
+
+        // Calculate duration for logging purposes
+        let durationMs = 0;
+        if (taskRun.startedAt) {
+          const startDate = new Date(taskRun.startedAt);
+          const endDate = new Date(taskRun.completedAt);
+          durationMs = endDate.getTime() - startDate.getTime();
+          console.log(`Workflow execution took ${durationMs}ms`);
+        }
+
+        // Update the task run in the database
+        await db.updateTaskRun(event.workflowRunId, taskRun);
+
+        console.log(
+          `Updated task run ${event.workflowRunId} to COMPLETED status`
+        );
+      } catch (error) {
+        console.error(`Error updating task run ${event.workflowRunId}:`, error);
+      }
+    }
+
     // Check if workflow is complete
     if (workflowState.isComplete()) {
       // If workflow is complete, remove it from active workflows
@@ -192,13 +141,48 @@ export class ExecutionService {
       `[ExecutionService] Task ${event.taskId} failed in workflow run ${event.workflowRunId}: ${event.error}`
     );
 
-    // Immediately fail the workflow when any task fails
-    await this.eventBus.emit(
-      EventFactory.createWorkflowRunFailedEvent({
-        workflowRunId: workflowState.workflowRunId,
-        error: `Workflow failed due to failed task: ${event.taskId} - ${event.error}`,
-      })
-    );
+    // If this is a workflow-level task failure, update the task run
+    if (event.taskId === event.workflowRunId) {
+      try {
+        // Get the existing task run that represents the workflow
+        const taskRun = await db.getTaskRun(event.workflowRunId);
+        if (!taskRun) {
+          console.warn(`Task run ${event.workflowRunId} not found in database`);
+          return;
+        }
+
+        // Update status and completion time
+        taskRun.status = TaskStatus.FAILED;
+        taskRun.completedAt = event.timestamp;
+        taskRun.error = event.error;
+
+        // Calculate duration for logging purposes
+        let durationMs = 0;
+        if (taskRun.startedAt) {
+          const startDate = new Date(taskRun.startedAt);
+          const endDate = new Date(taskRun.completedAt);
+          durationMs = endDate.getTime() - startDate.getTime();
+          console.log(`Failed workflow execution took ${durationMs}ms`);
+        }
+
+        // Update the task run in the database
+        await db.updateTaskRun(event.workflowRunId, taskRun);
+
+        console.log(`Updated task run ${event.workflowRunId} to FAILED status`);
+      } catch (error) {
+        console.error(`Error updating task run ${event.workflowRunId}:`, error);
+      }
+    } else {
+      // For non-workflow task failures, fail the workflow
+      await this.eventBus.emit(
+        EventFactory.createTaskFailedEvent({
+          taskId: workflowState.workflowRunId, // Use workflow ID as task ID for root task
+          workflowRunId: workflowState.workflowRunId,
+          taskType: TaskType.WORKFLOW,
+          error: `Workflow failed due to failed task: ${event.taskId} - ${event.error}`,
+        })
+      );
+    }
 
     // Remove from active workflows
     this.activeWorkflows.delete(event.workflowRunId);
@@ -307,15 +291,19 @@ export class ExecutionService {
     for (const task of readyTasks) {
       // Find the task definition from the config
       const taskDef = workflowState.getTaskDefinition(task.id);
+      const taskType = taskDef?.type || "unknown";
+      const params = {
+        taskId: task.id,
+        workflowRunId: workflowState.workflowRunId,
+        taskType: taskType,
+        parentTaskRunId:
+          task.id !== workflowState.workflowRunId
+            ? workflowState.workflowRunId
+            : undefined,
+      };
 
-      // Emit task ready event to signal that this task can be executed
-      this.eventBus.emit(
-        EventFactory.createWorkflowTaskReadyEvent({
-          taskId: task.id,
-          workflowRunId: workflowState.workflowRunId,
-          taskType: taskDef?.type || "unknown",
-        })
-      );
+      // Emit task ready event
+      this.eventBus.emit(EventFactory.createTaskReadyEvent(params));
     }
   }
 
@@ -329,21 +317,24 @@ export class ExecutionService {
       // Get final outputs
       const outputs = workflowState.getOutputs();
 
-      // Emit workflow completed event
+      // Emit task completion event for the workflow itself
       await this.eventBus.emit(
-        EventFactory.createWorkflowRunCompletedEvent({
+        EventFactory.createTaskCompletedEvent({
+          taskId: workflowState.workflowRunId, // Use workflow ID as task ID for root task
           workflowRunId: workflowState.workflowRunId,
+          taskType: TaskType.WORKFLOW,
           outputs: outputs,
-          duration: "0", // Duration is calculated in the handleWorkflowCompleted method
         })
       );
     } catch (error) {
       console.error(`[ExecutionService] Error completing workflow:`, error);
 
-      // Emit workflow failed event
+      // Emit task failure event for the workflow itself
       await this.eventBus.emit(
-        EventFactory.createWorkflowRunFailedEvent({
+        EventFactory.createTaskFailedEvent({
+          taskId: workflowState.workflowRunId, // Use workflow ID as task ID for root task
           workflowRunId: workflowState.workflowRunId,
+          taskType: TaskType.WORKFLOW,
           error: error instanceof Error ? error.message : String(error),
         })
       );
@@ -414,12 +405,17 @@ export class ExecutionService {
       // Store the workflow state in active workflows
       this.activeWorkflows.set(workflowRunId, workflowState);
 
-      // Emit workflow run started event
+      // Emit task started event for the workflow itself
       await this.eventBus.emit(
-        EventFactory.createWorkflowRunStartedEvent({
-          workflowRunId: taskRun.id,
-          workflowId: id,
-          inputs: inputs || [],
+        EventFactory.createTaskStartedEvent({
+          taskId: workflowRunId, // Root task ID is the same as workflowRunId
+          workflowRunId: workflowRunId,
+          taskType: TaskType.WORKFLOW,
+          taskConfig: {
+            inputs: workflowInputs,
+            // No output mappings for the root workflow task
+          },
+          // No parent task for the root workflow task
         })
       );
 
@@ -427,16 +423,21 @@ export class ExecutionService {
       const readyTasks = workflowState.findReadyTasks();
       for (const task of readyTasks) {
         const taskDef = workflowState.getTaskDefinition(task.id);
-        await this.eventBus.emit(
-          EventFactory.createWorkflowTaskReadyEvent({
-            taskId: task.id,
-            workflowRunId: taskRun.id,
-            taskType: taskDef?.type || "unknown",
-          })
-        );
+        const params = {
+          taskId: task.id,
+          workflowRunId: taskRun.id,
+          taskType: taskDef?.type || "unknown",
+          parentTaskRunId:
+            task.id !== workflowState.workflowRunId
+              ? workflowState.workflowRunId
+              : undefined,
+        };
+
+        // Emit task ready event
+        await this.eventBus.emit(EventFactory.createTaskReadyEvent(params));
       }
 
-      // Return the GraphQL version of the workflow run immediately
+      // Return the task run immediately
       return taskRun;
     } catch (error) {
       return this._handleExecutionError(error);

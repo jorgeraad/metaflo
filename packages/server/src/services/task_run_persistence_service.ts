@@ -4,9 +4,7 @@ import {
   TaskStartedEvent,
   TaskCompletedEvent,
   TaskFailedEvent,
-  WorkflowRunStartedEvent,
-  WorkflowRunCompletedEvent,
-  WorkflowRunFailedEvent,
+  TaskReadyEvent,
   EventType,
   EventFactory,
 } from "../events";
@@ -32,6 +30,7 @@ export class TaskRunPersistenceService {
    */
   private registerEventHandlers(): void {
     // Task lifecycle events
+    this.eventBus.on(EventType.TASK_READY, this.handleTaskReady.bind(this));
     this.eventBus.on(EventType.TASK_STARTED, this.handleTaskStarted.bind(this));
     this.eventBus.on(
       EventType.TASK_COMPLETED,
@@ -39,23 +38,20 @@ export class TaskRunPersistenceService {
     );
     this.eventBus.on(EventType.TASK_FAILED, this.handleTaskFailed.bind(this));
 
-    // Workflow lifecycle events
-    this.eventBus.on(
-      EventType.WORKFLOW_RUN_STARTED,
-      this.handleWorkflowRunStarted.bind(this)
-    );
-    this.eventBus.on(
-      EventType.WORKFLOW_RUN_COMPLETED,
-      this.handleWorkflowRunCompleted.bind(this)
-    );
-    this.eventBus.on(
-      EventType.WORKFLOW_RUN_FAILED,
-      this.handleWorkflowRunFailed.bind(this)
-    );
-
     console.log(
-      "[TaskRunPersistenceService] Registered event handlers for task and workflow lifecycle events"
+      "[TaskRunPersistenceService] Registered event handlers for task lifecycle events"
     );
+  }
+
+  /**
+   * Handles task ready events.
+   * No persistence action needed for ready events.
+   *
+   * @param event The task ready event
+   */
+  private async handleTaskReady(event: TaskReadyEvent): Promise<void> {
+    // No persistence action needed for ready events
+    // Tasks are not persisted until they actually start executing
   }
 
   /**
@@ -102,6 +98,35 @@ export class TaskRunPersistenceService {
         taskRun.parentTaskRunId
       );
 
+      // If this is a workflow-level task (no parent), create a workflow run entry as well
+      if (!event.parentTaskRunId && event.taskId === event.workflowRunId) {
+        console.log(
+          `[TaskRunPersistenceService] Creating workflow run entry for task ${event.taskId}`
+        );
+
+        // Create a workflow run entry in the database with minimal data
+        // This preserves backward compatibility with code expecting workflow runs
+        const workflowRun = {
+          id: event.workflowRunId,
+          workflowId: event.taskId, // The workflow ID is stored in the taskId
+          status: TaskStatus.RUNNING,
+          startedAt: event.timestamp,
+          tasks: [taskRun], // Include this task run in the tasks array
+        };
+
+        // Try to get an existing workflow run first to avoid duplicate creation
+        const existingWorkflowRun = await db.getWorkflowRun(
+          event.workflowRunId
+        );
+        if (!existingWorkflowRun) {
+          await db.createWorkflowRun(
+            event.workflowRunId,
+            event.taskId,
+            workflowRun
+          );
+        }
+      }
+
       console.log(
         `[TaskRunPersistenceService] Created task run ${taskRunId} with root ${rootTaskRunId}`
       );
@@ -143,6 +168,24 @@ export class TaskRunPersistenceService {
       console.log(
         `[TaskRunPersistenceService] Updated task ${event.taskId} with status COMPLETED`
       );
+
+      // If this is a workflow-level task (taskId === workflowRunId), update the workflow run too
+      if (event.taskId === event.workflowRunId) {
+        console.log(
+          `[TaskRunPersistenceService] Updating workflow run ${event.workflowRunId}`
+        );
+
+        // Get the workflow run
+        const workflowRun = await db.getWorkflowRun(event.workflowRunId);
+        if (workflowRun) {
+          // Update workflow run status
+          workflowRun.status = "COMPLETED";
+          workflowRun.completedAt = event.timestamp;
+
+          // Ensure all task runs are associated with the workflow run
+          await this.ensureTasksAssociated(event.workflowRunId, workflowRun);
+        }
+      }
 
       // Check if this task has a parent, and if all siblings are complete
       if (taskRun.parentTaskRunId) {
@@ -251,6 +294,25 @@ export class TaskRunPersistenceService {
       console.log(
         `[TaskRunPersistenceService] Updated task ${event.taskId} with status FAILED`
       );
+
+      // If this is a workflow-level task (taskId === workflowRunId), update the workflow run too
+      if (event.taskId === event.workflowRunId) {
+        console.log(
+          `[TaskRunPersistenceService] Updating workflow run ${event.workflowRunId}`
+        );
+
+        // Get the workflow run
+        const workflowRun = await db.getWorkflowRun(event.workflowRunId);
+        if (workflowRun) {
+          // Update workflow run status
+          workflowRun.status = "FAILED";
+          workflowRun.completedAt = event.timestamp;
+          workflowRun.error = event.error;
+
+          // Ensure all task runs are associated with the workflow run
+          await this.ensureTasksAssociated(event.workflowRunId, workflowRun);
+        }
+      }
     } catch (error) {
       console.error(
         `[TaskRunPersistenceService] Error handling task failed event: ${error}`
@@ -277,48 +339,20 @@ export class TaskRunPersistenceService {
   }
 
   /**
-   * Handles workflow run started events.
+   * Ensures all task runs are properly associated with a workflow run.
    *
-   * @param event The workflow run started event
+   * @param workflowRunId The ID of the workflow run
+   * @param workflowRun The workflow run object
    */
-  private async handleWorkflowRunStarted(
-    event: WorkflowRunStartedEvent
+  private async ensureTasksAssociated(
+    workflowRunId: string,
+    workflowRun: any
   ): Promise<void> {
-    console.log(
-      `[TaskRunPersistenceService] Workflow run ${event.workflowRunId} started for workflow ${event.workflowId}`
-    );
-
-    // The workflow run was already created in the ExecutionService, so no need to create it here
-    // We could add additional processing if needed in the future
-  }
-
-  /**
-   * Handles workflow run completed events.
-   *
-   * @param event The workflow run completed event
-   */
-  private async handleWorkflowRunCompleted(
-    event: WorkflowRunCompletedEvent
-  ): Promise<void> {
-    console.log(
-      `[TaskRunPersistenceService] Workflow run ${event.workflowRunId} completed`
-    );
-
     try {
-      // Get the workflow run
-      const workflowRun = await db.getWorkflowRun(event.workflowRunId);
-      if (!workflowRun) {
-        console.warn(
-          `[TaskRunPersistenceService] Workflow run ${event.workflowRunId} not found when processing completion`
-        );
-        return;
-      }
-
       // Get all task runs for this workflow run
-      const taskRuns = await db.listTaskRuns(event.workflowRunId);
+      const taskRuns = await db.listTaskRuns(workflowRunId);
 
       // Ensure the workflow run has all task runs properly associated
-      // This is a defensive measure in case some tasks weren't properly associated during execution
       if (taskRuns.length > 0) {
         // Check if each task run is in the workflow run tasks array
         if (!workflowRun.tasks) {
@@ -339,86 +373,22 @@ export class TaskRunPersistenceService {
             workflowTaskIds.add(taskRun.taskId); // Add to set to avoid duplicates
             updated = true;
             console.log(
-              `[TaskRunPersistenceService] Added missing task ${taskRun.taskId} to workflow run ${event.workflowRunId}`
+              `[TaskRunPersistenceService] Added missing task ${taskRun.taskId} to workflow run ${workflowRunId}`
             );
           }
         }
 
         // Update the workflow run if changes were made
         if (updated) {
-          await db.updateWorkflowRun(event.workflowRunId, workflowRun);
+          await db.updateWorkflowRun(workflowRunId, workflowRun);
           console.log(
-            `[TaskRunPersistenceService] Updated workflow run ${event.workflowRunId} to include all task runs`
+            `[TaskRunPersistenceService] Updated workflow run ${workflowRunId} to include all task runs`
           );
         }
       }
     } catch (error) {
       console.error(
-        `[TaskRunPersistenceService] Error handling workflow run completed event: ${error}`
-      );
-    }
-  }
-
-  /**
-   * Handles workflow run failed events.
-   *
-   * @param event The workflow run failed event
-   */
-  private async handleWorkflowRunFailed(
-    event: WorkflowRunFailedEvent
-  ): Promise<void> {
-    console.log(
-      `[TaskRunPersistenceService] Workflow run ${event.workflowRunId} failed: ${event.error}`
-    );
-
-    try {
-      // Similar to completed event, ensure all task runs are properly associated
-      const workflowRun = await db.getWorkflowRun(event.workflowRunId);
-      if (!workflowRun) {
-        console.warn(
-          `[TaskRunPersistenceService] Workflow run ${event.workflowRunId} not found when processing failure`
-        );
-        return;
-      }
-
-      // Get all task runs for this workflow run
-      const taskRuns = await db.listTaskRuns(event.workflowRunId);
-
-      // Ensure the workflow run has all task runs properly associated
-      if (taskRuns.length > 0) {
-        if (!workflowRun.tasks) {
-          workflowRun.tasks = [];
-        }
-
-        const workflowTaskIds = new Set(
-          workflowRun.tasks
-            .filter((t: TaskRun) => t && t.taskId) // Ensure we only consider valid tasks
-            .map((t: TaskRun) => t.taskId)
-        );
-
-        let updated = false;
-        for (const taskRun of taskRuns) {
-          // Only add the task if its taskId is not already in the workflow
-          if (taskRun.taskId && !workflowTaskIds.has(taskRun.taskId)) {
-            workflowRun.tasks.push(taskRun);
-            workflowTaskIds.add(taskRun.taskId); // Add to set to avoid duplicates
-            updated = true;
-            console.log(
-              `[TaskRunPersistenceService] Added missing task ${taskRun.taskId} to workflow run ${event.workflowRunId}`
-            );
-          }
-        }
-
-        if (updated) {
-          await db.updateWorkflowRun(event.workflowRunId, workflowRun);
-          console.log(
-            `[TaskRunPersistenceService] Updated workflow run ${event.workflowRunId} to include all task runs`
-          );
-        }
-      }
-    } catch (error) {
-      console.error(
-        `[TaskRunPersistenceService] Error handling workflow run failed event: ${error}`
+        `[TaskRunPersistenceService] Error ensuring tasks associated: ${error}`
       );
     }
   }

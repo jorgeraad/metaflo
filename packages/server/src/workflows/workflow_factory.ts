@@ -24,12 +24,7 @@ export class TaskFactory {
       case TaskType.LOOP:
         return new LoopTask(config.id, config.inputs, config.outputs);
       case TaskType.WORKFLOW:
-        return new WorkflowTask(
-          config.id,
-          config.inputs,
-          config.outputs,
-          this.eventBus
-        );
+        return new WorkflowTask(config.id, config.inputs, config.outputs);
       default:
         throw new Error(`Unknown task type: ${config.type}`);
     }
