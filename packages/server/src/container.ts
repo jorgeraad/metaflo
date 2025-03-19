@@ -34,21 +34,19 @@ class Container {
     this._taskFactory = new TaskFactory(this.eventBus);
     this._workflowService = new WorkflowService();
 
-    // Create services with dependencies
-    this._serviceManager = new ServiceManager(this.eventBus);
-    await this._serviceManager.initialize();
-
-    // Get task execution service from service manager
-    this._taskExecutionService = this._serviceManager.getTaskExecutionService();
-
-    // Create execution service with all dependencies
-    this._executionService = new ExecutionService(
-      this.taskFactory,
-      this.taskExecutionService,
+    // Create service manager with dependencies from container
+    this._serviceManager = new ServiceManager(
       this.eventBus,
-      this.serviceManager,
+      this.taskFactory,
       this.workflowValidator
     );
+
+    // Initialize service manager first
+    await this._serviceManager.initialize();
+
+    // Get services from service manager
+    this._taskExecutionService = this._serviceManager.getTaskExecutionService();
+    this._executionService = this._serviceManager.getExecutionService();
 
     this._initialized = true;
     console.log("Container initialized successfully");
@@ -89,7 +87,11 @@ class Container {
    */
   get serviceManager(): ServiceManager {
     if (!this._serviceManager) {
-      this._serviceManager = new ServiceManager(this.eventBus);
+      this._serviceManager = new ServiceManager(
+        this.eventBus,
+        this.taskFactory,
+        this.workflowValidator
+      );
     }
     return this._serviceManager;
   }

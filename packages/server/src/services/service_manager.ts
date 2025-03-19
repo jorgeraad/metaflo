@@ -1,8 +1,11 @@
-import { EventBus } from "../events";
+import { EventBus, EventType } from "../events";
 import { TaskRunPersistenceService } from "./task_run_persistence_service";
 import { WorkflowRunPersistenceService } from "./workflow_run_persistence_service";
 import { db } from "../db/database";
 import { TaskExecutionService } from "./task_execution_service";
+import { ExecutionService } from "./execution_service";
+import { TaskFactory } from "../workflows/workflow_factory";
+import { WorkflowValidator } from "../workflows/validation/workflow_validator";
 /**
  * Manages the lifecycle and initialization of all application services.
  */
@@ -11,8 +14,13 @@ export class ServiceManager {
   private workflowRunPersistenceService: WorkflowRunPersistenceService | null =
     null;
   private taskExecutionService: TaskExecutionService | null = null;
+  private executionService: ExecutionService | null = null;
 
-  constructor(private readonly eventBus: EventBus) {}
+  constructor(
+    private readonly eventBus: EventBus,
+    private readonly taskFactory: TaskFactory,
+    private readonly workflowValidator: WorkflowValidator
+  ) {}
 
   /**
    * Initializes all services and ensures they are properly registered.
@@ -24,7 +32,7 @@ export class ServiceManager {
     await db.initialize();
     console.log("Database initialized");
 
-    // Initialize services
+    // Initialize services using injected dependencies
     this.taskRunPersistenceService = new TaskRunPersistenceService(
       this.eventBus
     );
@@ -32,6 +40,15 @@ export class ServiceManager {
       this.eventBus
     );
     this.taskExecutionService = new TaskExecutionService(this.eventBus);
+    this.executionService = new ExecutionService(
+      this.taskFactory,
+      this.taskExecutionService,
+      this.eventBus,
+      this.workflowValidator
+    );
+
+    // Give a small delay to ensure all event handlers are registered
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
     console.log("Services initialized");
 
@@ -43,22 +60,21 @@ export class ServiceManager {
    * Logs the status of all event handlers for diagnostic purposes.
    */
   public logEventHandlerStatus(): void {
-    const eventTypes = [
-      "TASK_STARTED",
-      "TASK_COMPLETED",
-      "TASK_FAILED",
-      "WORKFLOW_RUN_STARTED",
-      "WORKFLOW_RUN_COMPLETED",
-      "WORKFLOW_RUN_FAILED",
-    ];
+    // Get all possible event types from the enum
+    const eventTypes = Object.values(EventType);
 
     console.log("Event handler registration:");
-    for (const eventType of eventTypes) {
-      // @ts-ignore - eventBus._handlers is private but useful for diagnostics
-      const handlers = this.eventBus._handlers?.[eventType] || [];
-      console.log(`${eventType}: ${handlers.length} handler(s) registered`);
 
-      if (handlers.length === 0) {
+    // Use the public API to get registered event types
+    const registeredTypes = this.eventBus.getRegisteredEventTypes();
+
+    for (const eventType of eventTypes) {
+      const isRegistered = registeredTypes.includes(eventType);
+      console.log(
+        `${eventType}: ${isRegistered ? "1" : "0"} handler(s) registered`
+      );
+
+      if (!isRegistered) {
         console.warn(`⚠️ No handlers registered for ${eventType}`);
       }
     }
@@ -175,5 +191,14 @@ export class ServiceManager {
       );
     }
     return this.taskExecutionService;
+  }
+
+  getExecutionService(): ExecutionService {
+    if (!this.executionService) {
+      throw new Error(
+        "ExecutionService not initialized. Call initialize() first."
+      );
+    }
+    return this.executionService;
   }
 }

@@ -250,6 +250,3 @@ export class TaskRunPersistenceService {
     }
   }
 }
-
-// Export class only, not singleton instance
-// The ServiceManager will create and manage the instance

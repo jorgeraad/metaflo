@@ -15,7 +15,6 @@ import {
   WorkflowTaskReadyEvent,
   TaskCompletedEvent,
 } from "../events";
-import { ServiceManager } from "./service_manager";
 import { WorkflowState } from "../workflows/workflow_state";
 import { TaskExecutionService } from "./task_execution_service";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
@@ -27,7 +26,6 @@ export class ExecutionService {
     private readonly taskFactory: TaskFactory,
     private readonly taskExecutionService: TaskExecutionService,
     private readonly eventBus: EventBus,
-    private readonly serviceManager: ServiceManager,
     private readonly workflowValidator: WorkflowValidator
   ) {
     // Register event handlers
@@ -40,16 +38,6 @@ export class ExecutionService {
       EventType.TASK_COMPLETED,
       this.handleTaskCompleted.bind(this)
     );
-
-    // Ensure the services are initialized through ServiceManager
-    try {
-      serviceManager.getTaskRunPersistenceService();
-      serviceManager.getWorkflowRunPersistenceService();
-    } catch (error) {
-      console.warn(
-        "[ExecutionService] Services not initialized. Make sure ServiceManager.initialize() is called before using ExecutionService."
-      );
-    }
   }
 
   /**

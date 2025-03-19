@@ -190,6 +190,3 @@ export class WorkflowRunPersistenceService {
     }
   }
 }
-
-// Export class only, not singleton instance
-// The ServiceManager will create and manage the instance

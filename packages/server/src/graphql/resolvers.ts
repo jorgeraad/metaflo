@@ -2,7 +2,6 @@ import { Resolvers } from "./generated/graphql";
 import { container } from "../container";
 import { db } from "../db/database";
 import { mapTaskRun } from "./mappers";
-import { TaskRun as DbTaskRun } from "shared/types";
 
 export const resolvers: Resolvers = {
   Query: {
