@@ -1,6 +1,5 @@
 import { Task } from "../tasks/task";
 import { WorkflowConfig, Value, ParameterMapping } from "../../../shared/types";
-import { workflowValidator } from "./validation/workflow_validator";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
 
 export class WorkflowState {

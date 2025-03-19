@@ -1,16 +1,11 @@
 import { Task, TaskContext } from "../tasks/task";
 import { WorkflowState } from "../workflows/workflow_state";
-import { EventBus, EventFactory, eventBus, EventType } from "../events";
-import { serviceManager } from "./service_manager";
+import { EventBus, EventFactory, EventType } from "../events";
 import { db } from "../db/database";
 import { RunStatus } from "../../../shared/types";
 
 export class TaskExecutionService {
-  private eventBus: EventBus;
-
-  constructor(customEventBus?: EventBus) {
-    this.eventBus = customEventBus || eventBus;
-
+  constructor(private readonly eventBus: EventBus) {
     // Register listener for workflow completion events to update DB
     this.eventBus.on(
       EventType.WORKFLOW_RUN_COMPLETED,
@@ -246,6 +241,3 @@ export class TaskExecutionService {
     }
   }
 }
-
-// Export a singleton instance
-export const taskExecutionService = new TaskExecutionService(eventBus);

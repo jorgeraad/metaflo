@@ -1,26 +1,21 @@
 import { Resolvers } from "./generated/graphql";
-import { workflowService } from "../services/workflow_service";
-import { executionService } from "../services/execution_service";
-import { TaskFactory } from "../workflows/workflow_factory";
+import { container } from "../container";
 import { db } from "../db/database";
 import { mapTaskRun } from "./mappers";
 import { TaskRun as DbTaskRun } from "shared/types";
 
-// Instantiate the workflow factory here since it's used in resolvers
-const taskFactory = new TaskFactory();
-
 export const resolvers: Resolvers = {
   Query: {
     workflows: async () => {
-      return workflowService.listWorkflows();
+      return container.workflowService.listWorkflows();
     },
     workflow: async (_, { id }) => {
-      return workflowService.getWorkflow(id);
+      return container.workflowService.getWorkflow(id);
     },
     workflowRuns: async (_, { workflowId, status, startDate, endDate }) => {
       // Convert the enum to a string if present
       const statusStr = status ? status.toString() : undefined;
-      return workflowService.listWorkflowRuns(
+      return container.workflowService.listWorkflowRuns(
         workflowId,
         statusStr,
         startDate || undefined,
@@ -28,22 +23,22 @@ export const resolvers: Resolvers = {
       );
     },
     workflowRun: async (_, { workflowId, runId }) => {
-      return workflowService.getWorkflowRun(runId);
+      return container.workflowService.getWorkflowRun(runId);
     },
   },
   Mutation: {
     createWorkflow: async (_, { input }) => {
-      return workflowService.createWorkflow(input);
+      return container.workflowService.createWorkflow(input);
     },
     updateWorkflow: async (_, { id, input }) => {
-      return workflowService.updateWorkflow(id, input);
+      return container.workflowService.updateWorkflow(id, input);
     },
     deleteWorkflow: async (_, { id }) => {
-      return workflowService.deleteWorkflow(id);
+      return container.workflowService.deleteWorkflow(id);
     },
     runWorkflow: async (_, { id, inputs }) => {
       // Ensure we always pass an array to the service
-      return executionService.executeWorkflow(id, inputs || []);
+      return container.executionService.executeWorkflow(id, inputs || []);
     },
   },
   TaskRun: {

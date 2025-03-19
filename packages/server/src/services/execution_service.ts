@@ -11,24 +11,25 @@ import * as crypto from "crypto";
 import {
   EventBus,
   EventFactory,
-  eventBus,
   EventType,
   WorkflowTaskReadyEvent,
   TaskCompletedEvent,
 } from "../events";
-import { serviceManager } from "./service_manager";
+import { ServiceManager } from "./service_manager";
 import { WorkflowState } from "../workflows/workflow_state";
-import { taskExecutionService } from "./task_execution_service";
-import { workflowValidator } from "../workflows/validation/workflow_validator";
+import { TaskExecutionService } from "./task_execution_service";
+import { WorkflowValidator } from "../workflows/validation/workflow_validator";
 
-class ExecutionService {
-  private taskFactory = new TaskFactory();
-  private eventBus: EventBus;
+export class ExecutionService {
   private activeWorkflows: Map<string, WorkflowState> = new Map();
 
-  constructor(customEventBus?: EventBus) {
-    this.eventBus = customEventBus || eventBus;
-
+  constructor(
+    private readonly taskFactory: TaskFactory,
+    private readonly taskExecutionService: TaskExecutionService,
+    private readonly eventBus: EventBus,
+    private readonly serviceManager: ServiceManager,
+    private readonly workflowValidator: WorkflowValidator
+  ) {
     // Register event handlers
     this.eventBus.on(
       EventType.WORKFLOW_TASK_READY,
@@ -42,8 +43,8 @@ class ExecutionService {
 
     // Ensure the services are initialized through ServiceManager
     try {
-      serviceManager.taskRunPersistenceService;
-      serviceManager.workflowRunPersistenceService;
+      serviceManager.getTaskRunPersistenceService();
+      serviceManager.getWorkflowRunPersistenceService();
     } catch (error) {
       console.warn(
         "[ExecutionService] Services not initialized. Make sure ServiceManager.initialize() is called before using ExecutionService."
@@ -71,7 +72,7 @@ class ExecutionService {
     const task = workflowState.pendingTasks.get(event.taskId);
     if (task) {
       // Execute the task through the TaskExecutionService
-      await taskExecutionService.executeTask(task, workflowState);
+      await this.taskExecutionService.executeTask(task, workflowState);
     } else {
       console.warn(
         `[ExecutionService] Task ${event.taskId} not found in workflow run ${event.workflowRunId}`
@@ -137,8 +138,8 @@ class ExecutionService {
       }));
 
       // Validate workflow configuration and inputs
-      workflowValidator.validateWorkflow(workflow.workflowConfig);
-      workflowValidator.validateWorkflowInputs(
+      this.workflowValidator.validateWorkflow(workflow.workflowConfig);
+      this.workflowValidator.validateWorkflowInputs(
         workflowInputs,
         workflow.workflowConfig.inputs,
         workflow.workflowConfig.tasks
@@ -202,6 +203,3 @@ class ExecutionService {
     }
   }
 }
-
-// Export a singleton instance
-export const executionService = new ExecutionService(eventBus);

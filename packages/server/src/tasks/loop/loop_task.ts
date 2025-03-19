@@ -2,7 +2,6 @@ import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
 import { LoopTaskInput, LoopTaskOutput } from "./loop_schemas";
 import { LoopReferenceResolver } from "./loop_reference_resolver";
 import { TaskType, WorkflowConfig, Value } from "../../../../shared/types";
-import { taskFactory } from "../../workflows/workflow_factory";
 
 export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
   private referenceResolver: LoopReferenceResolver;

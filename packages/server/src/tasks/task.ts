@@ -1,8 +1,6 @@
 import { Value, ParameterMapping, TaskType } from "../../../shared/types";
 import { TaskInput, TaskOutput } from "../workflows/validation/task_schemas";
 import { TaskValidator } from "../workflows/validation/task_validator";
-import { EventEmitter, EventFactory } from "../events";
-import { eventBus } from "../events";
 
 export { Value, ParameterMapping, TaskConfig } from "../../../shared/types";
 
@@ -24,17 +22,14 @@ export abstract class Task<
   TOutputs extends TaskOutput = TaskOutput,
 > {
   private validator: TaskValidator;
-  private eventEmitter: EventEmitter;
   private context?: TaskContext;
 
   constructor(
     readonly id: string,
     readonly inputParameterMappings: InputParameterMapping[],
-    readonly outputParameterMappings: OutputParameterMapping[],
-    eventEmitter?: EventEmitter
+    readonly outputParameterMappings: OutputParameterMapping[]
   ) {
     this.validator = new TaskValidator(this.getTaskType(), this.id);
-    this.eventEmitter = eventEmitter || eventBus;
   }
 
   protected abstract getTaskType(): TaskType;

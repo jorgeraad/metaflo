@@ -3,7 +3,6 @@ import {
   WorkflowRunStartedEvent,
   WorkflowRunCompletedEvent,
   WorkflowRunFailedEvent,
-  eventBus,
   EventType,
 } from "../events";
 import { db } from "../db/database";
@@ -13,15 +12,12 @@ import { db } from "../db/database";
  * that task runs are properly associated with workflow runs.
  */
 export class WorkflowRunPersistenceService {
-  private eventBus: EventBus;
-
   /**
    * Creates a new WorkflowRunPersistenceService.
    *
    * @param eventBus The event bus to listen for events (defaults to global instance)
    */
-  constructor(customEventBus?: EventBus) {
-    this.eventBus = customEventBus || eventBus;
+  constructor(private readonly eventBus: EventBus) {
     this.registerEventHandlers();
   }
 

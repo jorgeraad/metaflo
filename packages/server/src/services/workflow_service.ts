@@ -3,7 +3,9 @@ import * as crypto from "crypto";
 import { mapWorkflowRun, mapTaskRun } from "../graphql/mappers";
 import { WorkflowRun, TaskRun } from "../graphql/generated/graphql";
 
-class WorkflowService {
+export class WorkflowService {
+  constructor() {}
+
   async listWorkflows() {
     const entries = await db.listWorkflows();
     return entries.map((entry) => JSON.parse(entry.workflow));
@@ -74,5 +76,3 @@ class WorkflowService {
     return entry ? mapWorkflowRun(entry) : null;
   }
 }
-
-export const workflowService = new WorkflowService();

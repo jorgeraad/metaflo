@@ -4,7 +4,6 @@ import {
   TaskStartedEvent,
   TaskCompletedEvent,
   TaskFailedEvent,
-  eventBus,
   EventType,
 } from "../events";
 import { db } from "../db/database";
@@ -15,15 +14,12 @@ import { TaskRun, TaskStatus } from "../../../shared/types";
  * based on task lifecycle events.
  */
 export class TaskRunPersistenceService {
-  private eventBus: EventBus;
-
   /**
    * Creates a new TaskRunPersistenceService.
    *
    * @param eventBus The event bus to listen for events (defaults to global instance)
    */
-  constructor(customEventBus?: EventBus) {
-    this.eventBus = customEventBus || eventBus;
+  constructor(private readonly eventBus: EventBus) {
     this.registerEventHandlers();
   }
 

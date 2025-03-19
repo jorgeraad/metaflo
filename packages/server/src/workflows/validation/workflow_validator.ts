@@ -159,6 +159,3 @@ export class WorkflowValidator {
     );
   }
 }
-
-// Export a singleton instance for easy use
-export const workflowValidator: WorkflowValidator = new WorkflowValidator();
