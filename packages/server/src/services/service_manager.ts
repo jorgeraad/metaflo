@@ -2,7 +2,6 @@ import { EventBus, EventType } from "../events";
 import { TaskRunPersistenceService } from "./task_run_persistence_service";
 import { WorkflowRunPersistenceService } from "./workflow_run_persistence_service";
 import { db } from "../db/database";
-import { TaskExecutionService } from "./task_execution_service";
 import { ExecutionService } from "./execution_service";
 import { TaskFactory } from "../workflows/workflow_factory";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
@@ -13,7 +12,6 @@ export class ServiceManager {
   private taskRunPersistenceService: TaskRunPersistenceService | null = null;
   private workflowRunPersistenceService: WorkflowRunPersistenceService | null =
     null;
-  private taskExecutionService: TaskExecutionService | null = null;
   private executionService: ExecutionService | null = null;
 
   constructor(
@@ -39,10 +37,8 @@ export class ServiceManager {
     this.workflowRunPersistenceService = new WorkflowRunPersistenceService(
       this.eventBus
     );
-    this.taskExecutionService = new TaskExecutionService(this.eventBus);
     this.executionService = new ExecutionService(
       this.taskFactory,
-      this.taskExecutionService,
       this.eventBus,
       this.workflowValidator
     );
@@ -182,15 +178,6 @@ export class ServiceManager {
       );
     }
     return this.workflowRunPersistenceService;
-  }
-
-  getTaskExecutionService(): TaskExecutionService {
-    if (!this.taskExecutionService) {
-      throw new Error(
-        "TaskExecutionService not initialized. Call initialize() first."
-      );
-    }
-    return this.taskExecutionService;
   }
 
   getExecutionService(): ExecutionService {

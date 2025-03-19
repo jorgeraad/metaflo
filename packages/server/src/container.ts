@@ -2,7 +2,6 @@ import { MemoryEventBus, EventBus } from "./events";
 import { WorkflowValidator } from "./workflows/validation/workflow_validator";
 import { TaskFactory } from "./workflows/workflow_factory";
 import { ServiceManager } from "./services/service_manager";
-import { TaskExecutionService } from "./services/task_execution_service";
 import { ExecutionService } from "./services/execution_service";
 import { WorkflowService } from "./services/workflow_service";
 
@@ -15,7 +14,6 @@ class Container {
   private _workflowValidator: WorkflowValidator | null = null;
   private _taskFactory: TaskFactory | null = null;
   private _serviceManager: ServiceManager | null = null;
-  private _taskExecutionService: TaskExecutionService | null = null;
   private _executionService: ExecutionService | null = null;
   private _workflowService: WorkflowService | null = null;
   private _initialized = false;
@@ -45,7 +43,6 @@ class Container {
     await this._serviceManager.initialize();
 
     // Get services from service manager
-    this._taskExecutionService = this._serviceManager.getTaskExecutionService();
     this._executionService = this._serviceManager.getExecutionService();
 
     this._initialized = true;
@@ -94,19 +91,6 @@ class Container {
       );
     }
     return this._serviceManager;
-  }
-
-  /**
-   * Get the task execution service instance
-   */
-  get taskExecutionService(): TaskExecutionService {
-    if (!this._taskExecutionService) {
-      if (!this._initialized) {
-        throw new Error("Container not initialized. Call initialize() first.");
-      }
-      throw new Error("TaskExecutionService not available");
-    }
-    return this._taskExecutionService;
   }
 
   /**
