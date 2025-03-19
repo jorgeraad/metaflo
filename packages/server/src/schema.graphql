@@ -3,11 +3,12 @@ type Query {
   workflow(id: ID!): Workflow
   workflowRuns(
     workflowId: ID!
-    status: RunStatus
+    status: TaskStatus
     startDate: String
     endDate: String
-  ): [WorkflowRun!]!
-  workflowRun(workflowId: ID!, runId: ID!): WorkflowRun
+  ): [TaskRun!]!
+  workflowRun(workflowId: ID!, runId: ID!): TaskRun
+  taskRun(id: ID!): TaskRun
   # User related queries
   me: User
   user(id: ID!): User
@@ -17,7 +18,7 @@ type Mutation {
   createWorkflow(input: CreateWorkflowInput!): Workflow!
   updateWorkflow(id: ID!, input: UpdateWorkflowInput!): Workflow!
   deleteWorkflow(id: ID!): Boolean!
-  runWorkflow(id: ID!, inputs: [WorkflowValueInput!]): WorkflowRun!
+  runWorkflow(id: ID!, inputs: [WorkflowValueInput!]): TaskRun!
   # User related mutations
   updateUser(input: UpdateUserInput!): User!
 }
@@ -65,6 +66,27 @@ type Workflow {
   collaborators: [User!]
 }
 
+# Consolidated TaskRun type that replaces both TaskRun and WorkflowRun
+type TaskRun {
+  id: ID!
+  taskId: ID!
+  taskType: String!
+  status: TaskStatus!
+  startedAt: String
+  completedAt: String
+  output: JSON
+  error: String
+  parentTaskRunId: ID
+  rootTaskRunId: ID!
+  # For UI convenience - computed fields
+  children: [TaskRun!]
+  isWorkflowRun: Boolean
+  # For backward compatibility with client code
+  tasks: [TaskRun!]
+  workflowId: ID
+}
+
+# Legacy WorkflowRun type for backward compatibility
 type WorkflowRun {
   id: ID!
   workflowId: ID!
@@ -74,21 +96,7 @@ type WorkflowRun {
   output: JSON
   error: String
   tasks: [TaskRun!]!
-  # User who initiated the run
   initiatedBy: User
-}
-
-type TaskRun {
-  id: ID!
-  taskId: ID!
-  workflowRunId: ID!
-  status: TaskStatus!
-  startedAt: String
-  completedAt: String
-  output: JSON
-  error: String
-  parentTaskRunId: ID
-  children: [TaskRun!]
 }
 
 enum RunStatus {

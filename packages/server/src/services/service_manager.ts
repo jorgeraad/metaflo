@@ -5,6 +5,7 @@ import { db } from "../db/database";
 import { ExecutionService } from "./execution_service";
 import { TaskFactory } from "../workflows/workflow_factory";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
+import { TaskRun } from "../../../shared/types";
 /**
  * Manages the lifecycle and initialization of all application services.
  */
@@ -126,7 +127,9 @@ export class ServiceManager {
 
           // Check for missing task runs in the workflow
           const workflowTaskIds = new Set(
-            workflowTasks.filter((t) => t && t.taskId).map((t) => t.taskId)
+            workflowTasks
+              .filter((t: TaskRun) => t && t.taskId)
+              .map((t: TaskRun) => t.taskId)
           );
 
           for (const taskRun of taskRuns) {
@@ -139,7 +142,9 @@ export class ServiceManager {
 
           // Check for tasks in workflow that have no task run
           const taskRunIds = new Set(
-            taskRuns.filter((tr) => tr && tr.taskId).map((tr) => tr.taskId)
+            taskRuns
+              .filter((tr: TaskRun) => tr && tr.taskId)
+              .map((tr: TaskRun) => tr.taskId)
           );
 
           for (const task of workflowTasks) {

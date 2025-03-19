@@ -28,7 +28,7 @@ export type Mutation = {
   __typename?: 'Mutation';
   createWorkflow: Workflow;
   deleteWorkflow: Scalars['Boolean']['output'];
-  runWorkflow: WorkflowRun;
+  runWorkflow: TaskRun;
   updateUser: User;
   updateWorkflow: Workflow;
 };
@@ -78,11 +78,17 @@ export type ParameterMappingInput = {
 export type Query = {
   __typename?: 'Query';
   me?: Maybe<User>;
+  taskRun?: Maybe<TaskRun>;
   user?: Maybe<User>;
   workflow?: Maybe<Workflow>;
-  workflowRun?: Maybe<WorkflowRun>;
-  workflowRuns: Array<WorkflowRun>;
+  workflowRun?: Maybe<TaskRun>;
+  workflowRuns: Array<TaskRun>;
   workflows: Array<Workflow>;
+};
+
+
+export type QueryTaskRunArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -105,7 +111,7 @@ export type QueryWorkflowRunArgs = {
 export type QueryWorkflowRunsArgs = {
   endDate?: InputMaybe<Scalars['String']['input']>;
   startDate?: InputMaybe<Scalars['String']['input']>;
-  status?: InputMaybe<RunStatus>;
+  status?: InputMaybe<TaskStatus>;
   workflowId: Scalars['ID']['input'];
 };
 
@@ -121,12 +127,16 @@ export type TaskRun = {
   completedAt?: Maybe<Scalars['String']['output']>;
   error?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
+  isWorkflowRun?: Maybe<Scalars['Boolean']['output']>;
   output?: Maybe<Scalars['JSON']['output']>;
   parentTaskRunId?: Maybe<Scalars['ID']['output']>;
+  rootTaskRunId: Scalars['ID']['output'];
   startedAt?: Maybe<Scalars['String']['output']>;
   status: TaskStatus;
   taskId: Scalars['ID']['output'];
-  workflowRunId: Scalars['ID']['output'];
+  taskType: Scalars['String']['output'];
+  tasks?: Maybe<Array<TaskRun>>;
+  workflowId?: Maybe<Scalars['ID']['output']>;
 };
 
 export enum TaskStatus {
@@ -233,13 +243,13 @@ export type GetWorkflowQuery = { __typename?: 'Query', workflow?: { __typename?:
 
 export type GetWorkflowRunsQueryVariables = Exact<{
   workflowId: Scalars['ID']['input'];
-  status?: InputMaybe<RunStatus>;
+  status?: InputMaybe<TaskStatus>;
   startDate?: InputMaybe<Scalars['String']['input']>;
   endDate?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 
-export type GetWorkflowRunsQuery = { __typename?: 'Query', workflowRuns: Array<{ __typename?: 'WorkflowRun', id: string, workflowId: string, status: RunStatus, startedAt: string, completedAt?: string | null }> };
+export type GetWorkflowRunsQuery = { __typename?: 'Query', workflowRuns: Array<{ __typename?: 'TaskRun', id: string, taskId: string, taskType: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, isWorkflowRun?: boolean | null }> };
 
 export type GetWorkflowRunQueryVariables = Exact<{
   workflowId: Scalars['ID']['input'];
@@ -247,7 +257,7 @@ export type GetWorkflowRunQueryVariables = Exact<{
 }>;
 
 
-export type GetWorkflowRunQuery = { __typename?: 'Query', workflowRun?: { __typename?: 'WorkflowRun', id: string, workflowId: string, status: RunStatus, startedAt: string, completedAt?: string | null, output?: any | null, error?: string | null, tasks: Array<{ __typename?: 'TaskRun', id: string, taskId: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null }> } | null };
+export type GetWorkflowRunQuery = { __typename?: 'Query', workflowRun?: { __typename?: 'TaskRun', id: string, taskId: string, taskType: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null, children?: Array<{ __typename?: 'TaskRun', id: string, taskId: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null }> | null, tasks?: Array<{ __typename?: 'TaskRun', id: string, taskId: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null }> | null } | null };
 
 export type CreateWorkflowMutationVariables = Exact<{
   input: CreateWorkflowInput;
@@ -277,7 +287,7 @@ export type RunWorkflowMutationVariables = Exact<{
 }>;
 
 
-export type RunWorkflowMutation = { __typename?: 'Mutation', runWorkflow: { __typename?: 'WorkflowRun', id: string, workflowId: string, status: RunStatus, startedAt: string, completedAt?: string | null, output?: any | null, error?: string | null, tasks: Array<{ __typename?: 'TaskRun', id: string, taskId: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null }> } };
+export type RunWorkflowMutation = { __typename?: 'Mutation', runWorkflow: { __typename?: 'TaskRun', id: string, taskId: string, taskType: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null, children?: Array<{ __typename?: 'TaskRun', id: string, taskId: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null }> | null } };
 
 
 export const GetWorkflowsDocument = gql`
@@ -400,7 +410,7 @@ export type GetWorkflowLazyQueryHookResult = ReturnType<typeof useGetWorkflowLaz
 export type GetWorkflowSuspenseQueryHookResult = ReturnType<typeof useGetWorkflowSuspenseQuery>;
 export type GetWorkflowQueryResult = Apollo.QueryResult<GetWorkflowQuery, GetWorkflowQueryVariables>;
 export const GetWorkflowRunsDocument = gql`
-    query GetWorkflowRuns($workflowId: ID!, $status: RunStatus, $startDate: String, $endDate: String) {
+    query GetWorkflowRuns($workflowId: ID!, $status: TaskStatus, $startDate: String, $endDate: String) {
   workflowRuns(
     workflowId: $workflowId
     status: $status
@@ -408,10 +418,12 @@ export const GetWorkflowRunsDocument = gql`
     endDate: $endDate
   ) {
     id
-    workflowId
+    taskId
+    taskType
     status
     startedAt
     completedAt
+    isWorkflowRun
   }
 }
     `;
@@ -455,12 +467,22 @@ export const GetWorkflowRunDocument = gql`
     query GetWorkflowRun($workflowId: ID!, $runId: ID!) {
   workflowRun(workflowId: $workflowId, runId: $runId) {
     id
-    workflowId
+    taskId
+    taskType
     status
     startedAt
     completedAt
     output
     error
+    children {
+      id
+      taskId
+      status
+      startedAt
+      completedAt
+      output
+      error
+    }
     tasks {
       id
       taskId
@@ -673,13 +695,14 @@ export const RunWorkflowDocument = gql`
     mutation RunWorkflow($id: ID!, $inputs: [WorkflowValueInput!]!) {
   runWorkflow(id: $id, inputs: $inputs) {
     id
-    workflowId
+    taskId
+    taskType
     status
     startedAt
     completedAt
     output
     error
-    tasks {
+    children {
       id
       taskId
       status

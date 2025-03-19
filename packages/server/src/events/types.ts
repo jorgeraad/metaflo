@@ -80,6 +80,9 @@ export interface TaskFailedEvent extends Event {
   /** ID of the workflow run this task belongs to */
   workflowRunId: string;
 
+  /** Type of the task */
+  taskType: string;
+
   /** Error message describing the failure */
   error: string;
 }

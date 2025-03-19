@@ -55,6 +55,7 @@ export class EventFactory {
   static createTaskFailedEvent(params: {
     taskId: string;
     workflowRunId: string;
+    taskType: string;
     error: string;
   }): TaskFailedEvent {
     return {

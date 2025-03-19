@@ -12,7 +12,7 @@ import {
 import {
   RunStatus,
   TaskStatus,
-  WorkflowRun,
+  TaskType,
   TaskRun,
 } from "../../../shared/types";
 
@@ -95,49 +95,61 @@ export function mapTaskRun(taskRun: TaskRun): GraphQLTaskRun {
   return {
     id: taskRun.id,
     taskId: taskRun.taskId,
-    workflowRunId: taskRun.workflowRunId,
+    taskType: taskRun.taskType,
     status: mapTaskStatus(taskRun.status),
     startedAt: taskRun.startedAt || null,
     completedAt: taskRun.completedAt || null,
     output: taskRun.output,
     error: taskRun.error || null,
     parentTaskRunId: taskRun.parentTaskRunId || null,
+    rootTaskRunId: taskRun.rootTaskRunId,
     children: [],
+    isWorkflowRun: taskRun.id === taskRun.rootTaskRunId, // A workflow run is its own root
   };
 }
 
 /**
- * Maps database workflow run to GraphQL workflow run
+ * Maps database task run to GraphQL workflow run
+ * (for the consolidated model where workflow runs are now task runs)
  */
-export function mapWorkflowRun(workflowRun: WorkflowRun): GraphQLWorkflowRun {
+export function mapWorkflowRun(workflowTaskRun: TaskRun): GraphQLWorkflowRun {
   return {
-    id: workflowRun.id,
-    workflowId: workflowRun.workflowId,
-    status: mapRunStatus(workflowRun.status),
-    startedAt: workflowRun.startedAt,
-    completedAt: workflowRun.completedAt || null,
-    output: workflowRun.output || null,
-    error: workflowRun.error || null,
-    tasks: workflowRun.tasks.map(mapTaskRun),
+    id: workflowTaskRun.id,
+    workflowId: workflowTaskRun.taskId,
+    status:
+      workflowTaskRun.status === TaskStatus.COMPLETED
+        ? GraphQLRunStatus.Completed
+        : workflowTaskRun.status === TaskStatus.FAILED
+          ? GraphQLRunStatus.Failed
+          : GraphQLRunStatus.Running,
+    startedAt: workflowTaskRun.startedAt || "",
+    completedAt: workflowTaskRun.completedAt || null,
+    output: workflowTaskRun.output || null,
+    error: workflowTaskRun.error || null,
+    tasks: [], // Will be populated by children resolver
     initiatedBy: null, // Not implemented yet
   };
 }
 
 /**
- * Maps GraphQL workflow run to database workflow run
+ * Maps GraphQL workflow run to database task run
  */
-export function mapWorkflowRunToDb(
-  workflowRun: GraphQLWorkflowRun
-): WorkflowRun {
+export function mapWorkflowRunToDb(workflowRun: GraphQLWorkflowRun): TaskRun {
   return {
     id: workflowRun.id,
-    workflowId: workflowRun.workflowId,
-    status: mapRunStatusToDb(workflowRun.status),
+    taskId: workflowRun.workflowId,
+    taskType: TaskType.WORKFLOW,
+    rootTaskRunId: workflowRun.id, // Workflow is its own root
+    status:
+      workflowRun.status === GraphQLRunStatus.Completed
+        ? TaskStatus.COMPLETED
+        : workflowRun.status === GraphQLRunStatus.Failed
+          ? TaskStatus.FAILED
+          : TaskStatus.RUNNING,
     startedAt: workflowRun.startedAt,
     completedAt: workflowRun.completedAt || undefined,
     output: workflowRun.output || undefined,
     error: workflowRun.error || undefined,
-    tasks: workflowRun.tasks?.map(mapTaskRunToDb) || [],
   };
 }
 
@@ -148,7 +160,8 @@ export function mapTaskRunToDb(taskRun: GraphQLTaskRun): TaskRun {
   return {
     id: taskRun.id,
     taskId: taskRun.taskId,
-    workflowRunId: taskRun.workflowRunId,
+    taskType: TaskType.LLM, // Default to LLM if not specified
+    rootTaskRunId: taskRun.rootTaskRunId,
     status: mapTaskStatusToDb(taskRun.status),
     startedAt: taskRun.startedAt || undefined,
     completedAt: taskRun.completedAt || undefined,

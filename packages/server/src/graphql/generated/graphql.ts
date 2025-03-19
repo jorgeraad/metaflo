@@ -28,7 +28,7 @@ export type Mutation = {
   __typename?: 'Mutation';
   createWorkflow: Workflow;
   deleteWorkflow: Scalars['Boolean']['output'];
-  runWorkflow: WorkflowRun;
+  runWorkflow: TaskRun;
   updateUser: User;
   updateWorkflow: Workflow;
 };
@@ -78,11 +78,17 @@ export type ParameterMappingInput = {
 export type Query = {
   __typename?: 'Query';
   me?: Maybe<User>;
+  taskRun?: Maybe<TaskRun>;
   user?: Maybe<User>;
   workflow?: Maybe<Workflow>;
-  workflowRun?: Maybe<WorkflowRun>;
-  workflowRuns: Array<WorkflowRun>;
+  workflowRun?: Maybe<TaskRun>;
+  workflowRuns: Array<TaskRun>;
   workflows: Array<Workflow>;
+};
+
+
+export type QueryTaskRunArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -105,7 +111,7 @@ export type QueryWorkflowRunArgs = {
 export type QueryWorkflowRunsArgs = {
   endDate?: InputMaybe<Scalars['String']['input']>;
   startDate?: InputMaybe<Scalars['String']['input']>;
-  status?: InputMaybe<RunStatus>;
+  status?: InputMaybe<TaskStatus>;
   workflowId: Scalars['ID']['input'];
 };
 
@@ -121,12 +127,16 @@ export type TaskRun = {
   completedAt?: Maybe<Scalars['String']['output']>;
   error?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
+  isWorkflowRun?: Maybe<Scalars['Boolean']['output']>;
   output?: Maybe<Scalars['JSON']['output']>;
   parentTaskRunId?: Maybe<Scalars['ID']['output']>;
+  rootTaskRunId: Scalars['ID']['output'];
   startedAt?: Maybe<Scalars['String']['output']>;
   status: TaskStatus;
   taskId: Scalars['ID']['output'];
-  workflowRunId: Scalars['ID']['output'];
+  taskType: Scalars['String']['output'];
+  tasks?: Maybe<Array<TaskRun>>;
+  workflowId?: Maybe<Scalars['ID']['output']>;
 };
 
 export enum TaskStatus {
@@ -348,7 +358,7 @@ export interface JsonScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes
 export type MutationResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = ResolversObject<{
   createWorkflow?: Resolver<ResolversTypes['Workflow'], ParentType, ContextType, RequireFields<MutationCreateWorkflowArgs, 'input'>>;
   deleteWorkflow?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteWorkflowArgs, 'id'>>;
-  runWorkflow?: Resolver<ResolversTypes['WorkflowRun'], ParentType, ContextType, RequireFields<MutationRunWorkflowArgs, 'id'>>;
+  runWorkflow?: Resolver<ResolversTypes['TaskRun'], ParentType, ContextType, RequireFields<MutationRunWorkflowArgs, 'id'>>;
   updateUser?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationUpdateUserArgs, 'input'>>;
   updateWorkflow?: Resolver<ResolversTypes['Workflow'], ParentType, ContextType, RequireFields<MutationUpdateWorkflowArgs, 'id' | 'input'>>;
 }>;
@@ -363,10 +373,11 @@ export type ParameterMappingResolvers<ContextType = Context, ParentType extends 
 
 export type QueryResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Query'] = ResolversParentTypes['Query']> = ResolversObject<{
   me?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  taskRun?: Resolver<Maybe<ResolversTypes['TaskRun']>, ParentType, ContextType, RequireFields<QueryTaskRunArgs, 'id'>>;
   user?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType, RequireFields<QueryUserArgs, 'id'>>;
   workflow?: Resolver<Maybe<ResolversTypes['Workflow']>, ParentType, ContextType, RequireFields<QueryWorkflowArgs, 'id'>>;
-  workflowRun?: Resolver<Maybe<ResolversTypes['WorkflowRun']>, ParentType, ContextType, RequireFields<QueryWorkflowRunArgs, 'runId' | 'workflowId'>>;
-  workflowRuns?: Resolver<Array<ResolversTypes['WorkflowRun']>, ParentType, ContextType, RequireFields<QueryWorkflowRunsArgs, 'workflowId'>>;
+  workflowRun?: Resolver<Maybe<ResolversTypes['TaskRun']>, ParentType, ContextType, RequireFields<QueryWorkflowRunArgs, 'runId' | 'workflowId'>>;
+  workflowRuns?: Resolver<Array<ResolversTypes['TaskRun']>, ParentType, ContextType, RequireFields<QueryWorkflowRunsArgs, 'workflowId'>>;
   workflows?: Resolver<Array<ResolversTypes['Workflow']>, ParentType, ContextType>;
 }>;
 
@@ -375,12 +386,16 @@ export type TaskRunResolvers<ContextType = Context, ParentType extends Resolvers
   completedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   error?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  isWorkflowRun?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
   output?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
   parentTaskRunId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  rootTaskRunId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   startedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   status?: Resolver<ResolversTypes['TaskStatus'], ParentType, ContextType>;
   taskId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-  workflowRunId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  taskType?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  tasks?: Resolver<Maybe<Array<ResolversTypes['TaskRun']>>, ParentType, ContextType>;
+  workflowId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 

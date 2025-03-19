@@ -9,7 +9,11 @@ export const workflows = pgTable(
     modifiedAt: timestamp("modified_at", { withTimezone: true }).notNull(),
     workflow: json("workflow").notNull(), // Storing workflow as JSON
   },
-  (table) => [{ ifNotExists: true }]
+  (table) => {
+    return {
+      ifNotExists: true,
+    };
+  }
 );
 
 // Define types for our table

@@ -1,22 +1,12 @@
 import { DatabaseInterface, WorkflowEntry } from "../../database";
-import { WorkflowRun, TaskRun, RunStatus, TaskStatus } from "shared/types";
+import { TaskRun, TaskStatus, TaskType } from "../../../../../shared/types";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { eq } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import postgres from "postgres";
 
 // Import schema from separate files
-import {
-  workflows,
-  workflowRuns,
-  taskRuns,
-  WorkflowDb,
-  WorkflowInsert,
-  WorkflowRunDb,
-  WorkflowRunInsert,
-  TaskRunDb,
-  TaskRunInsert,
-} from "./schema";
+import { workflows, taskRuns, TaskRunDb, TaskRunInsert } from "./schema";
 
 /**
  * PostgreSQL database implementation using Drizzle ORM
@@ -164,35 +154,15 @@ export class PostgresDatabase implements DatabaseInterface {
         throw new Error(`Workflow with ID ${id} not found`);
       }
 
-      // Using a transaction to ensure all related records are deleted atomically
-      await this.db.transaction(async (tx) => {
-        // Delete related task runs first
-        await tx
-          .delete(taskRuns)
-          .where(
-            eq(
-              taskRuns.workflowRunId,
-              tx
-                .select({ id: workflowRuns.id })
-                .from(workflowRuns)
-                .where(eq(workflowRuns.workflowId, id))
-                .limit(1)
-            )
-          );
+      // Delete the workflow
+      const deleted = await this.db
+        .delete(workflows)
+        .where(eq(workflows.id, id))
+        .returning();
 
-        // Delete related workflow runs
-        await tx.delete(workflowRuns).where(eq(workflowRuns.workflowId, id));
-
-        // Delete the workflow
-        const deleted = await tx
-          .delete(workflows)
-          .where(eq(workflows.id, id))
-          .returning();
-
-        if (!deleted.length) {
-          throw new Error("Failed to delete workflow");
-        }
-      });
+      if (!deleted.length) {
+        throw new Error("Failed to delete workflow");
+      }
     } catch (error) {
       console.error("Error deleting workflow:", error);
       throw new Error(`Failed to delete workflow: ${(error as Error).message}`);
@@ -215,129 +185,14 @@ export class PostgresDatabase implements DatabaseInterface {
     }
   }
 
-  // Workflow run operations
-  async createWorkflowRun(
-    id: string,
-    workflowId: string,
-    run: WorkflowRun
-  ): Promise<WorkflowRun> {
-    try {
-      const now = new Date();
+  // CONSOLIDATED TASK RUN OPERATIONS
 
-      // Create a new workflow run with properly structured data
-      const result = await this.db
-        .insert(workflowRuns)
-        .values({
-          id,
-          workflowId,
-          status: run.status,
-          createdAt: now,
-          startedAt: run.startedAt ? new Date(run.startedAt) : now,
-          completedAt: run.completedAt ? new Date(run.completedAt) : null,
-          output: run.output || null,
-          error: run.error || null,
-          additionalData: null,
-        })
-        .returning();
-
-      if (!result.length) {
-        throw new Error(`Failed to create workflow run: ${id}`);
-      }
-
-      // Return the original run object as expected by the interface
-      return run;
-    } catch (error) {
-      console.error("Error creating workflow run:", error);
-      throw error;
-    }
-  }
-
-  async updateWorkflowRun(id: string, run: WorkflowRun): Promise<WorkflowRun> {
-    try {
-      // Update the workflow run with structured data
-      const result = await this.db
-        .update(workflowRuns)
-        .set({
-          status: run.status,
-          startedAt: run.startedAt ? new Date(run.startedAt) : undefined,
-          completedAt: run.completedAt ? new Date(run.completedAt) : null,
-          output: run.output || null,
-          error: run.error || null,
-        })
-        .where(eq(workflowRuns.id, id))
-        .returning();
-
-      if (!result.length) {
-        throw new Error(`Failed to update workflow run: ${id}`);
-      }
-
-      // Return the updated run object
-      return run;
-    } catch (error) {
-      console.error("Error updating workflow run:", error);
-      throw error;
-    }
-  }
-
-  async getWorkflowRun(id: string): Promise<WorkflowRun | null> {
-    try {
-      const result = await this.db
-        .select()
-        .from(workflowRuns)
-        .where(eq(workflowRuns.id, id));
-
-      if (!result.length) {
-        return null;
-      }
-
-      // Fetch associated task runs for this workflow run
-      const taskRunsResult = await this.db
-        .select()
-        .from(taskRuns)
-        .where(eq(taskRuns.workflowRunId, id));
-
-      // Build a complete WorkflowRun object from the DB data
-      return this.buildWorkflowRunFromDb(result[0], taskRunsResult);
-    } catch (error) {
-      console.error("Error getting workflow run:", error);
-      throw error;
-    }
-  }
-
-  async listWorkflowRuns(workflowId: string): Promise<WorkflowRun[]> {
-    try {
-      const result = await this.db
-        .select()
-        .from(workflowRuns)
-        .where(eq(workflowRuns.workflowId, workflowId));
-
-      // For each workflow run, get its associated task runs and build the complete objects
-      const workflowRunsList: WorkflowRun[] = [];
-
-      for (const workflowRunDb of result) {
-        const taskRunsResult = await this.db
-          .select()
-          .from(taskRuns)
-          .where(eq(taskRuns.workflowRunId, workflowRunDb.id));
-
-        const fullRun = this.buildWorkflowRunFromDb(
-          workflowRunDb,
-          taskRunsResult
-        );
-        workflowRunsList.push(fullRun);
-      }
-
-      return workflowRunsList;
-    } catch (error) {
-      console.error("Error listing workflow runs:", error);
-      throw error;
-    }
-  }
-
-  // Task run operations
+  /**
+   * Create a new task run
+   */
   async createTaskRun(
     id: string,
-    workflowRunId: string,
+    rootTaskRunId: string,
     taskId: string,
     run: TaskRun,
     parentTaskRunId?: string
@@ -345,130 +200,221 @@ export class PostgresDatabase implements DatabaseInterface {
     try {
       const now = new Date();
 
-      // Create a new task run with structured data
-      const result = await this.db
+      const taskRunInsert: TaskRunInsert = {
+        id,
+        taskId,
+        taskType: run.taskType,
+        rootTaskRunId,
+        parentTaskRunId,
+        status: run.status,
+        createdAt: now,
+        startedAt: run.startedAt ? new Date(run.startedAt) : undefined,
+        completedAt: run.completedAt ? new Date(run.completedAt) : undefined,
+        output: run.output,
+        error: run.error,
+        additionalData: {},
+      };
+
+      const inserted = await this.db
         .insert(taskRuns)
-        .values({
-          id,
-          workflowRunId,
-          taskId,
-          parentTaskRunId: parentTaskRunId || null,
-          status: run.status,
-          createdAt: now,
-          startedAt: run.startedAt ? new Date(run.startedAt) : null,
-          completedAt: run.completedAt ? new Date(run.completedAt) : null,
-          output: run.output || null,
-          error: run.error || null,
-          additionalData: null,
-        })
+        .values(taskRunInsert)
         .returning();
 
-      if (!result.length) {
-        throw new Error(`Failed to create task run: ${id}`);
+      if (!inserted.length) {
+        throw new Error("Failed to insert task run, no rows returned");
       }
 
-      // Return the original task run
-      return run;
+      return this.buildTaskRunFromDb(inserted[0]);
     } catch (error) {
       console.error("Error creating task run:", error);
-      throw error;
+      throw new Error(`Failed to create task run: ${(error as Error).message}`);
     }
   }
 
+  /**
+   * Update an existing task run
+   */
   async updateTaskRun(id: string, run: TaskRun): Promise<TaskRun> {
     try {
-      // Update the task run with structured data
-      const result = await this.db
+      const updated = await this.db
         .update(taskRuns)
         .set({
           status: run.status,
-          startedAt: run.startedAt ? new Date(run.startedAt) : null,
-          completedAt: run.completedAt ? new Date(run.completedAt) : null,
-          output: run.output || null,
-          error: run.error || null,
+          startedAt: run.startedAt ? new Date(run.startedAt) : undefined,
+          completedAt: run.completedAt ? new Date(run.completedAt) : undefined,
+          output: run.output,
+          error: run.error,
         })
         .where(eq(taskRuns.id, id))
         .returning();
 
-      if (!result.length) {
-        throw new Error(`Failed to update task run: ${id}`);
+      if (!updated.length) {
+        throw new Error(`Task run with ID ${id} not found`);
       }
 
-      // Return the updated task run
-      return run;
+      return this.buildTaskRunFromDb(updated[0]);
     } catch (error) {
       console.error("Error updating task run:", error);
-      throw error;
+      throw new Error(`Failed to update task run: ${(error as Error).message}`);
     }
   }
 
+  /**
+   * Get a task run by ID
+   */
   async getTaskRun(id: string): Promise<TaskRun | null> {
     try {
-      const result = await this.db
+      const results = await this.db
         .select()
         .from(taskRuns)
         .where(eq(taskRuns.id, id));
 
-      if (!result.length) {
+      if (results.length === 0) {
         return null;
       }
 
-      // Build a TaskRun object from the DB data
-      return this.buildTaskRunFromDb(result[0]);
+      return this.buildTaskRunFromDb(results[0]);
     } catch (error) {
-      console.error("Error getting task run:", error);
-      throw error;
+      console.error("Error retrieving task run:", error);
+      throw new Error(
+        `Failed to retrieve task run: ${(error as Error).message}`
+      );
     }
   }
 
-  async listTaskRuns(workflowRunId: string): Promise<TaskRun[]> {
+  /**
+   * List all task runs for a given root task run ID
+   */
+  async listTaskRuns(rootTaskRunId: string): Promise<TaskRun[]> {
     try {
-      const result = await this.db
+      const results = await this.db
         .select()
         .from(taskRuns)
-        .where(eq(taskRuns.workflowRunId, workflowRunId));
+        .where(eq(taskRuns.rootTaskRunId, rootTaskRunId));
 
-      return result.map((row) => this.buildTaskRunFromDb(row));
+      return results.map((row) => this.buildTaskRunFromDb(row));
     } catch (error) {
       console.error("Error listing task runs:", error);
-      throw error;
+      throw new Error(`Failed to list task runs: ${(error as Error).message}`);
     }
   }
 
-  // Helper methods for mapping between DB and interface formats
-  private buildWorkflowRunFromDb(
-    dbRun: WorkflowRunDb,
-    taskRunsData: TaskRunDb[]
-  ): WorkflowRun {
-    // Build a WorkflowRun object from the DB data
-    const run: WorkflowRun = {
-      id: dbRun.id,
-      workflowId: dbRun.workflowId,
-      status: dbRun.status as RunStatus,
-      startedAt: dbRun.startedAt?.toISOString(),
-      completedAt: dbRun.completedAt?.toISOString(),
-      output: dbRun.output || undefined,
-      error: dbRun.error as string | undefined,
-      tasks: taskRunsData.map((tr) => this.buildTaskRunFromDb(tr)),
-    };
+  /**
+   * List all root task runs (workflow runs)
+   */
+  async listRootTaskRuns(): Promise<TaskRun[]> {
+    try {
+      const results = await this.db
+        .select()
+        .from(taskRuns)
+        .where(isNull(taskRuns.parentTaskRunId));
 
-    return run;
+      return results.map((row) => this.buildTaskRunFromDb(row));
+    } catch (error) {
+      console.error("Error listing root task runs:", error);
+      throw new Error(
+        `Failed to list root task runs: ${(error as Error).message}`
+      );
+    }
   }
 
+  /**
+   * Get all task runs with a specific parent task run ID
+   */
+  async getTaskRunsByParent(parentTaskRunId: string): Promise<TaskRun[]> {
+    try {
+      const results = await this.db
+        .select()
+        .from(taskRuns)
+        .where(eq(taskRuns.parentTaskRunId, parentTaskRunId));
+
+      return results.map((row) => this.buildTaskRunFromDb(row));
+    } catch (error) {
+      console.error("Error getting task runs by parent:", error);
+      throw new Error(
+        `Failed to get task runs by parent: ${(error as Error).message}`
+      );
+    }
+  }
+
+  /**
+   * Convert a task run from the database schema to the API schema
+   */
   private buildTaskRunFromDb(dbRun: TaskRunDb): TaskRun {
-    // Build a TaskRun object from the DB data
-    const run: TaskRun = {
+    return {
       id: dbRun.id,
       taskId: dbRun.taskId,
-      workflowRunId: dbRun.workflowRunId,
-      parentTaskRunId: dbRun.parentTaskRunId || undefined,
+      taskType: dbRun.taskType as TaskType,
       status: dbRun.status as TaskStatus,
       startedAt: dbRun.startedAt?.toISOString(),
       completedAt: dbRun.completedAt?.toISOString(),
-      output: dbRun.output || undefined,
+      parentTaskRunId: dbRun.parentTaskRunId || undefined,
+      rootTaskRunId: dbRun.rootTaskRunId,
+      output: dbRun.output,
       error: dbRun.error as string | undefined,
     };
+  }
 
-    return run;
+  // LEGACY WORKFLOW RUN OPERATIONS - TO BE REMOVED AFTER MIGRATION
+
+  async createWorkflowRun(
+    id: string,
+    workflowId: string,
+    run: any
+  ): Promise<any> {
+    // Create a root task run instead
+    const taskRun: TaskRun = {
+      id,
+      taskId: workflowId,
+      taskType: TaskType.WORKFLOW,
+      status: run.status,
+      startedAt: run.startedAt,
+      completedAt: run.completedAt,
+      output: run.output,
+      error: run.error,
+      rootTaskRunId: id, // Self-reference for root task
+      parentTaskRunId: undefined, // No parent for root task
+    };
+
+    return this.createTaskRun(id, id, workflowId, taskRun);
+  }
+
+  async updateWorkflowRun(id: string, run: any): Promise<any> {
+    // Get the task run and update it
+    const taskRun = await this.getTaskRun(id);
+    if (!taskRun) {
+      throw new Error(`Workflow run with ID ${id} not found`);
+    }
+
+    taskRun.status = run.status;
+    taskRun.completedAt = run.completedAt;
+    taskRun.output = run.output;
+    taskRun.error = run.error;
+
+    return this.updateTaskRun(id, taskRun);
+  }
+
+  async getWorkflowRun(id: string): Promise<any | null> {
+    // Get the root task run
+    return this.getTaskRun(id);
+  }
+
+  async listWorkflowRuns(workflowId: string): Promise<any[]> {
+    // List all root task runs with the given taskId
+    try {
+      const results = await this.db
+        .select()
+        .from(taskRuns)
+        .where(
+          and(eq(taskRuns.taskId, workflowId), isNull(taskRuns.parentTaskRunId))
+        );
+
+      return results.map((row) => this.buildTaskRunFromDb(row));
+    } catch (error) {
+      console.error("Error listing workflow runs:", error);
+      throw new Error(
+        `Failed to list workflow runs: ${(error as Error).message}`
+      );
+    }
   }
 }

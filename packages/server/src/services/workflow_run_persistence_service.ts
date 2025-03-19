@@ -6,7 +6,7 @@ import {
   EventType,
 } from "../events";
 import { db } from "../db/database";
-
+import { TaskRun } from "../../../shared/types";
 /**
  * Service responsible for persisting workflow run information and ensuring
  * that task runs are properly associated with workflow runs.
@@ -94,8 +94,8 @@ export class WorkflowRunPersistenceService {
 
         const workflowTaskIds = new Set(
           workflowRun.tasks
-            .filter((t) => t && t.taskId) // Ensure we only consider valid tasks
-            .map((t) => t.taskId)
+            .filter((t: TaskRun) => t && t.taskId) // Ensure we only consider valid tasks
+            .map((t: TaskRun) => t.taskId)
         );
 
         let updated = false;
@@ -159,8 +159,8 @@ export class WorkflowRunPersistenceService {
 
         const workflowTaskIds = new Set(
           workflowRun.tasks
-            .filter((t) => t && t.taskId) // Ensure we only consider valid tasks
-            .map((t) => t.taskId)
+            .filter((t: TaskRun) => t && t.taskId) // Ensure we only consider valid tasks
+            .map((t: TaskRun) => t.taskId)
         );
 
         let updated = false;

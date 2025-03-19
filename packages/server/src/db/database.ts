@@ -1,4 +1,4 @@
-import { WorkflowRun, TaskRun, RunStatus, TaskStatus } from "shared/types";
+import { TaskRun, TaskStatus } from "../../../shared/types";
 import * as path from "path";
 
 // Define the common entities used across all database implementations
@@ -20,27 +20,24 @@ export interface DatabaseInterface {
   getWorkflow(id: string): Promise<WorkflowEntry | null>;
   listWorkflows(): Promise<WorkflowEntry[]>;
 
-  // Workflow run operations
-  createWorkflowRun(
-    id: string,
-    workflowId: string,
-    run: WorkflowRun
-  ): Promise<WorkflowRun>;
-  updateWorkflowRun(id: string, run: WorkflowRun): Promise<WorkflowRun>;
-  getWorkflowRun(id: string): Promise<WorkflowRun | null>;
-  listWorkflowRuns(workflowId: string): Promise<WorkflowRun[]>;
-
-  // Task run operations
+  // Task run operations - consolidated to handle both workflow runs and task runs
   createTaskRun(
     id: string,
-    workflowRunId: string,
+    rootTaskRunId: string,
     taskId: string,
     run: TaskRun,
     parentTaskRunId?: string
   ): Promise<TaskRun>;
   updateTaskRun(id: string, run: TaskRun): Promise<TaskRun>;
   getTaskRun(id: string): Promise<TaskRun | null>;
-  listTaskRuns(workflowRunId: string): Promise<TaskRun[]>;
+  listTaskRuns(rootTaskRunId: string): Promise<TaskRun[]>;
+  getTaskRunsByParent(parentTaskRunId: string): Promise<TaskRun[]>;
+
+  // For backward compatibility during migration - these will be removed later
+  createWorkflowRun(id: string, workflowId: string, run: any): Promise<any>;
+  updateWorkflowRun(id: string, run: any): Promise<any>;
+  getWorkflowRun(id: string): Promise<any | null>;
+  listWorkflowRuns(workflowId: string): Promise<any[]>;
 }
 
 // Database factory for creating and configuring database instances

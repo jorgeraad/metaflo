@@ -5,9 +5,10 @@ import {
   TaskCompletedEvent,
   TaskFailedEvent,
   EventType,
+  EventFactory,
 } from "../events";
 import { db } from "../db/database";
-import { TaskRun, TaskStatus } from "../../../shared/types";
+import { TaskRun, TaskStatus, TaskType } from "../../../shared/types";
 
 /**
  * Service responsible for persisting task run information to the database
@@ -52,44 +53,40 @@ export class TaskRunPersistenceService {
     try {
       // Create a new task run with taskId stored explicitly
       const taskRunId = crypto.randomUUID();
+
+      // Get parent task run if parentTaskRunId is provided
+      let rootTaskRunId = event.workflowRunId; // Default to workflowRunId for backwards compatibility
+
+      if (event.parentTaskRunId) {
+        // If this is a child task, get the parent's rootTaskRunId
+        const parentTaskRun = await db.getTaskRun(event.parentTaskRunId);
+        if (parentTaskRun) {
+          rootTaskRunId = parentTaskRun.rootTaskRunId;
+        }
+      }
+
       const taskRun: TaskRun = {
         id: taskRunId,
         taskId: event.taskId,
-        status: "RUNNING" as TaskStatus,
+        taskType: (event.taskType as TaskType) || TaskType.LLM, // Cast to TaskType
+        status: TaskStatus.RUNNING,
         startedAt: event.timestamp,
-        parentTaskRunId: event.parentTaskRunId, // Add parent task run ID if present
-        workflowRunId: event.workflowRunId,
+        parentTaskRunId: event.parentTaskRunId,
+        rootTaskRunId: rootTaskRunId,
       };
 
       // Create the task run in the database
       await db.createTaskRun(
         taskRun.id,
-        event.workflowRunId,
-        event.taskId,
+        taskRun.rootTaskRunId,
+        taskRun.taskId,
         taskRun,
-        event.parentTaskRunId // Pass parent task run ID to the database
+        taskRun.parentTaskRunId
       );
 
-      // Update the workflow run to include this task
-      const workflowRun = await db.getWorkflowRun(event.workflowRunId);
-      if (workflowRun) {
-        // If tasks array doesn't exist, create it
-        if (!workflowRun.tasks) {
-          workflowRun.tasks = [];
-        }
-
-        // Add the task to the workflow run
-        workflowRun.tasks.push(taskRun);
-        await db.updateWorkflowRun(event.workflowRunId, workflowRun);
-
-        console.log(
-          `[TaskRunPersistenceService] Updated workflow run ${event.workflowRunId} to include task ${event.taskId} (task run ID: ${taskRunId})`
-        );
-      } else {
-        console.warn(
-          `[TaskRunPersistenceService] Workflow run ${event.workflowRunId} not found when processing task start`
-        );
-      }
+      console.log(
+        `[TaskRunPersistenceService] Created task run ${taskRunId} with root ${rootTaskRunId}`
+      );
     } catch (error) {
       console.error(
         `[TaskRunPersistenceService] Error handling task started event: ${error}`
@@ -125,38 +122,82 @@ export class TaskRunPersistenceService {
       // Update the task run in the database
       await db.updateTaskRun(taskRun.id, taskRun);
 
-      // Update the workflow run to include this task update
-      const workflowRun = await db.getWorkflowRun(event.workflowRunId);
-      if (workflowRun) {
-        // Ensure tasks array exists
-        if (!workflowRun.tasks) {
-          workflowRun.tasks = [];
-        }
+      console.log(
+        `[TaskRunPersistenceService] Updated task ${event.taskId} with status COMPLETED`
+      );
 
-        // Find the task in the workflow run by taskId
-        const taskIndex = workflowRun.tasks.findIndex(
-          (t) => t && t.taskId === event.taskId
+      // Check if this task has a parent, and if all siblings are complete
+      if (taskRun.parentTaskRunId) {
+        await this.checkAndUpdateParentStatus(
+          taskRun.parentTaskRunId,
+          taskRun.rootTaskRunId
         );
-
-        if (taskIndex >= 0) {
-          // Update existing task
-          workflowRun.tasks[taskIndex] = taskRun;
-          await db.updateWorkflowRun(event.workflowRunId, workflowRun);
-          console.log(
-            `[TaskRunPersistenceService] Updated task ${event.taskId} in workflow run ${event.workflowRunId}`
-          );
-        } else {
-          // Add task if it doesn't exist in the workflow
-          workflowRun.tasks.push(taskRun);
-          await db.updateWorkflowRun(event.workflowRunId, workflowRun);
-          console.log(
-            `[TaskRunPersistenceService] Added task ${event.taskId} to workflow run ${event.workflowRunId}`
-          );
-        }
       }
     } catch (error) {
       console.error(
         `[TaskRunPersistenceService] Error handling task completed event: ${error}`
+      );
+    }
+  }
+
+  /**
+   * Check if all children of a parent task are complete, and if so, mark the parent as complete
+   */
+  private async checkAndUpdateParentStatus(
+    parentTaskRunId: string,
+    rootTaskRunId: string
+  ): Promise<void> {
+    try {
+      // Get the parent task run
+      const parentTaskRun = await db.getTaskRun(parentTaskRunId);
+      if (!parentTaskRun) {
+        console.warn(`Parent task run ${parentTaskRunId} not found`);
+        return;
+      }
+
+      // Find all children of this parent
+      const allChildTasks = await db.getTaskRunsByParent(parentTaskRunId);
+
+      // Check if any child tasks are still running
+      const hasIncompleteChildren = allChildTasks.some(
+        (task: TaskRun) =>
+          task.status !== TaskStatus.COMPLETED &&
+          task.status !== TaskStatus.FAILED
+      );
+
+      // If all children are complete/failed, mark the parent as complete
+      if (!hasIncompleteChildren) {
+        // Check if any child tasks failed
+        const hasFailedChildren = allChildTasks.some(
+          (task: TaskRun) => task.status === TaskStatus.FAILED
+        );
+
+        if (hasFailedChildren) {
+          // If any child failed, mark parent as failed
+          parentTaskRun.status = TaskStatus.FAILED;
+          parentTaskRun.completedAt = new Date().toISOString();
+          parentTaskRun.error =
+            "Task failed because one or more child tasks failed";
+        } else {
+          // All children completed successfully
+          parentTaskRun.status = TaskStatus.COMPLETED;
+          parentTaskRun.completedAt = new Date().toISOString();
+        }
+
+        // create TASK_COMPLETED_EVENT for parent by calling createCompletedEvent
+
+        await this.eventBus.emit(
+          EventFactory.createTaskCompletedEvent({
+            taskId: parentTaskRun.id,
+            workflowRunId: parentTaskRun.rootTaskRunId,
+            taskType: parentTaskRun.taskType,
+            outputs: parentTaskRun.output,
+          })
+        );
+      }
+    } catch (error) {
+      console.error(
+        `[TaskRunPersistenceService] Error checking parent status: ${error}`
       );
     }
   }
@@ -168,7 +209,7 @@ export class TaskRunPersistenceService {
    */
   private async handleTaskFailed(event: TaskFailedEvent): Promise<void> {
     console.log(
-      `[TaskRunPersistenceService] Task ${event.taskId} failed in workflow run ${event.workflowRunId}: ${event.error}`
+      `[TaskRunPersistenceService] Task ${event.taskId} failed in workflow run ${event.workflowRunId}`
     );
 
     try {
@@ -189,35 +230,9 @@ export class TaskRunPersistenceService {
       // Update the task run in the database
       await db.updateTaskRun(taskRun.id, taskRun);
 
-      // Update the workflow run to include this task update
-      const workflowRun = await db.getWorkflowRun(event.workflowRunId);
-      if (workflowRun) {
-        // Ensure tasks array exists
-        if (!workflowRun.tasks) {
-          workflowRun.tasks = [];
-        }
-
-        // Find the task in the workflow run by taskId
-        const taskIndex = workflowRun.tasks.findIndex(
-          (t) => t && t.taskId === event.taskId
-        );
-
-        if (taskIndex >= 0) {
-          // Update existing task
-          workflowRun.tasks[taskIndex] = taskRun;
-          await db.updateWorkflowRun(event.workflowRunId, workflowRun);
-          console.log(
-            `[TaskRunPersistenceService] Updated failed task ${event.taskId} in workflow run ${event.workflowRunId}`
-          );
-        } else {
-          // Add task if it doesn't exist in the workflow
-          workflowRun.tasks.push(taskRun);
-          await db.updateWorkflowRun(event.workflowRunId, workflowRun);
-          console.log(
-            `[TaskRunPersistenceService] Added failed task ${event.taskId} to workflow run ${event.workflowRunId}`
-          );
-        }
-      }
+      console.log(
+        `[TaskRunPersistenceService] Updated task ${event.taskId} with status FAILED`
+      );
     } catch (error) {
       console.error(
         `[TaskRunPersistenceService] Error handling task failed event: ${error}`
@@ -226,27 +241,20 @@ export class TaskRunPersistenceService {
   }
 
   /**
-   * Helper method to find a task run by taskId and workflowRunId.
+   * Finds a task run by its task ID and workflow run ID.
    *
    * @param taskId The ID of the task
    * @param workflowRunId The ID of the workflow run
-   * @returns The task run if found, null otherwise
+   * @returns The task run if found, otherwise null
    */
   private async findTaskRun(
     taskId: string,
     workflowRunId: string
   ): Promise<TaskRun | null> {
-    try {
-      // Get all task runs for the workflow run
-      const taskRuns = await db.listTaskRuns(workflowRunId);
+    // Get all task runs for the workflow run
+    const taskRuns = await db.listTaskRuns(workflowRunId);
 
-      // Find the task run with the matching taskId
-      return taskRuns.find((tr) => tr.taskId === taskId) || null;
-    } catch (error) {
-      console.error(
-        `[TaskRunPersistenceService] Error finding task run: ${error}`
-      );
-      return null;
-    }
+    // Find the task run with the matching taskId
+    return taskRuns.find((taskRun) => taskRun.taskId === taskId) || null;
   }
 }

@@ -29,7 +29,8 @@ interface WorkflowRun {
     completedAt?: string;
     output?: any;
     error?: string;
-    tasks: TaskRun[];
+    tasks?: TaskRun[];
+    children?: TaskRun[];
 }
 
 type RunDetailsParams = {
@@ -96,8 +97,29 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
             <Card variant="default">
                 <h2 className="section-title">Execution Timeline</h2>
                 <div className="timeline-events">
-                    {workflowRun.tasks.length > 0 ? (
+                    {workflowRun.tasks && workflowRun.tasks.length > 0 ? (
                         <Timeline events={workflowRun.tasks.map(task => ({
+                            id: task.id,
+                            title: `Task ${task.taskId}`,
+                            status: task.status,
+                            timestamp: task.startedAt ? new Date(task.startedAt).toLocaleString() : 'Pending',
+                            description: task.error ? (
+                                <div className="task-error">
+                                    <h4>Error</h4>
+                                    <div className="error-content">{task.error}</div>
+                                </div>
+                            ) : null,
+                            details: task.output ? (
+                                <div className="task-output">
+                                    <h4>Output</h4>
+                                    <pre className="output-preview">
+                                        {formatOutput(task.output)}
+                                    </pre>
+                                </div>
+                            ) : null
+                        }))} />
+                    ) : workflowRun.children && workflowRun.children.length > 0 ? (
+                        <Timeline events={workflowRun.children.map(task => ({
                             id: task.id,
                             title: `Task ${task.taskId}`,
                             status: task.status,

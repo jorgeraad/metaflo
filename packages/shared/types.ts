@@ -41,27 +41,24 @@ export interface Workflow {
   updatedAt: string;
 }
 
-export interface WorkflowRun {
-  id: string;
-  workflowId: string;
-  status: RunStatus;
-  startedAt: string;
-  completedAt?: string;
-  output?: any;
-  error?: string;
-  tasks: TaskRun[];
-}
-
+// Consolidated TaskRun type that replaces both TaskRun and WorkflowRun
 export interface TaskRun {
   id: string;
   taskId: string;
-  workflowRunId: string;
+  taskType: TaskType;
   status: TaskStatus;
+
+  // Timing (optional for pending tasks)
   startedAt?: string;
   completedAt?: string;
+
+  // Results
   output?: any;
   error?: string;
-  parentTaskRunId?: string; // Reference to parent task run
+
+  // Hierarchy references
+  parentTaskRunId?: string; // null for root workflow tasks
+  rootTaskRunId: string; // references the top-level task run (self-reference for root tasks)
 }
 
 export interface UpdateWorkflowInput {
