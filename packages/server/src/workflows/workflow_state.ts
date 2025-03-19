@@ -8,6 +8,7 @@ export class WorkflowState {
   public waitingForValues: Map<string, Set<string>>;
   public completedTasks: Set<string>;
   public runningTasks: Set<string>;
+  public failedTasks: Set<string>;
   public readonly workflowRunId: string;
 
   readonly inputMappings: ParameterMapping[];
@@ -24,6 +25,7 @@ export class WorkflowState {
     this.waitingForValues = new Map();
     this.completedTasks = new Set();
     this.runningTasks = new Set();
+    this.failedTasks = new Set();
     this.workflowRunId = workflowRunId;
 
     // Store config mappings
@@ -164,6 +166,7 @@ export class WorkflowState {
     if (!this.runningTasks.has(taskId)) {
       throw new Error(`Task ${taskId} is not running`);
     }
+    this.failedTasks.add(taskId);
     this.runningTasks.delete(taskId);
   }
 
@@ -251,5 +254,12 @@ export class WorkflowState {
    */
   public isComplete(): boolean {
     return this.pendingTasks.size === 0 && this.runningTasks.size === 0;
+  }
+
+  /**
+   * Check if the workflow has any failed tasks
+   */
+  public hasFailedTasks(): boolean {
+    return this.failedTasks.size > 0;
   }
 }

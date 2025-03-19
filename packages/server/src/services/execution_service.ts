@@ -14,6 +14,7 @@ import {
   EventType,
   WorkflowTaskReadyEvent,
   TaskCompletedEvent,
+  TaskFailedEvent,
 } from "../events";
 import { WorkflowState } from "../workflows/workflow_state";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
@@ -38,6 +39,8 @@ export class ExecutionService {
       EventType.TASK_COMPLETED,
       this.handleTaskCompleted.bind(this)
     );
+
+    this.eventBus.on(EventType.TASK_FAILED, this.handleTaskFailed.bind(this));
 
     // Register event handlers for workflow completion/failure
     this.eventBus.on(
@@ -187,6 +190,37 @@ export class ExecutionService {
         `[ExecutionService] All tasks complete for workflow run ${event.workflowRunId}`
       );
     }
+  }
+
+  /**
+   * Handles task failed events, which are emitted when a task has failed execution.
+   */
+  private async handleTaskFailed(event: TaskFailedEvent): Promise<void> {
+    const workflowState = this.activeWorkflows.get(event.workflowRunId);
+    if (!workflowState) {
+      console.warn(
+        `[ExecutionService] No active workflow found for run ID: ${event.workflowRunId}`
+      );
+      return;
+    }
+
+    console.log(
+      `[ExecutionService] Task ${event.taskId} failed in workflow run ${event.workflowRunId}: ${event.error}`
+    );
+
+    // Immediately fail the workflow when any task fails
+    await this.eventBus.emit(
+      EventFactory.createWorkflowRunFailedEvent({
+        workflowRunId: workflowState.workflowRunId,
+        error: `Workflow failed due to failed task: ${event.taskId} - ${event.error}`,
+      })
+    );
+
+    // Remove from active workflows
+    this.activeWorkflows.delete(event.workflowRunId);
+    console.log(
+      `[ExecutionService] Workflow run ${event.workflowRunId} failed due to task ${event.taskId}`
+    );
   }
 
   /**
