@@ -1,6 +1,5 @@
 import { EventBus, EventType } from "../events";
 import { TaskRunPersistenceService } from "./task_run_persistence_service";
-import { WorkflowRunPersistenceService } from "./workflow_run_persistence_service";
 import { db } from "../db/database";
 import { ExecutionService } from "./execution_service";
 import { TaskFactory } from "../workflows/workflow_factory";
@@ -11,8 +10,6 @@ import { TaskRun } from "../../../shared/types";
  */
 export class ServiceManager {
   private taskRunPersistenceService: TaskRunPersistenceService | null = null;
-  private workflowRunPersistenceService: WorkflowRunPersistenceService | null =
-    null;
   private executionService: ExecutionService | null = null;
 
   constructor(
@@ -35,9 +32,7 @@ export class ServiceManager {
     this.taskRunPersistenceService = new TaskRunPersistenceService(
       this.eventBus
     );
-    this.workflowRunPersistenceService = new WorkflowRunPersistenceService(
-      this.eventBus
-    );
+
     this.executionService = new ExecutionService(
       this.taskFactory,
       this.eventBus,
@@ -174,15 +169,6 @@ export class ServiceManager {
       );
     }
     return this.taskRunPersistenceService;
-  }
-
-  getWorkflowRunPersistenceService(): WorkflowRunPersistenceService {
-    if (!this.workflowRunPersistenceService) {
-      throw new Error(
-        "WorkflowRunPersistenceService not initialized. Call initialize() first."
-      );
-    }
-    return this.workflowRunPersistenceService;
   }
 
   getExecutionService(): ExecutionService {
