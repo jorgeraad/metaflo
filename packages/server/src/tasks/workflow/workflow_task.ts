@@ -6,7 +6,7 @@ import {
   WorkflowConfig,
   RunStatus,
 } from "../../../../shared/types";
-import { WorkflowFactory } from "../../workflows/workflow_factory";
+import { TaskFactory } from "../../workflows/workflow_factory";
 import * as crypto from "crypto";
 import { EventBus, EventFactory, eventBus, EventType } from "../../events";
 import { db } from "../../db/database";
@@ -16,18 +16,18 @@ import { db } from "../../db/database";
  * This allows for composition of workflows and enables complex workflow patterns.
  */
 export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
-  private workflowFactory: WorkflowFactory;
+  private taskFactory: TaskFactory;
   private eventBus: EventBus;
 
   constructor(
     id: string,
     inputParameterMappings: InputParameterMapping[],
     outputParameterMappings: OutputParameterMapping[],
-    workflowFactory?: WorkflowFactory,
+    taskFactory?: TaskFactory,
     customEventBus?: EventBus
   ) {
     super(id, inputParameterMappings, outputParameterMappings);
-    this.workflowFactory = workflowFactory || new WorkflowFactory();
+    this.taskFactory = taskFactory || new TaskFactory();
     this.eventBus = customEventBus || eventBus;
   }
 

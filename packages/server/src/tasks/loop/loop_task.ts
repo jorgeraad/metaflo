@@ -2,16 +2,12 @@ import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
 import { LoopTaskInput, LoopTaskOutput } from "./loop_schemas";
 import { LoopReferenceResolver } from "./loop_reference_resolver";
 import { TaskType, WorkflowConfig, Value } from "../../../../shared/types";
-import { valueSchema } from "../../workflows/validation/workflow_schema";
-import { z } from "zod";
-import { WorkflowEngine } from "../../workflows/workflow";
-import { workflowFactory } from "../../workflows/workflow_factory";
+import { taskFactory } from "../../workflows/workflow_factory";
 
 export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
   private referenceResolver: LoopReferenceResolver;
   private maxIterations: number;
   private valueStore: Map<string, any>;
-  private workflow: WorkflowEngine | null;
 
   constructor(
     id: string,
@@ -21,7 +17,6 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
     super(id, inputMappings, outputMappings);
     this.referenceResolver = new LoopReferenceResolver();
     this.maxIterations = 0;
-    this.workflow = null;
     this.valueStore = new Map();
   }
 
@@ -31,10 +26,6 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
 
   private getValueIdPrefix(iteration: number): string {
     return `${this.id}.${iteration}`;
-  }
-
-  private async initializeWorkflow(config: WorkflowConfig): Promise<void> {
-    this.workflow = await workflowFactory.fromConfig(config);
   }
 
   private checkCondition(conditionValue: LoopTaskInput["condition"]): boolean {
@@ -113,74 +104,90 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
   }
 
   async run(inputs: LoopTaskInput): Promise<LoopTaskOutput> {
-    this.maxIterations = inputs.maxIterations.value;
-    const workflowConfig = inputs.workflow.value;
-    let currentInput = inputs.initialInput;
-    let iterationCount = 0;
-    let currentCondition = this.checkCondition(inputs.condition);
-
-    await this.initializeWorkflow(workflowConfig);
-    if (!this.workflow) {
-      throw new Error("Failed to initialize workflow");
-    }
-
-    const allResults: z.infer<typeof valueSchema>[][] = [];
-    let finalResult: z.infer<typeof valueSchema>[] = [];
-
-    while (currentCondition && iterationCount < this.maxIterations) {
-      this.valueStore.set(
-        `${this.getValueIdPrefix(iterationCount)}.$metadata.index`,
-        iterationCount
-      );
-      try {
-        // Execute workflow with resolved references for current iteration
-        const resolvedInputs = workflowConfig.inputs.map((input) => ({
-          valueId: input.valueId,
-          value: this.resolveReference(input.value, iterationCount),
-        }));
-        const results = await this.workflow.evaluate([
-          {
-            metadata: currentInput.metadata,
-            value: resolvedInputs[0]?.value || currentInput.value,
-          },
-        ]);
-
-        // Store workflow results in context
-        for (const result of results) {
-          this.valueStore.set(
-            `${this.getValueIdPrefix(iterationCount)}.${result.metadata.id}`,
-            result
-          );
-        }
-
-        allResults.push(results);
-
-        // Update condition for next iteration using current results
-        currentCondition = this.checkCondition(inputs.condition);
-        iterationCount++;
-      } catch (error) {
-        throw new Error(`Loop iteration ${iterationCount} failed: ${error}`);
-      }
-    }
-
-    // Map outputs according to workflow specification
     return {
       finalLoopResult: {
         metadata: {
           id: "finalLoopResult",
           description: "Final output from the last iteration",
         },
-        value: this.valueStore.get(
-          `${this.getValueIdPrefix(iterationCount - 1)}`
-        ),
+        value: [],
       },
       allLoopResults: {
         metadata: {
           id: "allLoopResults",
           description: "Results from all iterations",
         },
-        value: allResults,
+        value: [],
       },
     };
+    // this.maxIterations = inputs.maxIterations.value;
+    // const workflowConfig = inputs.workflow.value;
+    // let currentInput = inputs.initialInput;
+    // let iterationCount = 0;
+    // let currentCondition = this.checkCondition(inputs.condition);
+
+    // await this.initializeWorkflow(workflowConfig);
+    // if (!this.workflow) {
+    //   throw new Error("Failed to initialize workflow");
+    // }
+
+    // const allResults: z.infer<typeof valueSchema>[][] = [];
+    // let finalResult: z.infer<typeof valueSchema>[] = [];
+
+    // while (currentCondition && iterationCount < this.maxIterations) {
+    //   this.valueStore.set(
+    //     `${this.getValueIdPrefix(iterationCount)}.$metadata.index`,
+    //     iterationCount
+    //   );
+    //   try {
+    //     // Execute workflow with resolved references for current iteration
+    //     const resolvedInputs = workflowConfig.inputs.map((input) => ({
+    //       valueId: input.valueId,
+    //       value: this.resolveReference(input.value, iterationCount),
+    //     }));
+    //     const results = await this.workflow.evaluate([
+    //       {
+    //         metadata: currentInput.metadata,
+    //         value: resolvedInputs[0]?.value || currentInput.value,
+    //       },
+    //     ]);
+
+    //     // Store workflow results in context
+    //     for (const result of results) {
+    //       this.valueStore.set(
+    //         `${this.getValueIdPrefix(iterationCount)}.${result.metadata.id}`,
+    //         result
+    //       );
+    //     }
+
+    //     allResults.push(results);
+
+    //     // Update condition for next iteration using current results
+    //     currentCondition = this.checkCondition(inputs.condition);
+    //     iterationCount++;
+    //   } catch (error) {
+    //     throw new Error(`Loop iteration ${iterationCount} failed: ${error}`);
+    //   }
+    // }
+
+    // // Map outputs according to workflow specification
+    // return {
+    //   finalLoopResult: {
+    //     metadata: {
+    //       id: "finalLoopResult",
+    //       description: "Final output from the last iteration",
+    //     },
+    //     value: this.valueStore.get(
+    //       `${this.getValueIdPrefix(iterationCount - 1)}`
+    //     ),
+    //   },
+    //   allLoopResults: {
+    //     metadata: {
+    //       id: "allLoopResults",
+    //       description: "Results from all iterations",
+    //     },
+    //     value: allResults,
+    //   },
+    // };
   }
 }

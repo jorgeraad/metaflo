@@ -1,5 +1,5 @@
 import { db } from "../db/database";
-import { WorkflowFactory } from "../workflows/workflow_factory";
+import { TaskFactory } from "../workflows/workflow_factory";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
 import { mapWorkflowRun } from "../graphql/mappers";
 import {
@@ -14,7 +14,7 @@ import {
   eventBus,
   EventType,
   WorkflowTaskReadyEvent,
-  WorkflowTaskCompletedEvent,
+  TaskCompletedEvent,
 } from "../events";
 import { serviceManager } from "./service_manager";
 import { WorkflowState } from "../workflows/workflow_state";
@@ -22,7 +22,7 @@ import { taskExecutionService } from "./task_execution_service";
 import { workflowValidator } from "../workflows/validation/workflow_validator";
 
 class ExecutionService {
-  private workflowFactory = new WorkflowFactory();
+  private taskFactory = new TaskFactory();
   private eventBus: EventBus;
   private activeWorkflows: Map<string, WorkflowState> = new Map();
 
@@ -36,7 +36,7 @@ class ExecutionService {
     );
 
     this.eventBus.on(
-      EventType.WORKFLOW_TASK_COMPLETED,
+      EventType.TASK_COMPLETED,
       this.handleTaskCompleted.bind(this)
     );
 
@@ -82,9 +82,7 @@ class ExecutionService {
   /**
    * Handles task completed events, which are emitted when a task has finished execution.
    */
-  private async handleTaskCompleted(
-    event: WorkflowTaskCompletedEvent
-  ): Promise<void> {
+  private async handleTaskCompleted(event: TaskCompletedEvent): Promise<void> {
     const workflowState = this.activeWorkflows.get(event.workflowRunId);
     if (!workflowState) {
       console.warn(
@@ -148,7 +146,7 @@ class ExecutionService {
 
       // Create tasks from config
       const tasks = workflow.workflowConfig.tasks.map((taskDef: any) =>
-        this.workflowFactory.createTask(taskDef)
+        this.taskFactory.createTask(taskDef)
       );
 
       // Create and initialize workflow state

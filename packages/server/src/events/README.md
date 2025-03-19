@@ -9,11 +9,13 @@ This directory contains the implementation of an event-driven architecture for t
 The event system is built around a set of standardized events that represent changes in the state of tasks and workflows:
 
 - **TaskStartedEvent**: Emitted when a task begins execution
-- **TaskCompletedEvent**: Emitted when a task successfully completes
 - **TaskFailedEvent**: Emitted when a task encounters an error
 - **WorkflowRunStartedEvent**: Emitted when a workflow run begins
 - **WorkflowRunCompletedEvent**: Emitted when a workflow run successfully completes
 - **WorkflowRunFailedEvent**: Emitted when a workflow run fails
+- **WorkflowTaskReadyEvent**: Emitted when a task is ready to be executed in a workflow
+- **WorkflowTaskCompletedEvent**: Emitted when a task in a workflow successfully completes
+- **WorkflowTaskFailedEvent**: Emitted when a task in a workflow fails
 - **WorkflowInputProcessedEvent**: Emitted when workflow inputs are successfully processed
 - **WorkflowOutputProcessedEvent**: Emitted when workflow outputs are processed
 

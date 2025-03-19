@@ -124,7 +124,7 @@ export class TaskRunPersistenceService {
       // Update the task run
       taskRun.status = TaskStatus.COMPLETED;
       taskRun.completedAt = event.timestamp;
-      taskRun.output = event.output;
+      taskRun.output = event.outputs;
 
       // Update the task run in the database
       await db.updateTaskRun(taskRun.id, taskRun);

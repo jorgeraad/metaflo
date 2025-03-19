@@ -12,8 +12,6 @@ export enum EventType {
   WORKFLOW_RUN_COMPLETED = "WORKFLOW_RUN_COMPLETED",
   WORKFLOW_RUN_FAILED = "WORKFLOW_RUN_FAILED",
   WORKFLOW_TASK_READY = "WORKFLOW_TASK_READY",
-  WORKFLOW_TASK_COMPLETED = "WORKFLOW_TASK_COMPLETED",
-  WORKFLOW_TASK_FAILED = "WORKFLOW_TASK_FAILED",
 
   // Add other event types here as needed
 }
@@ -52,7 +50,7 @@ export interface TaskStartedEvent extends Event {
 }
 
 /**
- * Event emitted when a task has successfully completed.
+ * Event emitted when a task in a workflow has completed successfully.
  */
 export interface TaskCompletedEvent extends Event {
   type: EventType.TASK_COMPLETED;
@@ -63,12 +61,15 @@ export interface TaskCompletedEvent extends Event {
   /** ID of the workflow run this task belongs to */
   workflowRunId: string;
 
-  /** Output data produced by the task */
-  output: any;
+  /** Type of the task */
+  taskType: string;
+
+  /** Outputs produced by the task */
+  outputs: any[];
 }
 
 /**
- * Event emitted when a task has failed.
+ * Event emitted when a task in a workflow has failed.
  */
 export interface TaskFailedEvent extends Event {
   type: EventType.TASK_FAILED;
@@ -79,7 +80,7 @@ export interface TaskFailedEvent extends Event {
   /** ID of the workflow run this task belongs to */
   workflowRunId: string;
 
-  /** Error message or reason for the failure */
+  /** Error message describing the failure */
   error: string;
 }
 
@@ -153,50 +154,13 @@ export interface WorkflowTaskReadyEvent extends Event {
 }
 
 /**
- * Event emitted when a task in a workflow has completed successfully.
- */
-export interface WorkflowTaskCompletedEvent extends Event {
-  type: EventType.WORKFLOW_TASK_COMPLETED;
-
-  /** ID of the task that completed */
-  taskId: string;
-
-  /** ID of the workflow run this task belongs to */
-  workflowRunId: string;
-
-  /** Type of the task */
-  taskType: string;
-
-  /** Outputs produced by the task */
-  outputs: any[];
-}
-
-/**
- * Event emitted when a task in a workflow has failed.
- */
-export interface WorkflowTaskFailedEvent extends Event {
-  type: EventType.WORKFLOW_TASK_FAILED;
-
-  /** ID of the task that failed */
-  taskId: string;
-
-  /** ID of the workflow run this task belongs to */
-  workflowRunId: string;
-
-  /** Error message describing the failure */
-  error: string;
-}
-
-/**
  * Union type of all workflow-related events
  */
 export type WorkflowEvent =
   | WorkflowRunStartedEvent
   | WorkflowRunCompletedEvent
   | WorkflowRunFailedEvent
-  | WorkflowTaskReadyEvent
-  | WorkflowTaskCompletedEvent
-  | WorkflowTaskFailedEvent;
+  | WorkflowTaskReadyEvent;
 
 /**
  * Union type of all events in the system

@@ -129,6 +129,20 @@ export class TaskExecutionService {
         `[TaskExecutionService] Executing task ${task.id} in workflow run ${workflowState.workflowRunId}`
       );
 
+      // Emit task started event
+      await this.eventBus.emit(
+        EventFactory.createTaskStartedEvent({
+          taskId: task.id,
+          workflowRunId: workflowState.workflowRunId,
+          taskType: workflowState.getTaskDefinition(task.id)?.type || "unknown",
+          taskConfig: {
+            inputs: task.inputParameterMappings,
+            outputs: task.outputParameterMappings,
+          },
+          parentTaskRunId: task.getParentTaskRunId(),
+        })
+      );
+
       // Execute the task
       const result = await task.execute(workflowState.valueStore);
 
@@ -137,7 +151,7 @@ export class TaskExecutionService {
 
       // Emit task completed event
       await this.eventBus.emit(
-        EventFactory.createWorkflowTaskCompletedEvent({
+        EventFactory.createTaskCompletedEvent({
           taskId: task.id,
           workflowRunId: workflowState.workflowRunId,
           taskType: workflowState.getTaskDefinition(task.id)?.type || "unknown",
@@ -163,7 +177,7 @@ export class TaskExecutionService {
 
       // Emit task failed event
       await this.eventBus.emit(
-        EventFactory.createWorkflowTaskFailedEvent({
+        EventFactory.createTaskFailedEvent({
           taskId: task.id,
           workflowRunId: workflowState.workflowRunId,
           error: error instanceof Error ? error.message : String(error),

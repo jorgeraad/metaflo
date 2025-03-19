@@ -1,13 +1,13 @@
 import { Resolvers } from "./generated/graphql";
 import { workflowService } from "../services/workflow_service";
 import { executionService } from "../services/execution_service";
-import { WorkflowFactory } from "../workflows/workflow_factory";
+import { TaskFactory } from "../workflows/workflow_factory";
 import { db } from "../db/database";
 import { mapTaskRun } from "./mappers";
 import { TaskRun as DbTaskRun } from "shared/types";
 
 // Instantiate the workflow factory here since it's used in resolvers
-const workflowFactory = new WorkflowFactory();
+const taskFactory = new TaskFactory();
 
 export const resolvers: Resolvers = {
   Query: {
