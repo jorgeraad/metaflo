@@ -64,7 +64,7 @@ export function mapTaskRun(taskRun: TaskRun): GraphQLTaskRun {
     parentTaskRunId: taskRun.parentTaskRunId || null,
     rootTaskRunId: taskRun.rootTaskRunId,
     children: [],
-    isWorkflowRun: taskRun.id === taskRun.rootTaskRunId, // A workflow run is its own root
+    isWorkflowRun: taskRun.id === taskRun.rootTaskRunId,
   };
 }
 
@@ -75,7 +75,8 @@ export function mapTaskRun(taskRun: TaskRun): GraphQLTaskRun {
 export function mapWorkflowRun(workflowTaskRun: TaskRun): GraphQLWorkflowRun {
   return {
     id: workflowTaskRun.id,
-    workflowId: workflowTaskRun.taskId,
+    taskId: workflowTaskRun.taskId,
+    taskType: workflowTaskRun.taskType,
     status: mapTaskStatus(workflowTaskRun.status),
     startedAt: workflowTaskRun.startedAt || "",
     completedAt: workflowTaskRun.completedAt || null,
@@ -92,7 +93,7 @@ export function mapWorkflowRun(workflowTaskRun: TaskRun): GraphQLWorkflowRun {
 export function mapWorkflowRunToDb(workflowRun: GraphQLWorkflowRun): TaskRun {
   return {
     id: workflowRun.id,
-    taskId: workflowRun.workflowId,
+    taskId: workflowRun.taskId,
     taskType: TaskType.WORKFLOW,
     rootTaskRunId: workflowRun.id, // Workflow is its own root
     status: mapTaskStatusToDb(workflowRun.status),
@@ -110,7 +111,7 @@ export function mapTaskRunToDb(taskRun: GraphQLTaskRun): TaskRun {
   return {
     id: taskRun.id,
     taskId: taskRun.taskId,
-    taskType: TaskType.LLM, // Default to LLM if not specified
+    taskType: taskRun.taskType as TaskType, // Default to LLM if not specified
     rootTaskRunId: taskRun.rootTaskRunId,
     status: mapTaskStatusToDb(taskRun.status),
     startedAt: taskRun.startedAt || undefined,

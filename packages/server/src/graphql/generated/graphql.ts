@@ -28,7 +28,7 @@ export type Mutation = {
   __typename?: 'Mutation';
   createWorkflow: Workflow;
   deleteWorkflow: Scalars['Boolean']['output'];
-  runWorkflow: TaskRun;
+  runWorkflow: Scalars['String']['output'];
   updateUser: User;
   updateWorkflow: Workflow;
 };
@@ -209,8 +209,9 @@ export type WorkflowRun = {
   output?: Maybe<Scalars['JSON']['output']>;
   startedAt: Scalars['String']['output'];
   status: TaskStatus;
+  taskId: Scalars['ID']['output'];
+  taskType: Scalars['String']['output'];
   tasks: Array<TaskRun>;
-  workflowId: Scalars['ID']['output'];
 };
 
 export type WorkflowValueInput = {
@@ -351,7 +352,7 @@ export interface JsonScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes
 export type MutationResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = ResolversObject<{
   createWorkflow?: Resolver<ResolversTypes['Workflow'], ParentType, ContextType, RequireFields<MutationCreateWorkflowArgs, 'input'>>;
   deleteWorkflow?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteWorkflowArgs, 'id'>>;
-  runWorkflow?: Resolver<ResolversTypes['TaskRun'], ParentType, ContextType, RequireFields<MutationRunWorkflowArgs, 'id'>>;
+  runWorkflow?: Resolver<ResolversTypes['String'], ParentType, ContextType, RequireFields<MutationRunWorkflowArgs, 'id'>>;
   updateUser?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationUpdateUserArgs, 'input'>>;
   updateWorkflow?: Resolver<ResolversTypes['Workflow'], ParentType, ContextType, RequireFields<MutationUpdateWorkflowArgs, 'id' | 'input'>>;
 }>;
@@ -437,8 +438,9 @@ export type WorkflowRunResolvers<ContextType = Context, ParentType extends Resol
   output?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
   startedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   status?: Resolver<ResolversTypes['TaskStatus'], ParentType, ContextType>;
+  taskId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  taskType?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   tasks?: Resolver<Array<ResolversTypes['TaskRun']>, ParentType, ContextType>;
-  workflowId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 

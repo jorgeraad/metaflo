@@ -23,6 +23,7 @@ export const resolvers: Resolvers = {
         startDate || undefined,
         endDate || undefined
       );
+
       return runs.map((run) => mapTaskRun(run as unknown as SharedTaskRun));
     },
     workflowRun: async (_, { workflowId, runId }) => {
@@ -51,12 +52,18 @@ export const resolvers: Resolvers = {
     },
     runWorkflow: async (_, { id, inputs }, context) => {
       // Ensure we always pass an array to the service
-      const taskRun = await container.executionService.executeWorkflow(
+      const workflowRunId = await container.executionService.executeWorkflow(
         id,
-        inputs || []
+        inputs?.map((input) => {
+          return {
+            valueId: input.metadata.id,
+            description: input.metadata.description,
+            value: input.value,
+          };
+        }) || []
       );
-      // Return the TaskRun directly
-      return mapTaskRun(taskRun);
+      // Return the workflowRunId directly
+      return workflowRunId;
     },
   },
   TaskRun: {

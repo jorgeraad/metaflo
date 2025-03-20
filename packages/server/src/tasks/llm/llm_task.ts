@@ -1,4 +1,9 @@
-import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
+import {
+  Task,
+  InputParameterMapping,
+  OutputParameterMapping,
+  TaskContext,
+} from "../task";
 import {
   AiClient,
   AiModelType,
@@ -15,9 +20,10 @@ export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
     id: string,
     inputParameterMappings: InputParameterMapping[],
     outputParameterMappings: OutputParameterMapping[],
+    context: TaskContext,
     model: AiModelType = AiModelType.GEMINI_2_FLASH_THINKING
   ) {
-    super(id, inputParameterMappings, outputParameterMappings);
+    super(id, inputParameterMappings, outputParameterMappings, context);
     this.aiClient = createAiClient(model);
   }
 
@@ -65,7 +71,7 @@ export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
     }
 
     const outputValue = json[expectedOutputId];
-    if (!outputValue.value) {
+    if (outputValue.value === undefined) {
       throw new Error(
         `LLM response for "${expectedOutputId}" missing required 'value' property.\n` +
           `Response structure: ${JSON.stringify(outputValue, null, 2)}\n` +

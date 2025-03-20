@@ -68,7 +68,7 @@ export class WorkflowState {
 
     // Add all tasks to pending tasks map
     for (const task of this.tasks) {
-      this.pendingTasks.set(task.id, task);
+      this.pendingTasks.set(task.context.taskRunId, task);
     }
 
     // For each task, determine which values it's waiting for
@@ -86,7 +86,7 @@ export class WorkflowState {
           if (!this.waitingForValues.has(valueId)) {
             this.waitingForValues.set(valueId, new Set());
           }
-          this.waitingForValues.get(valueId)!.add(task.id);
+          this.waitingForValues.get(valueId)!.add(task.context.taskRunId);
         }
       }
     }
@@ -160,14 +160,15 @@ export class WorkflowState {
   }
 
   /**
-   * Mark a task as failed
+   * Mark a task as failed in the workflow state
    */
-  public failTask(taskId: string): void {
-    if (!this.runningTasks.has(taskId)) {
-      throw new Error(`Task ${taskId} is not running`);
+  public failTask(taskId: string, error?: Error | string): void {
+    if (this.runningTasks.has(taskId)) {
+      this.runningTasks.delete(taskId);
+    } else if (this.pendingTasks.has(taskId)) {
+      this.pendingTasks.delete(taskId);
     }
     this.failedTasks.add(taskId);
-    this.runningTasks.delete(taskId);
   }
 
   /**

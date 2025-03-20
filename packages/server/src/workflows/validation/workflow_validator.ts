@@ -27,7 +27,7 @@ export class WorkflowValidator {
    * Validate a workflow configuration.
    * Throws WorkflowValidationError if the configuration is invalid.
    */
-  validateWorkflow(config: unknown): asserts config is WorkflowConfig {
+  validateWorkflow(config: unknown) {
     try {
       // Schema validation using Zod
       workflowSchema.parse(config);
@@ -146,16 +146,6 @@ export class WorkflowValidator {
     );
     valueTracker.registerWorkflowInputs(dynamicInputs, dynamicInputMappings);
 
-    // Only validate execution order for tasks with dynamic inputs
-    const tasksWithDynamicInputs = tasks.filter((task) =>
-      task.inputs.some(
-        (input) => !("value" in input) || input.value === undefined
-      )
-    );
-
-    this.structureValidator.validateTaskExecutionOrder(
-      tasksWithDynamicInputs,
-      inputs
-    );
+    this.structureValidator.validateTaskExecutionOrder(tasks, inputs);
   }
 }

@@ -4,28 +4,28 @@
         {
             "type": "node",
             "request": "launch",
-            "name": "Debug Server (ts-node)",
+            "name": "Debug Server JS",
+            "program": "${workspaceFolder}/packages/server/debug.js",
+            "cwd": "${workspaceFolder}/packages/server",
             "skipFiles": [
                 "<node_internals>/**"
             ],
-            "cwd": "${workspaceFolder}/server",
-            "program": "${workspaceFolder}/server/src/server.ts",
-            "runtimeArgs": [
-                "-r",
-                "ts-node/register"
+            "console": "integratedTerminal",
+            "sourceMaps": true
+        },
+        {
+            "name": "Attach to Node Process",
+            "type": "node",
+            "request": "attach",
+            "port": 9229,
+            "restart": true,
+            "skipFiles": [
+                "<node_internals>/**"
             ],
-            "outFiles": [
-                "${workspaceFolder}/server/dist/**/*.js"
-            ],
-            "env": {
-                "NODE_ENV": "development"
-            },
             "sourceMaps": true,
-            "sourceMapPathOverrides": {
-                "server/src/*": "${workspaceFolder}/server/src/*",
-                "server/dist/*": "${workspaceFolder}/server/src/*"
-            },
-            "console": "integratedTerminal"
+            "outFiles": [
+                "${workspaceFolder}/packages/server/dist/**/*.js"
+            ]
         }
     ]
 }

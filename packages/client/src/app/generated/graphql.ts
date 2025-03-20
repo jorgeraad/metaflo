@@ -28,7 +28,7 @@ export type Mutation = {
   __typename?: 'Mutation';
   createWorkflow: Workflow;
   deleteWorkflow: Scalars['Boolean']['output'];
-  runWorkflow: TaskRun;
+  runWorkflow: Scalars['String']['output'];
   updateUser: User;
   updateWorkflow: Workflow;
 };
@@ -209,8 +209,9 @@ export type WorkflowRun = {
   output?: Maybe<Scalars['JSON']['output']>;
   startedAt: Scalars['String']['output'];
   status: TaskStatus;
+  taskId: Scalars['ID']['output'];
+  taskType: Scalars['String']['output'];
   tasks: Array<TaskRun>;
-  workflowId: Scalars['ID']['output'];
 };
 
 export type WorkflowValueInput = {
@@ -281,7 +282,7 @@ export type RunWorkflowMutationVariables = Exact<{
 }>;
 
 
-export type RunWorkflowMutation = { __typename?: 'Mutation', runWorkflow: { __typename?: 'TaskRun', id: string, taskId: string, taskType: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null, children?: Array<{ __typename?: 'TaskRun', id: string, taskId: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, output?: any | null, error?: string | null }> | null } };
+export type RunWorkflowMutation = { __typename?: 'Mutation', runWorkflow: string };
 
 
 export const GetWorkflowsDocument = gql`
@@ -687,25 +688,7 @@ export type DeleteWorkflowMutationResult = Apollo.MutationResult<DeleteWorkflowM
 export type DeleteWorkflowMutationOptions = Apollo.BaseMutationOptions<DeleteWorkflowMutation, DeleteWorkflowMutationVariables>;
 export const RunWorkflowDocument = gql`
     mutation RunWorkflow($id: ID!, $inputs: [WorkflowValueInput!]!) {
-  runWorkflow(id: $id, inputs: $inputs) {
-    id
-    taskId
-    taskType
-    status
-    startedAt
-    completedAt
-    output
-    error
-    children {
-      id
-      taskId
-      status
-      startedAt
-      completedAt
-      output
-      error
-    }
-  }
+  runWorkflow(id: $id, inputs: $inputs)
 }
     `;
 export type RunWorkflowMutationFn = Apollo.MutationFunction<RunWorkflowMutation, RunWorkflowMutationVariables>;

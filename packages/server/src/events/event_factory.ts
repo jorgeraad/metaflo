@@ -16,7 +16,8 @@ export class EventFactory {
    */
   static createTaskReadyEvent(params: {
     taskId: string;
-    workflowRunId: string;
+    taskRunId: string;
+    rootTaskRunId: string;
     taskType: string;
     parentTaskRunId?: string;
   }): TaskReadyEvent {
@@ -33,7 +34,8 @@ export class EventFactory {
    */
   static createTaskStartedEvent(params: {
     taskId: string;
-    workflowRunId: string;
+    taskRunId: string;
+    rootTaskRunId: string;
     taskType: string;
     taskConfig: any;
     parentTaskRunId?: string;
@@ -50,8 +52,8 @@ export class EventFactory {
    * Creates a TaskCompletedEvent.
    */
   static createTaskCompletedEvent(params: {
-    taskId: string;
-    workflowRunId: string;
+    taskRunId: string;
+    parentTaskRunId: string;
     taskType: string;
     outputs: any[];
   }): TaskCompletedEvent {
@@ -67,8 +69,8 @@ export class EventFactory {
    * Creates a TaskFailedEvent.
    */
   static createTaskFailedEvent(params: {
-    taskId: string;
-    workflowRunId: string;
+    taskRunId: string;
+    parentTaskRunId: string;
     taskType: string;
     error: string;
   }): TaskFailedEvent {

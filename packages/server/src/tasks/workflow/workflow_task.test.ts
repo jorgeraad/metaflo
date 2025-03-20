@@ -65,7 +65,7 @@ describe("WorkflowTask", () => {
       ]
     );
 
-    expect(task.id).toBe("workflow-task-1");
+    expect(task.taskRunId).toBe("workflow-task-1");
     expect(task["getTaskType"]()).toBe(TaskType.WORKFLOW);
   });
 

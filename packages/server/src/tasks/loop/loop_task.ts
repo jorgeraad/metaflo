@@ -1,4 +1,9 @@
-import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
+import {
+  Task,
+  InputParameterMapping,
+  OutputParameterMapping,
+  TaskContext,
+} from "../task";
 import { LoopTaskInput, LoopTaskOutput } from "./loop_schemas";
 import { LoopReferenceResolver } from "./loop_reference_resolver";
 import { TaskType, WorkflowConfig, Value } from "../../../../shared/types";
@@ -11,9 +16,10 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
   constructor(
     id: string,
     inputMappings: InputParameterMapping[],
-    outputMappings: OutputParameterMapping[]
+    outputMappings: OutputParameterMapping[],
+    context: TaskContext
   ) {
-    super(id, inputMappings, outputMappings);
+    super(id, inputMappings, outputMappings, context);
     this.referenceResolver = new LoopReferenceResolver();
     this.maxIterations = 0;
     this.valueStore = new Map();

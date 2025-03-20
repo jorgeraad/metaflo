@@ -29,8 +29,11 @@ export interface TaskReadyEvent extends Event {
   /** ID of the task that is ready to be executed */
   taskId: string;
 
-  /** ID of the workflow run this task belongs to */
-  workflowRunId: string;
+  /** ID of the task run that is ready to be executed */
+  taskRunId: string;
+
+  /** ID of the root task run this task belongs to */
+  rootTaskRunId: string;
 
   /** Type of the task */
   taskType: string;
@@ -48,8 +51,11 @@ export interface TaskStartedEvent extends Event {
   /** ID of the task that started */
   taskId: string;
 
-  /** ID of the workflow run this task belongs to */
-  workflowRunId: string;
+  /** ID of the task run that started */
+  taskRunId: string;
+
+  /** ID of the root task run this task belongs to */
+  rootTaskRunId: string;
 
   /** Type of the task */
   taskType: string;
@@ -67,11 +73,11 @@ export interface TaskStartedEvent extends Event {
 export interface TaskCompletedEvent extends Event {
   type: EventType.TASK_COMPLETED;
 
-  /** ID of the task that completed */
-  taskId: string;
+  /** ID of the task run that completed */
+  taskRunId: string;
 
-  /** ID of the workflow run this task belongs to */
-  workflowRunId: string;
+  /** ID of the parent task run this task belongs to */
+  parentTaskRunId: string;
 
   /** Type of the task */
   taskType: string;
@@ -86,11 +92,11 @@ export interface TaskCompletedEvent extends Event {
 export interface TaskFailedEvent extends Event {
   type: EventType.TASK_FAILED;
 
-  /** ID of the task that failed */
-  taskId: string;
+  /** ID of the task run that failed */
+  taskRunId: string;
 
-  /** ID of the workflow run this task belongs to */
-  workflowRunId: string;
+  /** ID of the parent task run this task belongs to */
+  parentTaskRunId: string;
 
   /** Type of the task */
   taskType: string;

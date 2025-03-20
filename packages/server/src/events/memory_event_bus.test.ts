@@ -29,7 +29,7 @@ describe("MemoryEventBus", () => {
     const handler = jest.fn().mockResolvedValue(undefined);
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-1",
+      rootTaskRunId: "workflow-1",
       taskType: "TEST_TASK",
       taskConfig: { test: true },
     });
@@ -47,7 +47,7 @@ describe("MemoryEventBus", () => {
 
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-1",
+      rootTaskRunId: "workflow-1",
       taskType: "TEST_TASK",
       taskConfig: { test: true },
     });
@@ -64,7 +64,7 @@ describe("MemoryEventBus", () => {
   it("should log events being emitted", async () => {
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-1",
+      rootTaskRunId: "workflow-1",
       taskType: "TEST_TASK",
       taskConfig: { test: true },
     });
@@ -80,7 +80,7 @@ describe("MemoryEventBus", () => {
     const handler = jest.fn().mockResolvedValue(undefined);
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-1",
+      rootTaskRunId: "workflow-1",
       taskType: "TEST_TASK",
       taskConfig: { test: true },
     });
@@ -107,7 +107,7 @@ describe("MemoryEventBus", () => {
 
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-1",
+      rootTaskRunId: "workflow-1",
       taskType: "TEST_TASK",
       taskConfig: { test: true },
     });

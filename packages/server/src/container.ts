@@ -29,7 +29,9 @@ class Container {
     // Create basic services that don't have dependencies
     this._eventBus = new MemoryEventBus();
     this._workflowValidator = new WorkflowValidator();
-    this._taskFactory = new TaskFactory(this.eventBus);
+
+    // Create TaskFactory with required dependencies
+    this._taskFactory = new TaskFactory(this.eventBus, this.workflowValidator);
     this._workflowService = new WorkflowService();
 
     // Create service manager with dependencies from container
@@ -44,6 +46,9 @@ class Container {
 
     // Get services from service manager
     this._executionService = this._serviceManager.getExecutionService();
+
+    // Now that we have the ExecutionService, we can set it on the TaskFactory
+    this._taskFactory.setExecutionService(this._executionService);
 
     this._initialized = true;
     console.log("Container initialized successfully");
@@ -74,7 +79,16 @@ class Container {
    */
   get taskFactory(): TaskFactory {
     if (!this._taskFactory) {
-      this._taskFactory = new TaskFactory(this.eventBus);
+      // Create TaskFactory without ExecutionService initially
+      this._taskFactory = new TaskFactory(
+        this.eventBus,
+        this.workflowValidator
+      );
+
+      // If ExecutionService is already available, set it
+      if (this._executionService) {
+        this._taskFactory.setExecutionService(this._executionService);
+      }
     }
     return this._taskFactory;
   }

@@ -400,7 +400,6 @@ export class PostgresDatabase implements DatabaseInterface {
   }
 
   async listWorkflowRuns(workflowId: string): Promise<any[]> {
-    // List all root task runs with the given taskId
     try {
       const results = await this.db
         .select()

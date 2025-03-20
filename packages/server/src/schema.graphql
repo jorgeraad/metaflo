@@ -18,7 +18,7 @@ type Mutation {
   createWorkflow(input: CreateWorkflowInput!): Workflow!
   updateWorkflow(id: ID!, input: UpdateWorkflowInput!): Workflow!
   deleteWorkflow(id: ID!): Boolean!
-  runWorkflow(id: ID!, inputs: [WorkflowValueInput!]): TaskRun!
+  runWorkflow(id: ID!, inputs: [WorkflowValueInput!]): String!
   # User related mutations
   updateUser(input: UpdateUserInput!): User!
 }
@@ -89,7 +89,8 @@ type TaskRun {
 # Legacy WorkflowRun type for backward compatibility
 type WorkflowRun {
   id: ID!
-  workflowId: ID!
+  taskId: ID!
+  taskType: String!
   status: TaskStatus!
   startedAt: String!
   completedAt: String

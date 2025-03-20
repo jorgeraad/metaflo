@@ -51,7 +51,7 @@ describe("TaskRunPersistenceService", () => {
     // Create and emit a task started event
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-run-1",
+      rootTaskRunId: "workflow-run-1",
       taskType: "LLM",
       taskConfig: { inputs: [], outputs: [] },
     });
@@ -180,8 +180,8 @@ describe("TaskRunPersistenceService", () => {
 
     // Create and emit a task failed event
     const event = EventFactory.createTaskFailedEvent({
-      taskId: "task-1",
-      workflowRunId: "workflow-run-1",
+      taskRunId: "task-1",
+      parentTaskRunId: "workflow-run-1",
       error: "Test error message",
     });
 
@@ -244,7 +244,7 @@ describe("TaskRunPersistenceService", () => {
     // Create and emit a task started event
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-run-1",
+      rootTaskRunId: "workflow-run-1",
       taskType: "LLM",
       taskConfig: { inputs: [], outputs: [] },
     });

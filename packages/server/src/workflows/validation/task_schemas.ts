@@ -23,7 +23,6 @@ import {
   workflowTaskOutputSchema,
   WorkflowTaskInput,
   WorkflowTaskOutput,
-  validateWorkflowTaskInput,
 } from "../../tasks/workflow/workflow_schemas";
 
 // ---------- Base Value Type Schemas ----------
@@ -68,15 +67,19 @@ export function validateLoopTaskInput(
   loopTaskInputSchema.parse(input);
 }
 
-// ---------- Union Type for All Task Inputs/Outputs ----------
-export const taskInputSchema = z.union([
-  llmTaskInputSchema,
-  searchTaskInputSchema,
-  loopTaskInputSchema,
-  workflowTaskInputSchema,
-]);
+export function validateWorkflowTaskInput(
+  input: unknown
+): asserts input is WorkflowTaskInput {
+  workflowTaskInputSchema.parse(input);
+}
 
-export type TaskInput = z.infer<typeof taskInputSchema>;
+// ---------- Union Type for All Task Inputs/Outputs ----------
+
+export type TaskInput =
+  | LlmTaskInput
+  | SearchTaskInput
+  | LoopTaskInput
+  | WorkflowTaskInput;
 
 export const taskOutputSchema = z.union([
   llmTaskOutputSchema,
