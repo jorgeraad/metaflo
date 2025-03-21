@@ -1,53 +1,53 @@
 import { Value, ParameterMapping, TaskType } from "../../../shared/types";
 import { TaskInput, TaskOutput } from "../workflows/validation/task_schemas";
 import { TaskValidator } from "../workflows/validation/task_validator";
-import { EventEmitter, EventFactory } from "../events";
-import { eventBus } from "../events";
 
 export { Value, ParameterMapping, TaskConfig } from "../../../shared/types";
 
 export type InputParameterMapping = ParameterMapping;
 export type OutputParameterMapping = ParameterMapping;
 
+/**
+ * Context information for task execution
+ */
+export interface TaskContext {
+  /** The task run ID for this task */
+  taskRunId: string;
+  /** The root task run ID this task is executing within */
+  rootTaskRunId: string;
+  /** Optional parent task run ID for nested tasks */
+  parentTaskRunId?: string;
+}
+
 export abstract class Task<
   TInputs extends TaskInput = TaskInput,
   TOutputs extends TaskOutput = TaskOutput,
 > {
   private validator: TaskValidator;
-  private eventEmitter: EventEmitter;
+  context: TaskContext;
 
   constructor(
     readonly id: string,
     readonly inputParameterMappings: InputParameterMapping[],
     readonly outputParameterMappings: OutputParameterMapping[],
-    eventEmitter?: EventEmitter
+    context: TaskContext
   ) {
     this.validator = new TaskValidator(this.getTaskType(), this.id);
-    this.eventEmitter = eventEmitter || eventBus;
+    this.context = context;
   }
 
-  protected abstract getTaskType(): TaskType;
+  abstract getTaskType(): TaskType;
 
   abstract run(inputs: TInputs): Promise<TOutputs>;
 
+  /**
+   * Get the parent task run ID if available
+   */
+  getParentTaskRunId(): string | undefined {
+    return this.context?.parentTaskRunId;
+  }
+
   async execute(availableValues: Map<string, Value>): Promise<Value[]> {
-    // Extract the workflow run ID from the available values if present
-    const workflowRunId =
-      (availableValues.get("__workflowRunId__")?.value as string) || "unknown";
-
-    // Emit task started event
-    await this.eventEmitter.emit(
-      EventFactory.createTaskStartedEvent({
-        taskId: this.id,
-        workflowRunId,
-        taskType: String(this.getTaskType()),
-        taskConfig: {
-          inputs: this.inputParameterMappings,
-          outputs: this.outputParameterMappings,
-        },
-      })
-    );
-
     // Build input object based on parameter mappings
     const taskInputs = {} as Record<string, Value>;
 
@@ -70,15 +70,6 @@ export abstract class Task<
             `Required value "${mapping.valueId}" not available for task ${this.id}`
           );
 
-          // Emit task failed event
-          await this.eventEmitter.emit(
-            EventFactory.createTaskFailedEvent({
-              taskId: this.id,
-              workflowRunId,
-              error: error.message,
-            })
-          );
-
           throw error;
         }
         this.validator.validateSingleInput(mapping.parameterName, value);
@@ -91,25 +82,7 @@ export abstract class Task<
     try {
       result = await this.run(taskInputs as TInputs);
       this.validator.validateOutput(result);
-
-      // Emit task completed event
-      await this.eventEmitter.emit(
-        EventFactory.createTaskCompletedEvent({
-          taskId: this.id,
-          workflowRunId,
-          output: result,
-        })
-      );
     } catch (error) {
-      // Emit task failed event
-      await this.eventEmitter.emit(
-        EventFactory.createTaskFailedEvent({
-          taskId: this.id,
-          workflowRunId,
-          error: error instanceof Error ? error.message : String(error),
-        })
-      );
-
       throw new Error(
         `Task execution failed for ${String(this.getTaskType())} task ${this.id}: ${error instanceof Error ? error.message : String(error)}`
       );

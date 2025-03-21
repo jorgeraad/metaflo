@@ -1,6 +1,6 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
-import { Value, ValueMetadata, TaskType } from "../../../../shared/types";
+import { TaskType } from "../../../../shared/types";
 import { valueSchema } from "../../workflows/validation/workflow_schema";
 
 // Basic value schemas

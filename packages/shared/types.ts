@@ -12,8 +12,12 @@ export enum TaskType {
   WORKFLOW = "WORKFLOW",
 }
 
-export type RunStatus = "RUNNING" | "COMPLETED" | "FAILED";
-export type TaskStatus = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
+export enum TaskStatus {
+  PENDING = "PENDING",
+  RUNNING = "RUNNING",
+  COMPLETED = "COMPLETED",
+  FAILED = "FAILED",
+}
 
 // Re-export Zod-generated types
 export type { ParameterMapping, TaskConfig };
@@ -31,24 +35,24 @@ export interface Workflow {
   updatedAt: string;
 }
 
-export interface WorkflowRun {
-  id: string;
-  workflowId: string;
-  status: RunStatus;
-  startedAt: string;
-  completedAt?: string;
-  duration?: string;
-  tasks: TaskRun[];
-}
-
+// Consolidated TaskRun type that replaces both TaskRun and WorkflowRun
 export interface TaskRun {
   id: string;
   taskId: string;
+  taskType: TaskType;
   status: TaskStatus;
+
+  // Timing (optional for pending tasks)
   startedAt?: string;
   completedAt?: string;
+
+  // Results
   output?: any;
   error?: string;
+
+  // Hierarchy references
+  parentTaskRunId?: string; // null for root workflow tasks
+  rootTaskRunId: string; // references the top-level task run (self-reference for root tasks)
 }
 
 export interface UpdateWorkflowInput {

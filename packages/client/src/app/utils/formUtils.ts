@@ -106,11 +106,23 @@ export const fieldConfigs = {
   },
 };
 
-export function formatDuration(durationMs: string): string {
-  const duration = parseInt(durationMs);
-  if (isNaN(duration)) return "Invalid duration";
+/**
+ * Calculates and formats the duration between startedAt and completedAt timestamps
+ * If completedAt is not provided, returns "In Progress"
+ */
+export function calculateDuration(
+  startedAt: string,
+  completedAt?: string
+): string {
+  if (!completedAt) return "In Progress";
 
-  const seconds = Math.floor(duration / 1000);
+  const startTime = new Date(startedAt).getTime();
+  const endTime = new Date(completedAt).getTime();
+  const durationMs = endTime - startTime;
+
+  if (durationMs < 0) return "Invalid duration";
+
+  const seconds = Math.floor(durationMs / 1000);
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
 

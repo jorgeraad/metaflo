@@ -1,33 +1,22 @@
-import { EventBus, eventBus } from "../events";
+import { EventBus, EventType } from "../events";
 import { TaskRunPersistenceService } from "./task_run_persistence_service";
-import { WorkflowRunPersistenceService } from "./workflow_run_persistence_service";
 import { db } from "../db/database";
-
+import { ExecutionService } from "./execution_service";
+import { TaskFactory } from "../workflows/workflow_factory";
+import { WorkflowValidator } from "../workflows/validation/workflow_validator";
+import { TaskRun } from "../../../shared/types";
 /**
  * Manages the lifecycle and initialization of all application services.
- * Uses the Singleton pattern to ensure a single instance throughout the application.
  */
 export class ServiceManager {
-  private static instance: ServiceManager;
+  private taskRunPersistenceService: TaskRunPersistenceService | null = null;
+  private executionService: ExecutionService | null = null;
 
-  private _taskRunPersistenceService: TaskRunPersistenceService | null = null;
-  private _workflowRunPersistenceService: WorkflowRunPersistenceService | null =
-    null;
-  private _eventBus: EventBus;
-
-  private constructor(customEventBus?: EventBus) {
-    this._eventBus = customEventBus || eventBus;
-  }
-
-  /**
-   * Gets the singleton instance of ServiceManager
-   */
-  public static getInstance(customEventBus?: EventBus): ServiceManager {
-    if (!ServiceManager.instance) {
-      ServiceManager.instance = new ServiceManager(customEventBus);
-    }
-    return ServiceManager.instance;
-  }
+  constructor(
+    private readonly eventBus: EventBus,
+    private readonly taskFactory: TaskFactory,
+    private readonly workflowValidator: WorkflowValidator
+  ) {}
 
   /**
    * Initializes all services and ensures they are properly registered.
@@ -39,13 +28,19 @@ export class ServiceManager {
     await db.initialize();
     console.log("Database initialized");
 
-    // Initialize services
-    this._taskRunPersistenceService = new TaskRunPersistenceService(
-      this._eventBus
+    // Initialize services using injected dependencies
+    this.taskRunPersistenceService = new TaskRunPersistenceService(
+      this.eventBus
     );
-    this._workflowRunPersistenceService = new WorkflowRunPersistenceService(
-      this._eventBus
+
+    this.executionService = new ExecutionService(
+      this.taskFactory,
+      this.eventBus,
+      this.workflowValidator
     );
+
+    // Give a small delay to ensure all event handlers are registered
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
     console.log("Services initialized");
 
@@ -57,22 +52,21 @@ export class ServiceManager {
    * Logs the status of all event handlers for diagnostic purposes.
    */
   public logEventHandlerStatus(): void {
-    const eventTypes = [
-      "TASK_STARTED",
-      "TASK_COMPLETED",
-      "TASK_FAILED",
-      "WORKFLOW_RUN_STARTED",
-      "WORKFLOW_RUN_COMPLETED",
-      "WORKFLOW_RUN_FAILED",
-    ];
+    // Get all possible event types from the enum
+    const eventTypes = Object.values(EventType);
 
     console.log("Event handler registration:");
-    for (const eventType of eventTypes) {
-      // @ts-ignore - eventBus._handlers is private but useful for diagnostics
-      const handlers = this._eventBus._handlers?.[eventType] || [];
-      console.log(`${eventType}: ${handlers.length} handler(s) registered`);
 
-      if (handlers.length === 0) {
+    // Use the public API to get registered event types
+    const registeredTypes = this.eventBus.getRegisteredEventTypes();
+
+    for (const eventType of eventTypes) {
+      const isRegistered = registeredTypes.includes(eventType);
+      console.log(
+        `${eventType}: ${isRegistered ? "1" : "0"} handler(s) registered`
+      );
+
+      if (!isRegistered) {
         console.warn(`⚠️ No handlers registered for ${eventType}`);
       }
     }
@@ -121,24 +115,22 @@ export class ServiceManager {
           );
 
           // Check if each task run is in the workflow run tasks array
-          const workflowTasks = workflowRun.run.tasks || [];
+          const workflowTasks = workflowRun.tasks || [];
           console.log(
             `    ${workflowTasks.length} tasks in workflow run tasks array`
           );
 
           // Check for missing task runs in the workflow
           const workflowTaskIds = new Set(
-            workflowTasks.filter((t) => t && t.taskId).map((t) => t.taskId)
+            workflowTasks
+              .filter((t: TaskRun) => t && t.taskId)
+              .map((t: TaskRun) => t.taskId)
           );
 
           for (const taskRun of taskRuns) {
-            if (
-              taskRun.run &&
-              taskRun.run.taskId &&
-              !workflowTaskIds.has(taskRun.run.taskId)
-            ) {
+            if (taskRun.taskId && !workflowTaskIds.has(taskRun.taskId)) {
               console.log(
-                `    ⚠️ Task ${taskRun.run.taskId} (task run ID: ${taskRun.id}) is not in workflow run tasks array`
+                `    ⚠️ Task ${taskRun.taskId} (task run ID: ${taskRun.id}) is not in workflow run tasks array`
               );
             }
           }
@@ -146,8 +138,8 @@ export class ServiceManager {
           // Check for tasks in workflow that have no task run
           const taskRunIds = new Set(
             taskRuns
-              .filter((tr) => tr.run && tr.run.taskId)
-              .map((tr) => tr.run.taskId)
+              .filter((tr: TaskRun) => tr && tr.taskId)
+              .map((tr: TaskRun) => tr.taskId)
           );
 
           for (const task of workflowTasks) {
@@ -170,24 +162,21 @@ export class ServiceManager {
   }
 
   // Getters for services
-  get taskRunPersistenceService(): TaskRunPersistenceService {
-    if (!this._taskRunPersistenceService) {
+  getTaskRunPersistenceService(): TaskRunPersistenceService {
+    if (!this.taskRunPersistenceService) {
       throw new Error(
         "TaskRunPersistenceService not initialized. Call initialize() first."
       );
     }
-    return this._taskRunPersistenceService;
+    return this.taskRunPersistenceService;
   }
 
-  get workflowRunPersistenceService(): WorkflowRunPersistenceService {
-    if (!this._workflowRunPersistenceService) {
+  getExecutionService(): ExecutionService {
+    if (!this.executionService) {
       throw new Error(
-        "WorkflowRunPersistenceService not initialized. Call initialize() first."
+        "ExecutionService not initialized. Call initialize() first."
       );
     }
-    return this._workflowRunPersistenceService;
+    return this.executionService;
   }
 }
-
-// Export a singleton instance for convenience
-export const serviceManager = ServiceManager.getInstance();

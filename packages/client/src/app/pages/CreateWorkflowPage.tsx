@@ -11,7 +11,6 @@ const CreateWorkflowPage = () => {
     const router = useRouter();
     const [editorMode, setEditorMode] = useState<'visual' | 'json'>('json');
     const [jsonConfig, setJsonConfig] = useState(JSON.stringify({
-        id: `workflow-${Date.now()}`,
         inputs: [],
         outputs: [],
         tasks: []
@@ -29,7 +28,6 @@ const CreateWorkflowPage = () => {
         try {
             setSaving(true);
             const baseJson = editorMode === 'json' ? JSON.parse(jsonConfig) : {
-                id: `workflow-${Date.now()}`,
                 inputs: [],
                 outputs: [],
                 tasks: []

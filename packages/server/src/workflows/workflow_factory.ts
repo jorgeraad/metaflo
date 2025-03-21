@@ -1,78 +1,59 @@
-import { WorkflowConfig, TaskType } from "../../../shared/types";
-import { WorkflowEngine } from "./workflow";
-import { workflowValidator } from "./validation/workflow_validator";
-import * as fs from "fs/promises";
-import { WorkflowValidationError } from "../../../shared/errors";
-import { Task, TaskConfig } from "../tasks/task";
+import { TaskType } from "../../../shared/types";
+import { Task, TaskConfig, TaskContext } from "../tasks/task";
 import { LlmTask } from "../tasks/llm/llm_task";
 import { SearchTask } from "../tasks/search/search_task";
 import { LoopTask } from "../tasks/loop/loop_task";
 import { WorkflowTask } from "../tasks/workflow/workflow_task";
+import { EventBus } from "../events";
+import { ExecutionService } from "../services/execution_service";
+import { WorkflowValidator } from "./validation/workflow_validator";
 
 /**
  * Factory class responsible for creating workflow instances
  */
-export class WorkflowFactory {
-  /**
-   * Create a workflow from a file path
-   */
-  async fromWorkflowJsonFile(filePath: string): Promise<WorkflowEngine> {
-    try {
-      const content = await fs.readFile(filePath, "utf-8");
-      return this.fromWorkflowJsonString(content);
-    } catch (error) {
-      throw new WorkflowValidationError(
-        `Error loading workflow file: ${error instanceof Error ? error.message : String(error)}`
-      );
-    }
-  }
+export class TaskFactory {
+  constructor(
+    private readonly eventBus: EventBus,
+    private readonly workflowValidator?: WorkflowValidator,
+    private readonly executionService?: ExecutionService
+  ) {}
 
   /**
-   * Create a workflow from a JSON string
+   * Set the execution service instance.
+   * This is needed to resolve circular dependency between ExecutionService and TaskFactory.
    */
-  async fromWorkflowJsonString(json: string): Promise<WorkflowEngine> {
-    const config = JSON.parse(json) as WorkflowConfig;
-    workflowValidator.validateWorkflow(config);
-    return new WorkflowEngine(config, this);
+  setExecutionService(executionService: ExecutionService): void {
+    (this as any).executionService = executionService;
   }
 
   /**
    * Create a task instance based on its configuration
    */
-  createTask(config: TaskConfig): Task<any, any> {
+  createTask(config: TaskConfig, context: TaskContext): Task<any, any> {
     switch (config.type) {
       case TaskType.LLM:
-        return new LlmTask(config.id, config.inputs, config.outputs);
+        return new LlmTask(config.id, config.inputs, config.outputs, context);
       case TaskType.SEARCH:
-        return new SearchTask(config.id, config.inputs, config.outputs);
+        return new SearchTask(
+          config.id,
+          config.inputs,
+          config.outputs,
+          context
+        );
       case TaskType.LOOP:
-        return new LoopTask(config.id, config.inputs, config.outputs);
+        return new LoopTask(config.id, config.inputs, config.outputs, context);
       case TaskType.WORKFLOW:
-        return new WorkflowTask(config.id, config.inputs, config.outputs, this);
+        return new WorkflowTask(
+          config.id,
+          config.inputs,
+          config.outputs,
+          this.eventBus,
+          this, // Pass the factory itself for nested task creation
+          context,
+          this.workflowValidator ?? new WorkflowValidator()
+        );
       default:
         throw new Error(`Unknown task type: ${config.type}`);
     }
   }
-
-  /**
-   * Create a workflow from a config object
-   * This is the main method for creating workflows
-   */
-  async fromConfig(
-    config: WorkflowConfig,
-    workflowRunId?: string
-  ): Promise<WorkflowEngine> {
-    workflowValidator.validateWorkflow(config);
-    return new WorkflowEngine(config, this, workflowRunId);
-  }
-
-  /**
-   * Convert a workflow instance back to a config object
-   */
-  toJson(workflow: WorkflowEngine): WorkflowConfig {
-    return workflow.config;
-  }
 }
-
-// Export a singleton instance for easy use
-export const workflowFactory = new WorkflowFactory();

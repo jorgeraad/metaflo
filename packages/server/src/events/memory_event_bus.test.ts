@@ -1,6 +1,6 @@
 import { MemoryEventBus } from "./memory_event_bus";
 import { EventFactory } from "./event_factory";
-
+import { EventType } from "./types";
 describe("MemoryEventBus", () => {
   let eventBus: MemoryEventBus;
   let mockLogger: jest.Mock;
@@ -17,9 +17,11 @@ describe("MemoryEventBus", () => {
   it("should register event handlers", () => {
     const handler = jest.fn();
 
-    eventBus.on("TASK_STARTED", handler);
+    eventBus.on(EventType.TASK_STARTED, handler);
 
-    expect(eventBus.getRegisteredEventTypes()).toContain("TASK_STARTED");
+    expect(eventBus.getRegisteredEventTypes()).toContain(
+      EventType.TASK_STARTED
+    );
     expect(eventBus.getRegisteredEventTypes().length).toBe(1);
   });
 
@@ -27,12 +29,12 @@ describe("MemoryEventBus", () => {
     const handler = jest.fn().mockResolvedValue(undefined);
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-1",
+      rootTaskRunId: "workflow-1",
       taskType: "TEST_TASK",
       taskConfig: { test: true },
     });
 
-    eventBus.on("TASK_STARTED", handler);
+    eventBus.on(EventType.TASK_STARTED, handler);
     await eventBus.emit(event);
 
     expect(handler).toHaveBeenCalledWith(event);
@@ -45,13 +47,13 @@ describe("MemoryEventBus", () => {
 
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-1",
+      rootTaskRunId: "workflow-1",
       taskType: "TEST_TASK",
       taskConfig: { test: true },
     });
 
-    eventBus.on("TASK_STARTED", taskStartedHandler);
-    eventBus.on("TASK_COMPLETED", taskCompletedHandler);
+    eventBus.on(EventType.TASK_STARTED, taskStartedHandler);
+    eventBus.on(EventType.TASK_COMPLETED, taskCompletedHandler);
 
     await eventBus.emit(event);
 
@@ -62,7 +64,7 @@ describe("MemoryEventBus", () => {
   it("should log events being emitted", async () => {
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-1",
+      rootTaskRunId: "workflow-1",
       taskType: "TEST_TASK",
       taskConfig: { test: true },
     });
@@ -78,17 +80,21 @@ describe("MemoryEventBus", () => {
     const handler = jest.fn().mockResolvedValue(undefined);
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-1",
+      rootTaskRunId: "workflow-1",
       taskType: "TEST_TASK",
       taskConfig: { test: true },
     });
 
-    eventBus.on("TASK_STARTED", handler);
-    expect(eventBus.getRegisteredEventTypes()).toContain("TASK_STARTED");
+    eventBus.on(EventType.TASK_STARTED, handler);
+    expect(eventBus.getRegisteredEventTypes()).toContain(
+      EventType.TASK_STARTED
+    );
 
-    const removed = eventBus.off("TASK_STARTED", handler);
+    const removed = eventBus.off(EventType.TASK_STARTED, handler);
     expect(removed).toBe(true);
-    expect(eventBus.getRegisteredEventTypes()).not.toContain("TASK_STARTED");
+    expect(eventBus.getRegisteredEventTypes()).not.toContain(
+      EventType.TASK_STARTED
+    );
 
     // Emit the event to verify handler not called
     await eventBus.emit(event);
@@ -101,13 +107,13 @@ describe("MemoryEventBus", () => {
 
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-1",
+      rootTaskRunId: "workflow-1",
       taskType: "TEST_TASK",
       taskConfig: { test: true },
     });
 
-    eventBus.on("TASK_STARTED", errorHandler);
-    eventBus.on("TASK_STARTED", successHandler);
+    eventBus.on(EventType.TASK_STARTED, errorHandler);
+    eventBus.on(EventType.TASK_STARTED, successHandler);
 
     await eventBus.emit(event);
 

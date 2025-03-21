@@ -1,7 +1,8 @@
 .timeline {
     position: relative;
     margin: 2rem 0;
-    padding-left: 1.5rem;
+    padding-left: 2rem;
+    overflow: visible;
 }
 
 .timeline-item {
@@ -9,13 +10,22 @@
     padding-bottom: 2rem;
 }
 
+.timeline-item.is-expandable .timeline-content {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.timeline-item.is-expandable .timeline-content:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
 .timeline-item::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: -10px;
-    width: 20px;
-    height: 20px;
+    top: 0.5rem;
+    left: -1.5rem;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     background-color: #333;
     z-index: 1;
@@ -24,10 +34,10 @@
 .timeline-item::after {
     content: '';
     position: absolute;
-    top: 20px;
-    left: 0;
+    top: 1rem;
+    left: -1.44rem;
     height: calc(100% - 10px);
-    width: 2px;
+    width: 1px;
     background-color: #333;
     transform: translateX(-1px);
 }
@@ -38,17 +48,17 @@
 
 .timeline-item.status-success::before {
     background-color: #4caf50;
-    box-shadow: 0 0 0 4px rgba(76, 175, 80, 0.1);
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
 }
 
 .timeline-item.status-error::before {
     background-color: #f44336;
-    box-shadow: 0 0 0 4px rgba(244, 67, 54, 0.1);
+    box-shadow: 0 0 0 3px rgba(244, 67, 54, 0.1);
 }
 
 .timeline-item.status-running::before {
     background-color: #2196f3;
-    box-shadow: 0 0 0 4px rgba(33, 150, 243, 0.1);
+    box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.1);
     animation: pulse 1.5s infinite;
 }
 
@@ -57,6 +67,13 @@
     background: rgba(255, 255, 255, 0.02);
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.05);
+    overflow: visible;
+    transition: all 0.3s ease;
+}
+
+.timeline-content.is-collapsed,
+.timeline-content.is-expanded {
+    border-left: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .timeline-header {
@@ -66,10 +83,67 @@
     margin-bottom: 0.5rem;
 }
 
+.timeline-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.expand-collapse-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    border: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.expand-collapse-btn::before {
+    content: '';
+    position: absolute;
+    width: 10px;
+    height: 2px;
+    background-color: currentColor;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.expand-collapse-btn::after {
+    content: '';
+    position: absolute;
+    width: 2px;
+    height: 10px;
+    background-color: currentColor;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 1;
+    transition: opacity 0.2s ease;
+}
+
+.timeline-content.is-expanded .expand-collapse-btn::after {
+    opacity: 0;
+}
+
+.expand-collapse-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
 .timeline-title {
     font-weight: 600;
     margin: 0;
     color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
 }
 
 .timeline-time {
@@ -77,14 +151,38 @@
     color: var(--text-secondary);
 }
 
+.timeline-details-container {
+    animation: fadeIn 0.3s ease;
+    margin-top: 0.75rem;
+    border-top: 1px dashed rgba(255, 255, 255, 0.08);
+    padding-top: 0.75rem;
+}
+
 .timeline-body {
     font-size: 0.9rem;
     line-height: 1.5;
     color: var(--text-secondary);
+    margin-top: 0.5rem;
+}
+
+.timeline-details {
+    margin-top: 0.5rem;
 }
 
 .timeline-events {
     padding: 1rem 0;
+    overflow: visible;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 @media (max-width: 768px) {
@@ -92,6 +190,11 @@
         flex-direction: column;
         align-items: flex-start;
         gap: 0.5rem;
+    }
+
+    .timeline-controls {
+        width: 100%;
+        justify-content: space-between;
     }
 }
 
@@ -103,7 +206,7 @@
     
     70% {
         transform: scale(1);
-        box-shadow: 0 0 0 10px rgba(33, 150, 243, 0);
+        box-shadow: 0 0 0 6px rgba(33, 150, 243, 0);
     }
     
     100% {

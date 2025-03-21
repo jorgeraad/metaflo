@@ -1,5 +1,4 @@
 {
-    "id": "complex-blog-workflow",
     "inputs": [
         {
             "valueId": "input-code-changes",

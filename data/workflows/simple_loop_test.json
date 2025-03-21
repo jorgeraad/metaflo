@@ -1,5 +1,4 @@
 {
-    "id": "simple-loop-test",
     "inputs": [
         {
             "valueId": "count",

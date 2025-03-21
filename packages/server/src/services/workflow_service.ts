@@ -1,9 +1,11 @@
 import { db } from "../db/database";
 import * as crypto from "crypto";
-import { mapWorkflowRun, mapRunStatus } from "../graphql/mappers";
-import { WorkflowRun } from "../graphql/generated/graphql";
+import { mapWorkflowRun, mapTaskRun } from "../graphql/mappers";
+import { WorkflowRun, TaskRun } from "../graphql/generated/graphql";
 
-class WorkflowService {
+export class WorkflowService {
+  constructor() {}
+
   async listWorkflows() {
     const entries = await db.listWorkflows();
     return entries.map((entry) => JSON.parse(entry.workflow));
@@ -61,18 +63,16 @@ class WorkflowService {
     const runs = await db.listWorkflowRuns(workflowId);
     return runs
       .filter((entry) => {
-        if (status && mapRunStatus(entry.run.status) !== status) return false;
-        if (startDate && entry.run.startedAt < startDate) return false;
-        if (endDate && entry.run.startedAt > endDate) return false;
+        if (status && entry.status !== status) return false;
+        if (startDate && entry.startedAt < startDate) return false;
+        if (endDate && entry.startedAt > endDate) return false;
         return true;
       })
-      .map((entry) => mapWorkflowRun(entry.run));
+      .map((entry) => mapWorkflowRun(entry));
   }
 
   async getWorkflowRun(runId: string): Promise<WorkflowRun | null> {
     const entry = await db.getWorkflowRun(runId);
-    return entry?.run ? mapWorkflowRun(entry.run) : null;
+    return entry ? mapWorkflowRun(entry) : null;
   }
 }
-
-export const workflowService = new WorkflowService();

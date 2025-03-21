@@ -1,4 +1,9 @@
-import { Task, InputParameterMapping, OutputParameterMapping } from "../task";
+import {
+  Task,
+  InputParameterMapping,
+  OutputParameterMapping,
+  TaskContext,
+} from "../task";
 import { SearchClient } from "../../lib/search_client";
 import { SearchTaskInput, SearchTaskOutput } from "./search_schemas";
 import { TaskType } from "../../../../shared/types";
@@ -9,13 +14,14 @@ export class SearchTask extends Task<SearchTaskInput, SearchTaskOutput> {
   constructor(
     id: string,
     inputParameterMappings: InputParameterMapping[],
-    outputParameterMappings: OutputParameterMapping[]
+    outputParameterMappings: OutputParameterMapping[],
+    context: TaskContext
   ) {
-    super(id, inputParameterMappings, outputParameterMappings);
+    super(id, inputParameterMappings, outputParameterMappings, context);
     this.searchClient = new SearchClient();
   }
 
-  protected getTaskType(): TaskType {
+  getTaskType(): TaskType {
     return TaskType.SEARCH;
   }
 

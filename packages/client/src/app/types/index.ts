@@ -1,15 +1,8 @@
 import { ReactNode } from "react";
-import {
-  Workflow,
-  WorkflowRun,
-  TaskRun,
-  Value,
-  RunStatus,
-  TaskStatus,
-} from "../../../../shared/types";
+import { Workflow, TaskRun, Value, TaskStatus } from "../../../../shared/types";
 
 // Re-export shared types
-export type { Workflow, WorkflowRun, TaskRun, Value, RunStatus, TaskStatus };
+export type { Workflow, TaskRun, Value, TaskStatus };
 
 // Theme and Style Types
 export type ThemeVariant = "primary" | "secondary" | "ghost";

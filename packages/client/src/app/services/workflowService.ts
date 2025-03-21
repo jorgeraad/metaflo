@@ -1,5 +1,5 @@
 import { ApolloClient, InMemoryCache } from "@apollo/client";
-import { Workflow, WorkflowRun, Value } from "../types";
+import { Workflow, TaskRun, Value } from "../types";
 import {
   GET_WORKFLOWS,
   GET_WORKFLOW,
@@ -10,7 +10,6 @@ import {
   DELETE_WORKFLOW,
   RUN_WORKFLOW,
 } from "./graphql";
-import { Resource } from "sst";
 
 export const client = new ApolloClient({
   uri: "http://localhost:3000/graphql",
@@ -65,7 +64,7 @@ export const workflowService = {
       startDate?: string;
       endDate?: string;
     }
-  ): Promise<WorkflowRun[]> {
+  ): Promise<TaskRun[]> {
     const { data } = await client.query({
       query: GET_WORKFLOW_RUNS,
       variables: { workflowId, ...options },
@@ -73,7 +72,7 @@ export const workflowService = {
     return data.workflowRuns;
   },
 
-  async getRun(workflowId: string, runId: string): Promise<WorkflowRun> {
+  async getRun(workflowId: string, runId: string): Promise<TaskRun> {
     const { data } = await client.query({
       query: GET_WORKFLOW_RUN,
       variables: { workflowId, runId },
@@ -81,10 +80,7 @@ export const workflowService = {
     return data.workflowRun;
   },
 
-  async runWorkflow(
-    workflowId: string,
-    inputs?: Value[]
-  ): Promise<WorkflowRun> {
+  async runWorkflow(workflowId: string, inputs?: Value[]): Promise<string> {
     const { data } = await client.mutate({
       mutation: RUN_WORKFLOW,
       variables: { id: workflowId, inputs },

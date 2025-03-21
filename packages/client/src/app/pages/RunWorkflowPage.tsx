@@ -70,8 +70,9 @@ const RunWorkflowPage = ({ params }: { params: RunWorkflowParams }) => {
                     value: parsedValues[input.valueId]
                 }));
 
-            const runResponse = await workflowService.runWorkflow(workflowId, workflowInputs);
-            router.push(`/workflows/${workflowId}/runs/${runResponse.id}`);
+            const workflowRunId = await workflowService.runWorkflow(workflowId, workflowInputs);
+            // Redirect to run details page using the returned task run ID
+            router.push(`/workflows/${workflowId}/runs/${workflowRunId}`);
         } catch (err: any) {
             const errorMessage = err.message || 'An unexpected error occurred';
 

@@ -1,5 +1,4 @@
 {
-    "id": "advanced-context-management-workflow",
     "description": "An advanced deep research workflow with specialized task types for managing context window limitations",
     "inputs": [
         {

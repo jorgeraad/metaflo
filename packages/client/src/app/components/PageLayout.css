@@ -1,12 +1,13 @@
 .page-layout {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    height: 100vh;
     width: 100%;
     background: var(--bg-dark, #0a0a0a);
     color: var(--text-primary, #ffffff);
     position: relative;
     overflow-x: hidden;
+    overflow-y: auto; /* Make this scrollable */
 }
 
 /* Enhanced Page Header */
@@ -73,6 +74,7 @@
     width: 100%;
     max-width: 1200px;
     margin: 0 auto;
+    overflow: visible; /* Ensure content doesn't create nested scrollable containers */
 }
 
 .main-content {

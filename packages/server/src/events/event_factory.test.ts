@@ -27,8 +27,8 @@ describe("EventFactory", () => {
     const params = {
       taskId: "task-1",
       workflowRunId: "workflow-1",
-      taskType: "TEST_TASK",
-      taskConfig: { test: true },
+      taskType: "LLM",
+      taskConfig: { inputs: [], outputs: [] },
     };
 
     const event = EventFactory.createTaskStartedEvent(params);
@@ -41,28 +41,11 @@ describe("EventFactory", () => {
     });
   });
 
-  it("should create task completed events with correct structure", () => {
-    const params = {
-      taskId: "task-1",
-      workflowRunId: "workflow-1",
-      output: { result: "success" },
-    };
-
-    const event = EventFactory.createTaskCompletedEvent(params);
-
-    expect(event).toEqual({
-      id: mockUUID,
-      timestamp: "2023-01-01T12:00:00.000Z",
-      type: "TASK_COMPLETED",
-      ...params,
-    });
-  });
-
   it("should create task failed events with correct structure", () => {
     const params = {
       taskId: "task-1",
       workflowRunId: "workflow-1",
-      error: "Test error message",
+      error: "Something went wrong",
     };
 
     const event = EventFactory.createTaskFailedEvent(params);

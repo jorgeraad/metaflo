@@ -1,10 +1,10 @@
 import { FC } from 'react';
 import React from 'react';
-import { TaskStatus, RunStatus } from '../types';
+import { TaskStatus } from '../types';
 import './StatusBadge.css';
 
 interface StatusBadgeProps {
-    status: TaskStatus | RunStatus;
+    status: TaskStatus;
     size?: 'small' | 'medium' | 'large';
 }
 

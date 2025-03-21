@@ -7,6 +7,7 @@ import LoadingState from './LoadingState';
 import StatusBadge from './StatusBadge';
 import './WorkflowRunsList.css';
 import { WorkflowRun as GraphQLWorkflowRun } from '../generated/graphql';
+import { calculateDuration } from '../utils/formUtils';
 
 // Local interface that matches the component's expectations
 export interface WorkflowRun {
@@ -15,7 +16,6 @@ export interface WorkflowRun {
     status: 'RUNNING' | 'COMPLETED' | 'FAILED';
     startedAt: string;
     completedAt?: string;
-    duration?: string;
 }
 
 interface WorkflowRunsListProps {
@@ -35,16 +35,6 @@ const WorkflowRunsList: FC<WorkflowRunsListProps> = ({
 }) => {
     const formatDate = (dateString: string) => {
         return new Date(dateString).toLocaleString();
-    };
-
-    const formatDuration = (duration: string) => {
-        const ms = parseInt(duration);
-        if (isNaN(ms)) return 'N/A';
-        const seconds = Math.floor(ms / 1000);
-        if (seconds < 60) return `${seconds}s`;
-        const minutes = Math.floor(seconds / 60);
-        const remainingSeconds = seconds % 60;
-        return `${minutes}m ${remainingSeconds}s`;
     };
 
     // Display limited number of runs if specified
@@ -89,9 +79,7 @@ const WorkflowRunsList: FC<WorkflowRunsListProps> = ({
                                 {run.completedAt && (
                                     <span>Completed: {formatDate(run.completedAt)}</span>
                                 )}
-                                {run.duration && (
-                                    <span>Duration: {formatDuration(run.duration)}</span>
-                                )}
+                                <span>Duration: {calculateDuration(run.startedAt, run.completedAt || undefined)}</span>
                             </div>
                         </div>
                     </Card>

@@ -1,12 +1,12 @@
 {
-  "version": "5",
-  "dialect": "pg",
+  "version": "7",
+  "dialect": "postgresql",
   "entries": [
     {
       "idx": 0,
-      "version": "5",
-      "when": 1741784914272,
-      "tag": "0000_rainy_karnak",
+      "version": "7",
+      "when": 1742396169448,
+      "tag": "0000_nebulous_taskmaster",
       "breakpoints": true
     }
   ]

@@ -1,5 +1,4 @@
 {
-    "id": "code-review-workflow",
     "inputs": [
         {
             "valueId": "input-code-changes",

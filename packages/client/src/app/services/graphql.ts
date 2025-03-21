@@ -20,7 +20,6 @@ export const GET_WORKFLOW = gql`
       name
       description
       workflowConfig {
-        id
         inputs {
           valueId
           parameterName
@@ -60,7 +59,7 @@ export const GET_WORKFLOW = gql`
 export const GET_WORKFLOW_RUNS = gql`
   query GetWorkflowRuns(
     $workflowId: ID!
-    $status: RunStatus
+    $status: TaskStatus
     $startDate: String
     $endDate: String
   ) {
@@ -71,11 +70,12 @@ export const GET_WORKFLOW_RUNS = gql`
       endDate: $endDate
     ) {
       id
-      workflowId
+      taskId
+      taskType
       status
       startedAt
       completedAt
-      duration
+      isWorkflowRun
     }
   }
 `;
@@ -84,11 +84,22 @@ export const GET_WORKFLOW_RUN = gql`
   query GetWorkflowRun($workflowId: ID!, $runId: ID!) {
     workflowRun(workflowId: $workflowId, runId: $runId) {
       id
-      workflowId
+      taskId
+      taskType
       status
       startedAt
       completedAt
-      duration
+      output
+      error
+      children {
+        id
+        taskId
+        status
+        startedAt
+        completedAt
+        output
+        error
+      }
       tasks {
         id
         taskId
@@ -109,7 +120,6 @@ export const CREATE_WORKFLOW = gql`
       name
       description
       workflowConfig {
-        id
         inputs {
           valueId
           parameterName
@@ -150,7 +160,6 @@ export const UPDATE_WORKFLOW = gql`
       name
       description
       workflowConfig {
-        id
         inputs {
           valueId
           parameterName
@@ -192,21 +201,6 @@ export const DELETE_WORKFLOW = gql`
 
 export const RUN_WORKFLOW = gql`
   mutation RunWorkflow($id: ID!, $inputs: [WorkflowValueInput!]!) {
-    runWorkflow(id: $id, inputs: $inputs) {
-      id
-      workflowId
-      status
-      startedAt
-      completedAt
-      tasks {
-        id
-        taskId
-        status
-        startedAt
-        completedAt
-        output
-        error
-      }
-    }
+    runWorkflow(id: $id, inputs: $inputs)
   }
 `;

@@ -51,7 +51,7 @@ describe("TaskRunPersistenceService", () => {
     // Create and emit a task started event
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-run-1",
+      rootTaskRunId: "workflow-run-1",
       taskType: "LLM",
       taskConfig: { inputs: [], outputs: [] },
     });
@@ -86,7 +86,7 @@ describe("TaskRunPersistenceService", () => {
     );
   });
 
-  it("updates a task run when a TASK_COMPLETED event is received", async () => {
+  it("updates a task run when a WORKFLOW_TASK_COMPLETED event is received", async () => {
     // Mock task run to be found
     const mockTaskRun = {
       id: "task-run-1",
@@ -120,10 +120,11 @@ describe("TaskRunPersistenceService", () => {
     (db.getWorkflowRun as jest.Mock).mockResolvedValue(mockWorkflowRun);
 
     // Create and emit a task completed event
-    const event = EventFactory.createTaskCompletedEvent({
+    const event = EventFactory.createWorkflowTaskCompletedEvent({
       taskId: "task-1",
       workflowRunId: "workflow-run-1",
-      output: { result: "success" },
+      taskType: "LLM",
+      outputs: [{ result: "success" }],
     });
 
     await eventBus.emit(event);
@@ -136,7 +137,7 @@ describe("TaskRunPersistenceService", () => {
         taskId: "task-1",
         status: "COMPLETED",
         completedAt: expect.any(String),
-        output: { result: "success" },
+        output: [{ result: "success" }],
       })
     );
 
@@ -179,8 +180,8 @@ describe("TaskRunPersistenceService", () => {
 
     // Create and emit a task failed event
     const event = EventFactory.createTaskFailedEvent({
-      taskId: "task-1",
-      workflowRunId: "workflow-run-1",
+      taskRunId: "task-1",
+      parentTaskRunId: "workflow-run-1",
       error: "Test error message",
     });
 
@@ -210,10 +211,11 @@ describe("TaskRunPersistenceService", () => {
     const consoleWarnSpy = jest.spyOn(console, "warn").mockImplementation();
 
     // Create and emit a task completed event
-    const event = EventFactory.createTaskCompletedEvent({
+    const event = EventFactory.createWorkflowTaskCompletedEvent({
       taskId: "task-1",
       workflowRunId: "workflow-run-1",
-      output: { result: "success" },
+      taskType: "LLM",
+      outputs: [{ result: "success" }],
     });
 
     await eventBus.emit(event);
@@ -242,7 +244,7 @@ describe("TaskRunPersistenceService", () => {
     // Create and emit a task started event
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
-      workflowRunId: "workflow-run-1",
+      rootTaskRunId: "workflow-run-1",
       taskType: "LLM",
       taskConfig: { inputs: [], outputs: [] },
     });

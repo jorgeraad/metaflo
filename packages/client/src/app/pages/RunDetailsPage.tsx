@@ -7,13 +7,14 @@ import PageLayout from '../components/PageLayout';
 import Card from '../components/Card';
 import LoadingState from '../components/LoadingState';
 import Timeline from '../components/Timeline';
-import { formatDuration } from '../utils/formUtils';
+import { calculateDuration } from '../utils/formUtils';
+import { TaskStatus } from '../types';
 import './RunDetailsPage.css';
 
 interface TaskRun {
     id: string;
     taskId: string;
-    status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+    status: TaskStatus;
     startedAt?: string;
     completedAt?: string;
     output?: any;
@@ -26,8 +27,10 @@ interface WorkflowRun {
     status: 'RUNNING' | 'COMPLETED' | 'FAILED';
     startedAt: string;
     completedAt?: string;
-    duration?: string;
-    tasks: TaskRun[];
+    output?: any;
+    error?: string;
+    tasks?: TaskRun[];
+    children?: TaskRun[];
 }
 
 type RunDetailsParams = {
@@ -47,6 +50,20 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
 
     const { workflowRun } = data;
 
+    // Format JSON output for better display
+    const formatOutput = (output: any) => {
+        try {
+            // If output is an object, format it as JSON
+            if (typeof output === 'object' && output !== null) {
+                return JSON.stringify(output, null, 2);
+            }
+            // Otherwise, return as string
+            return String(output);
+        } catch (err) {
+            return String(output);
+        }
+    };
+
     return (
         <PageLayout
             title={`Run #${runId}`}
@@ -62,7 +79,7 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
                     </div>
                     <div className="info-item">
                         <label>Duration</label>
-                        <span>{workflowRun.duration ? formatDuration(workflowRun.duration) : 'In Progress'}</span>
+                        <span>{calculateDuration(workflowRun.startedAt, workflowRun.completedAt || undefined)}</span>
                     </div>
                     <div className="info-item">
                         <label>Started At</label>
@@ -80,18 +97,47 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
             <Card variant="default">
                 <h2 className="section-title">Execution Timeline</h2>
                 <div className="timeline-events">
-                    {workflowRun.tasks.length > 0 ? (
+                    {workflowRun.tasks && workflowRun.tasks.length > 0 ? (
                         <Timeline events={workflowRun.tasks.map(task => ({
                             id: task.id,
                             title: `Task ${task.taskId}`,
                             status: task.status,
-                            timestamp: task.startedAt || 'Pending',
-                            description: task.error,
-                            details: task.output && (
-                                <pre className="output-preview">
-                                    {JSON.stringify(task.output, null, 2)}
-                                </pre>
-                            )
+                            timestamp: task.startedAt ? new Date(task.startedAt).toLocaleString() : 'Pending',
+                            description: task.error ? (
+                                <div className="task-error">
+                                    <h4>Error</h4>
+                                    <div className="error-content">{task.error}</div>
+                                </div>
+                            ) : null,
+                            details: task.output ? (
+                                <div className="task-output">
+                                    <h4>Output</h4>
+                                    <pre className="output-preview">
+                                        {formatOutput(task.output)}
+                                    </pre>
+                                </div>
+                            ) : null
+                        }))} />
+                    ) : workflowRun.children && workflowRun.children.length > 0 ? (
+                        <Timeline events={workflowRun.children.map(task => ({
+                            id: task.id,
+                            title: `Task ${task.taskId}`,
+                            status: task.status,
+                            timestamp: task.startedAt ? new Date(task.startedAt).toLocaleString() : 'Pending',
+                            description: task.error ? (
+                                <div className="task-error">
+                                    <h4>Error</h4>
+                                    <div className="error-content">{task.error}</div>
+                                </div>
+                            ) : null,
+                            details: task.output ? (
+                                <div className="task-output">
+                                    <h4>Output</h4>
+                                    <pre className="output-preview">
+                                        {formatOutput(task.output)}
+                                    </pre>
+                                </div>
+                            ) : null
                         }))} />
                     ) : (
                         <p className="empty-state">No tasks executed yet</p>

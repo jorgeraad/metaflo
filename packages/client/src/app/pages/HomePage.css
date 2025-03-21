@@ -2,7 +2,7 @@
     min-height: 100vh;
     background-color: #0a0a0a;
     color: #ffffff;
-    overflow: hidden;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 2rem;
