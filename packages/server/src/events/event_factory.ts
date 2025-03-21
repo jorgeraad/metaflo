@@ -5,6 +5,8 @@ import {
   TaskCompletedEvent,
   TaskFailedEvent,
   EventType,
+  TaskDeadlockedEvent,
+  TaskCreatedEvent,
 } from "./types";
 
 /**
@@ -25,6 +27,23 @@ export class EventFactory {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
       type: EventType.TASK_READY,
+      ...params,
+    };
+  }
+
+  /**
+   * Creates a TaskCreatedEvent.
+   */
+  static createTaskCreatedEvent(params: {
+    taskId: string;
+    taskRunId: string;
+    rootTaskRunId: string;
+    taskType: string;
+  }): TaskCreatedEvent {
+    return {
+      id: crypto.randomUUID(),
+      timestamp: new Date().toISOString(),
+      type: EventType.TASK_CREATED,
       ...params,
     };
   }
@@ -53,7 +72,7 @@ export class EventFactory {
    */
   static createTaskCompletedEvent(params: {
     taskRunId: string;
-    parentTaskRunId: string;
+    parentTaskRunId: string | undefined;
     taskType: string;
     outputs: any[];
   }): TaskCompletedEvent {
@@ -78,6 +97,17 @@ export class EventFactory {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
       type: EventType.TASK_FAILED,
+      ...params,
+    };
+  }
+
+  static createTaskDeadlockedEvent(params: {
+    taskRunId: string;
+  }): TaskDeadlockedEvent {
+    return {
+      id: crypto.randomUUID(),
+      timestamp: new Date().toISOString(),
+      type: EventType.TASK_DEADLOCKED,
       ...params,
     };
   }

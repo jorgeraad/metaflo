@@ -3,10 +3,12 @@
  */
 export enum EventType {
   // Task events
+  TASK_CREATED = "TASK_CREATED",
   TASK_READY = "TASK_READY",
   TASK_STARTED = "TASK_STARTED",
   TASK_COMPLETED = "TASK_COMPLETED",
   TASK_FAILED = "TASK_FAILED",
+  TASK_DEADLOCKED = "TASK_DEADLOCKED",
 }
 
 export interface Event {
@@ -18,6 +20,19 @@ export interface Event {
 
   /** Type of the event for routing */
   type: EventType;
+}
+
+/**
+ * Event emitted when a task is created.
+ */
+export interface TaskCreatedEvent extends Event {
+  type: EventType.TASK_CREATED;
+
+  /** ID of the task that was created */
+  taskId: string;
+
+  /** ID of the task run that was created */
+  taskRunId: string;
 }
 
 /**
@@ -77,7 +92,7 @@ export interface TaskCompletedEvent extends Event {
   taskRunId: string;
 
   /** ID of the parent task run this task belongs to */
-  parentTaskRunId: string;
+  parentTaskRunId: string | undefined;
 
   /** Type of the task */
   taskType: string;
@@ -103,6 +118,16 @@ export interface TaskFailedEvent extends Event {
 
   /** Error message describing the failure */
   error: string;
+}
+
+/**
+ * Event emitted when a task in a workflow has been locked.
+ */
+export interface TaskDeadlockedEvent extends Event {
+  type: EventType.TASK_DEADLOCKED;
+
+  /** ID of the task run that is deadlocked */
+  taskRunId: string;
 }
 
 /**

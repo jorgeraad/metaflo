@@ -27,7 +27,7 @@ export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
     this.aiClient = createAiClient(model);
   }
 
-  protected getTaskType(): TaskType {
+  getTaskType(): TaskType {
     return TaskType.LLM;
   }
 

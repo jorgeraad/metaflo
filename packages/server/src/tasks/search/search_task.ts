@@ -21,7 +21,7 @@ export class SearchTask extends Task<SearchTaskInput, SearchTaskOutput> {
     this.searchClient = new SearchClient();
   }
 
-  protected getTaskType(): TaskType {
+  getTaskType(): TaskType {
     return TaskType.SEARCH;
   }
 

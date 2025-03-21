@@ -80,7 +80,7 @@
             ],
             "outputs": [
                 {
-                    "valueId": "uppercase-output",
+                    "valueId": "uppercase-result",
                     "parameterName": "outputs",
                     "description": "Uppercase text result"
                 }
@@ -97,7 +97,7 @@
                     "value": "Add the current timestamp to the end of this text in the format [YYYY-MM-DD HH:mm:ss]:"
                 },
                 {
-                    "valueId": "uppercase-output",
+                    "valueId": "uppercase-result",
                     "parameterName": "userInput",
                     "description": "Text to append timestamp to"
                 }

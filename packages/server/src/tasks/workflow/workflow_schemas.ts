@@ -32,11 +32,7 @@ export const workflowTaskInputSchema = z
   .strict();
 
 // Schema for workflow task output
-export const workflowTaskOutputSchema = z
-  .object({
-    outputs: z.array(valueSchema),
-  })
-  .strict();
+export const workflowTaskOutputSchema = z.array(valueSchema);
 
 // Register schemas with the task registry
 TaskRegistry.register(TaskType.WORKFLOW, {
@@ -50,6 +46,4 @@ export type WorkflowTaskInput = {
   inputs: Value<ParameterMapping[]>;
 };
 
-export type WorkflowTaskOutput = {
-  outputs: Value[];
-};
+export type WorkflowTaskOutput = Value[];

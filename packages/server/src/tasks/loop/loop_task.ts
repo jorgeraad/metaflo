@@ -25,7 +25,7 @@ export class LoopTask extends Task<LoopTaskInput, LoopTaskOutput> {
     this.valueStore = new Map();
   }
 
-  protected getTaskType(): TaskType {
+  getTaskType(): TaskType {
     return TaskType.LOOP;
   }
 

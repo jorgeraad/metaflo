@@ -36,7 +36,7 @@ export abstract class Task<
     this.context = context;
   }
 
-  protected abstract getTaskType(): TaskType;
+  abstract getTaskType(): TaskType;
 
   abstract run(inputs: TInputs): Promise<TOutputs>;
 

@@ -146,10 +146,7 @@ export class TaskRunPersistenceService {
 
     try {
       // Find the task run
-      const taskRun = await this.findTaskRun(
-        event.taskRunId,
-        event.parentTaskRunId
-      );
+      const taskRun = await db.getTaskRun(event.taskRunId);
       if (!taskRun) {
         console.warn(
           `[TaskRunPersistenceService] Task run not found for task ${event.taskRunId} in workflow run ${event.parentTaskRunId}`
@@ -185,14 +182,6 @@ export class TaskRunPersistenceService {
           // Ensure all task runs are associated with the workflow run
           await this.ensureTasksAssociated(event.parentTaskRunId, workflowRun);
         }
-      }
-
-      // Check if this task has a parent, and if all siblings are complete
-      if (taskRun.parentTaskRunId) {
-        await this.checkAndUpdateParentStatus(
-          taskRun.parentTaskRunId,
-          taskRun.rootTaskRunId
-        );
       }
     } catch (error) {
       console.error(
@@ -275,10 +264,7 @@ export class TaskRunPersistenceService {
 
     try {
       // Find the task run
-      const taskRun = await this.findTaskRun(
-        event.taskRunId,
-        event.parentTaskRunId
-      );
+      const taskRun = await db.getTaskRun(event.taskRunId);
       if (!taskRun) {
         console.warn(
           `[TaskRunPersistenceService] Task run not found for task ${event.taskRunId} in workflow run ${event.parentTaskRunId}`
@@ -321,24 +307,6 @@ export class TaskRunPersistenceService {
         `[TaskRunPersistenceService] Error handling task failed event: ${error}`
       );
     }
-  }
-
-  /**
-   * Finds a task run by its task ID and workflow run ID.
-   *
-   * @param taskId The ID of the task
-   * @param workflowRunId The ID of the workflow run
-   * @returns The task run if found, otherwise null
-   */
-  private async findTaskRun(
-    taskId: string,
-    workflowRunId: string
-  ): Promise<TaskRun | null> {
-    // Get all task runs for the workflow run
-    const taskRuns = await db.listTaskRuns(workflowRunId);
-
-    // Find the task run with the matching taskId
-    return taskRuns.find((taskRun) => taskRun.taskId === taskId) || null;
   }
 
   /**

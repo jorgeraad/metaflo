@@ -39,12 +39,6 @@ export class ExecutionService {
    * Handles task ready events, which are emitted when a task is ready to be executed.
    */
   private async handleTaskReady(event: TaskReadyEvent): Promise<void> {
-    // For root workflow tasks, we don't need to do anything here
-    // as they're handled separately in executeWorkflow
-    if (event.taskId === event.rootTaskRunId) {
-      return;
-    }
-
     console.log(
       `[ExecutionService] Received TASK_READY event for task run ${event.taskRunId} in workflow run ${event.parentTaskRunId}`
     );
@@ -89,10 +83,17 @@ export class ExecutionService {
    * Handles task completed events, which are emitted when a task has finished execution.
    */
   private async handleTaskCompleted(event: TaskCompletedEvent): Promise<void> {
+    if (!event.parentTaskRunId) {
+      console.log(
+        `[ExecutionService] No parent task run ID found for task run ${event.taskRunId}`
+      );
+      return;
+    }
+
     const workflowState = WorkflowTask.getWorkflowState(event.parentTaskRunId);
     if (!workflowState) {
       console.warn(
-        `[ExecutionService] No active workflow found for run ID: ${event.parentTaskRunId}`
+        `[ExecutionService] No workflow state found for parent task run ${event.parentTaskRunId} of task run ${event.taskRunId}`
       );
       return;
     }
@@ -101,44 +102,39 @@ export class ExecutionService {
       `[ExecutionService] Task ${event.taskRunId} completed in workflow run ${event.parentTaskRunId}`
     );
 
-    // If this is a workflow-level task completion, update the task run
-    if (event.taskRunId === event.parentTaskRunId) {
-      try {
-        // Get the existing task run that represents the workflow
-        const taskRun = await db.getTaskRun(event.parentTaskRunId);
-        if (!taskRun) {
-          console.warn(
-            `Task run ${event.parentTaskRunId} not found in database`
-          );
-          return;
-        }
-
-        // Update status and completion time
-        taskRun.status = TaskStatus.COMPLETED;
-        taskRun.completedAt = event.timestamp;
-        taskRun.output = event.outputs;
-
-        // Calculate duration for logging purposes
-        let durationMs = 0;
-        if (taskRun.startedAt) {
-          const startDate = new Date(taskRun.startedAt);
-          const endDate = new Date(taskRun.completedAt);
-          durationMs = endDate.getTime() - startDate.getTime();
-          console.log(`Workflow execution took ${durationMs}ms`);
-        }
-
-        // Update the task run in the database
-        await db.updateTaskRun(event.parentTaskRunId, taskRun);
-
-        console.log(
-          `Updated task run ${event.parentTaskRunId} to COMPLETED status`
-        );
-      } catch (error) {
-        console.error(
-          `Error updating task run ${event.parentTaskRunId}:`,
-          error
-        );
+    try {
+      // Get the existing task run that represents the workflow
+      const taskRun = await db.getTaskRun(event.parentTaskRunId);
+      if (!taskRun) {
+        console.warn(`Task run ${event.parentTaskRunId} not found in database`);
+        return;
       }
+
+      // Update status and completion time
+      taskRun.status = TaskStatus.COMPLETED;
+      taskRun.completedAt = event.timestamp;
+      taskRun.output = event.outputs;
+
+      // Calculate duration for logging purposes
+      let durationMs = 0;
+      if (taskRun.startedAt) {
+        const startDate = new Date(taskRun.startedAt);
+        const endDate = new Date(taskRun.completedAt);
+        durationMs = endDate.getTime() - startDate.getTime();
+        console.log(`Workflow execution took ${durationMs}ms`);
+      }
+
+      // Update the task run in the database
+      await db.updateTaskRun(event.parentTaskRunId, taskRun);
+
+      console.log(
+        `Updated task run ${event.parentTaskRunId} to COMPLETED status`
+      );
+    } catch (error) {
+      console.error(
+        `[ExecutionService] Error updating parent task run ${event.parentTaskRunId} of task run ${event.taskRunId}.`,
+        error
+      );
     }
 
     // Check if workflow is complete
@@ -234,7 +230,7 @@ export class ExecutionService {
       workflowState.markTaskAsRunning(task.context.taskRunId);
 
       console.log(
-        `[ExecutionService] Executing task ${task.context.taskRunId} in workflow run ${workflowState.workflowRunId}`
+        `[ExecutionService] Executing task ${task.context.taskRunId} in parent task run ${task.context.parentTaskRunId}`
       );
 
       // Emit task started event
@@ -244,7 +240,7 @@ export class ExecutionService {
           taskRunId: task.context.taskRunId,
           parentTaskRunId: task.context.parentTaskRunId,
           rootTaskRunId: task.context.rootTaskRunId,
-          taskType: workflowState.getTaskDefinition(task.id)?.type || "unknown",
+          taskType: task.getTaskType(),
           taskConfig: {
             inputs: task.inputParameterMappings,
             outputs: task.outputParameterMappings,
@@ -257,65 +253,32 @@ export class ExecutionService {
 
       // Ensure results are properly formatted before updating the workflow state
       const validatedResults = Array.isArray(result) ? result : [];
-      const formattedResults = validatedResults.map((item) => {
-        // If the result is already a Value object with metadata, use it as is
-        if (item && item.metadata && item.metadata.id) {
-          return item;
-        }
-
-        // Otherwise, create a properly formatted Value object
-        return {
-          metadata: {
-            // Try to use existing properties or default values
-            id:
-              item && typeof item === "object" && "valueId" in item
-                ? String(item.valueId)
-                : "output",
-            description:
-              item && typeof item === "object" && "description" in item
-                ? String(item.description)
-                : "Task output",
-          },
-          value:
-            item && typeof item === "object" && "value" in item
-              ? item.value
-              : item,
-        };
-      });
 
       // Update the workflow state with the task results
-      workflowState.completeTask(task.context.taskRunId, formattedResults);
+      workflowState.completeTask(task.context.taskRunId, validatedResults);
 
       // Emit task completed event
       await this.eventBus.emit(
         EventFactory.createTaskCompletedEvent({
           taskRunId: task.context.taskRunId,
-          parentTaskRunId: workflowState.workflowRunId,
+          parentTaskRunId: task.context.parentTaskRunId,
           taskType: workflowState.getTaskDefinition(task.id)?.type || "unknown",
-          outputs: formattedResults,
+          outputs: validatedResults,
         })
       );
 
       // Find and emit events for newly ready tasks
-      this.findAndEmitReadyTasks(workflowState);
+      const tasksEmitted = this.findAndEmitReadyTasks(workflowState);
 
-      // Check if workflow is complete
-      if (workflowState.isComplete()) {
-        // Get final outputs
-        const outputs = workflowState.getOutputs();
-
-        // Emit task completion event for the root workflow task
-        await this.eventBus.emit(
-          EventFactory.createTaskCompletedEvent({
-            taskRunId: workflowState.workflowRunId,
-            parentTaskRunId: workflowState.workflowRunId,
-            taskType: TaskType.WORKFLOW,
-            outputs: outputs,
-          })
+      if (!tasksEmitted && workflowState.pendingTasks.size > 0) {
+        console.warn(
+          `[ExecutionService] No tasks emitted for workflow run ${workflowState.workflowRunId} but there are still pending tasks.`
         );
 
-        console.log(
-          `[ExecutionService] Workflow ${workflowState.workflowRunId} completed successfully`
+        await this.eventBus.emit(
+          EventFactory.createTaskDeadlockedEvent({
+            taskRunId: workflowState.workflowRunId,
+          })
         );
       }
     } catch (error) {
@@ -346,8 +309,9 @@ export class ExecutionService {
 
   /**
    * Find tasks that are ready to run and emit events for them
+   * @returns true if any tasks were emitted, false otherwise
    */
-  private findAndEmitReadyTasks(workflowState: WorkflowState): void {
+  private findAndEmitReadyTasks(workflowState: WorkflowState): boolean {
     console.log(`[ExecutionService] Finding ready tasks...`);
     const readyTasks = workflowState.findReadyTasks();
     console.log(`[ExecutionService] Found ${readyTasks.length} ready tasks`);
@@ -360,17 +324,16 @@ export class ExecutionService {
       const params = {
         taskId: task.id,
         taskRunId: task.context.taskRunId,
-        rootTaskRunId: workflowState.workflowRunId,
+        rootTaskRunId: task.context.rootTaskRunId,
         taskType: taskType,
-        parentTaskRunId:
-          task.context.taskRunId !== workflowState.workflowRunId
-            ? workflowState.workflowRunId
-            : undefined,
+        parentTaskRunId: task.context.parentTaskRunId,
       };
 
       // Emit task ready event
       this.eventBus.emit(EventFactory.createTaskReadyEvent(params));
     }
+
+    return readyTasks.length > 0;
   }
 
   async executeWorkflow(id: string, inputs: any[] = []): Promise<string> {
