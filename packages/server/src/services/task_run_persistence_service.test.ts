@@ -51,6 +51,7 @@ describe("TaskRunPersistenceService", () => {
     // Create and emit a task started event
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
+      taskRunId: "task-run-1",
       rootTaskRunId: "workflow-run-1",
       taskType: "LLM",
       taskConfig: { inputs: [], outputs: [] },
@@ -120,9 +121,9 @@ describe("TaskRunPersistenceService", () => {
     (db.getWorkflowRun as jest.Mock).mockResolvedValue(mockWorkflowRun);
 
     // Create and emit a task completed event
-    const event = EventFactory.createWorkflowTaskCompletedEvent({
-      taskId: "task-1",
-      workflowRunId: "workflow-run-1",
+    const event = EventFactory.createTaskCompletedEvent({
+      taskRunId: "task-1",
+      parentTaskRunId: "workflow-run-1",
       taskType: "LLM",
       outputs: [{ result: "success" }],
     });
@@ -182,6 +183,7 @@ describe("TaskRunPersistenceService", () => {
     const event = EventFactory.createTaskFailedEvent({
       taskRunId: "task-1",
       parentTaskRunId: "workflow-run-1",
+      taskType: "LLM",
       error: "Test error message",
     });
 
@@ -211,9 +213,9 @@ describe("TaskRunPersistenceService", () => {
     const consoleWarnSpy = jest.spyOn(console, "warn").mockImplementation();
 
     // Create and emit a task completed event
-    const event = EventFactory.createWorkflowTaskCompletedEvent({
-      taskId: "task-1",
-      workflowRunId: "workflow-run-1",
+    const event = EventFactory.createTaskCompletedEvent({
+      taskRunId: "task-1",
+      parentTaskRunId: "workflow-run-1",
       taskType: "LLM",
       outputs: [{ result: "success" }],
     });
@@ -244,6 +246,7 @@ describe("TaskRunPersistenceService", () => {
     // Create and emit a task started event
     const event = EventFactory.createTaskStartedEvent({
       taskId: "task-1",
+      taskRunId: "task-run-1",
       rootTaskRunId: "workflow-run-1",
       taskType: "LLM",
       taskConfig: { inputs: [], outputs: [] },

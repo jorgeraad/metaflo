@@ -261,6 +261,7 @@ export function convertToLegacyWorkflow(
   });
   
   return {
+    id: newWorkflow.id, // Include id in the legacy workflow
     inputs,
     outputs,
     tasks

@@ -1,6 +1,6 @@
-import { Task, Value, ParameterMapping } from "./task";
+import { Task, Value, TaskContext } from "./task";
 import { MemoryEventBus, EventType } from "../events";
-import { TaskType } from "../../../shared/types";
+import { TaskType, TaskInputs, ParameterValue } from "../../../shared/types";
 
 // Mock the task validator
 jest.mock("../workflows/validation/task_validator", () => {
@@ -16,23 +16,22 @@ jest.mock("../workflows/validation/task_validator", () => {
 });
 
 // Create a simple test task implementation
-class TestTask extends Task {
+class TestTask extends Task<any, any> {
   constructor(
     id: string,
-    inputMappings: ParameterMapping[] = [],
-    outputMappings: ParameterMapping[] = [],
-    eventEmitter?: any
+    inputs: TaskInputs = {},
+    context: TaskContext
   ) {
-    super(id, inputMappings, outputMappings, eventEmitter);
+    super(id, inputs, context);
   }
 
-  protected getTaskType(): TaskType {
+  getTaskType(): TaskType {
     return TaskType.LLM; // Using LLM just as an example
   }
 
   async run(inputs: any): Promise<any> {
     // Return the input value directly in the result property
-    return { result: inputs.input?.value || "default" };
+    return { result: inputs.input || "default" };
   }
 }
 
@@ -58,46 +57,41 @@ describe("Task Events", () => {
   });
 
   it("emits TASK_STARTED and TASK_COMPLETED events on successful execution", async () => {
-    // Create a task with the test event bus
+    // Create task context
+    const taskContext: TaskContext = {
+      taskRunId: "test-task-run",
+      rootTaskRunId: "test-workflow-run",
+      parentTaskRunId: "test-workflow-run"
+    };
+
+    // Create a task with the test event bus and reference-based inputs
     const task = new TestTask(
       "test-task",
-      [
-        {
-          parameterName: "input",
-          valueId: "input",
-          description: "Test input",
-        },
-      ],
-      [
-        {
-          parameterName: "result",
-          valueId: "result",
-          description: "Test output",
-        },
-      ],
-      eventBus
+      {
+        input: {
+          type: 'value',
+          value: "test-value"
+        }
+      },
+      taskContext
     );
 
-    // Create input values
-    const values = new Map<string, Value>();
-    values.set("__workflowRunId__", {
-      metadata: { id: "__workflowRunId__", description: "Workflow run ID" },
-      value: "test-workflow-run",
-    });
-    values.set("input", {
-      metadata: { id: "input", description: "Test input" },
-      value: "test-value",
-    });
+    // Create execution context
+    const executionContext = {
+      args: { testArg: "test-arg-value" },
+      taskOutputs: new Map()
+    };
 
     // Execute the task
-    await task.execute(values);
+    await task.execute(executionContext);
 
     // Verify TASK_STARTED event was emitted
     expect(mockStartHandler).toHaveBeenCalledTimes(1);
     expect(mockStartHandler.mock.calls[0][0]).toMatchObject({
       type: "TASK_STARTED",
       taskId: "test-task",
-      workflowRunId: "test-workflow-run",
+      taskRunId: "test-task-run",
+      rootTaskRunId: "test-workflow-run",
       taskType: "LLM",
     });
 
@@ -105,30 +99,40 @@ describe("Task Events", () => {
     expect(mockCompleteHandler).toHaveBeenCalledTimes(1);
     const completedEvent = mockCompleteHandler.mock.calls[0][0];
     expect(completedEvent).toHaveProperty("type", "TASK_COMPLETED");
-    expect(completedEvent).toHaveProperty("taskId", "test-task");
-    expect(completedEvent).toHaveProperty("workflowRunId", "test-workflow-run");
-    expect(completedEvent.output).toHaveProperty("result", "test-value");
+    expect(completedEvent).toHaveProperty("taskRunId", "test-task-run");
+    expect(completedEvent).toHaveProperty("parentTaskRunId", "test-workflow-run");
+    expect(completedEvent.outputs[0]).toHaveProperty("result", "test-value");
 
     // Verify TASK_FAILED event was not emitted
     expect(mockErrorHandler).not.toHaveBeenCalled();
   });
 
   it("emits TASK_FAILED event when task execution fails", async () => {
-    // Create a task that will throw an error
-    const task = new TestTask("error-task", [], [], eventBus);
+    // Create task context
+    const taskContext: TaskContext = {
+      taskRunId: "error-task-run",
+      rootTaskRunId: "test-workflow-run",
+      parentTaskRunId: "test-workflow-run"
+    };
+
+    // Create a task with the test event bus
+    const task = new TestTask(
+      "error-task",
+      {},
+      taskContext
+    );
 
     // Mock the run method to throw an error
     task.run = jest.fn().mockRejectedValue(new Error("Test error"));
 
-    // Create input values
-    const values = new Map<string, Value>();
-    values.set("__workflowRunId__", {
-      metadata: { id: "__workflowRunId__", description: "Workflow run ID" },
-      value: "test-workflow-run",
-    });
+    // Create execution context
+    const executionContext = {
+      args: {},
+      taskOutputs: new Map()
+    };
 
     // Execute the task (should throw)
-    await expect(task.execute(values)).rejects.toThrow();
+    await expect(task.execute(executionContext)).rejects.toThrow();
 
     // Verify TASK_STARTED event was emitted
     expect(mockStartHandler).toHaveBeenCalledTimes(1);
@@ -137,8 +141,8 @@ describe("Task Events", () => {
     expect(mockErrorHandler).toHaveBeenCalledTimes(1);
     expect(mockErrorHandler.mock.calls[0][0]).toMatchObject({
       type: "TASK_FAILED",
-      taskId: "error-task",
-      workflowRunId: "test-workflow-run",
+      taskRunId: "error-task-run",
+      parentTaskRunId: "test-workflow-run",
       error: "Test error",
     });
 
@@ -146,30 +150,34 @@ describe("Task Events", () => {
     expect(mockCompleteHandler).not.toHaveBeenCalled();
   });
 
-  it("emits TASK_FAILED event when a required value is missing", async () => {
-    // Create a task with an input mapping that requires a value
+  it("emits TASK_FAILED event when a reference cannot be resolved", async () => {
+    // Create task context
+    const taskContext: TaskContext = {
+      taskRunId: "missing-ref-task-run",
+      rootTaskRunId: "test-workflow-run",
+      parentTaskRunId: "test-workflow-run"
+    };
+
+    // Create a task with the test event bus and a reference that won't resolve
     const task = new TestTask(
-      "missing-value-task",
-      [
-        {
-          parameterName: "requiredInput",
-          valueId: "missing-value",
-          description: "Required input value",
-        },
-      ],
-      [],
-      eventBus
+      "missing-ref-task",
+      {
+        requiredInput: {
+          type: 'reference',
+          reference: 'tasks.nonexistent.output'
+        }
+      },
+      taskContext
     );
 
-    // Create input values without the required value
-    const values = new Map<string, Value>();
-    values.set("__workflowRunId__", {
-      metadata: { id: "__workflowRunId__", description: "Workflow run ID" },
-      value: "test-workflow-run",
-    });
+    // Create execution context without the required reference
+    const executionContext = {
+      args: {},
+      taskOutputs: new Map()
+    };
 
     // Execute the task (should throw)
-    await expect(task.execute(values)).rejects.toThrow();
+    await expect(task.execute(executionContext)).rejects.toThrow();
 
     // Verify TASK_STARTED event was emitted
     expect(mockStartHandler).toHaveBeenCalledTimes(1);
@@ -178,30 +186,43 @@ describe("Task Events", () => {
     expect(mockErrorHandler).toHaveBeenCalledTimes(1);
     expect(mockErrorHandler.mock.calls[0][0]).toMatchObject({
       type: "TASK_FAILED",
-      taskId: "missing-value-task",
-      workflowRunId: "test-workflow-run",
-      error:
-        'Required value "missing-value" not available for task missing-value-task',
+      taskRunId: "missing-ref-task-run",
+      parentTaskRunId: "test-workflow-run",
+      error: expect.stringContaining("Reference"),
     });
 
     // Verify TASK_COMPLETED event was not emitted
     expect(mockCompleteHandler).not.toHaveBeenCalled();
   });
 
-  it("uses default 'unknown' workflow run ID if not provided", async () => {
-    // Create a task with the test event bus
-    const task = new TestTask("test-task", [], [], eventBus);
+  it("executes successfully with a minimal task context", async () => {
+    // Create minimal task context with only taskRunId
+    const taskContext: TaskContext = {
+      taskRunId: "minimal-task-run",
+      rootTaskRunId: "minimal-task-run"
+    };
 
-    // Create input values without workflow run ID
-    const values = new Map<string, Value>();
+    // Create a task with the test event bus
+    const task = new TestTask(
+      "minimal-task",
+      {},
+      taskContext
+    );
+
+    // Create execution context
+    const executionContext = {
+      args: {},
+      taskOutputs: new Map()
+    };
 
     // Execute the task
-    await task.execute(values);
+    await task.execute(executionContext);
 
-    // Verify TASK_STARTED event was emitted with 'unknown' workflowRunId
+    // Verify TASK_STARTED event was emitted with the task run ID
     expect(mockStartHandler).toHaveBeenCalledTimes(1);
     expect(mockStartHandler.mock.calls[0][0]).toMatchObject({
-      workflowRunId: "unknown",
+      taskRunId: "minimal-task-run",
+      rootTaskRunId: "minimal-task-run"
     });
   });
 });

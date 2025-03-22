@@ -1,7 +1,8 @@
 import { WorkflowTask } from "./workflow_task";
-import { WorkflowFactory } from "../../workflows/workflow_factory";
 import { ValueMetadata, Value, TaskType } from "../../../../shared/types";
 import { WorkflowTaskInput, WorkflowTaskOutput } from "./workflow_schemas";
+import { EventBus } from "../../events";
+import { WorkflowValidator } from "../../workflows/validation/workflow_validator";
 
 // Mock the WorkflowFactory
 jest.mock("../../workflows/workflow_factory");
@@ -18,21 +19,31 @@ describe("WorkflowTask", () => {
     valueStore: new Map(),
   };
 
-  // Create a proper mock for the factory
-  let mockWorkflowFactory: jest.Mocked<WorkflowFactory>;
+  // Create a mock for the task factory
+  let mockTaskFactory: any;
+  let mockEventBus: any;
+  let mockValidator: any;
 
   beforeEach(() => {
     jest.clearAllMocks();
 
-    // Reset the mocks
-    (WorkflowFactory as jest.Mock).mockImplementation(() => ({
-      fromConfig: jest.fn().mockResolvedValue(mockWorkflowEngine),
+    // Create a mock event bus
+    mockEventBus = {
+      on: jest.fn(),
+      off: jest.fn(),
+      emit: jest.fn().mockResolvedValue(undefined),
+    };
+
+    // Create a mock task factory
+    mockTaskFactory = {
       createTask: jest.fn(),
+      fromConfig: jest.fn().mockResolvedValue(mockWorkflowEngine),
       fromWorkflowJsonString: jest.fn(),
       fromWorkflowJsonFile: jest.fn(),
-    }));
-
-    mockWorkflowFactory = new WorkflowFactory() as jest.Mocked<WorkflowFactory>;
+    };
+    
+    // Create a mock validator
+    mockValidator = new WorkflowValidator();
     mockWorkflowEngine.evaluate.mockResolvedValue([
       {
         metadata: { id: "output1", description: "Output 1" },
@@ -42,117 +53,155 @@ describe("WorkflowTask", () => {
   });
 
   it("should create a workflow task correctly", () => {
+    // Create task context
+    const taskContext = {
+      taskRunId: "workflow-task-1",
+      rootTaskRunId: "root-workflow-run",
+    };
+
+    // Create task with reference-based inputs
     const task = new WorkflowTask(
       "workflow-task-1",
-      [
-        {
-          valueId: "workflow-config",
-          parameterName: "workflowConfig",
-          description: "The workflow configuration",
+      {
+        workflowConfig: {
+          type: 'value',
+          value: { id: "test-workflow", tasks: [] }
         },
-        {
-          valueId: "workflow-inputs",
-          parameterName: "inputs",
-          description: "The inputs for the workflow",
-        },
-      ],
-      [
-        {
-          valueId: "workflow-outputs",
-          parameterName: "outputs",
-          description: "The outputs from the workflow",
-        },
-      ]
+        inputs: {
+          type: 'value',
+          value: []
+        }
+      },
+      taskContext,
+      mockEventBus,
+      mockTaskFactory,
+      mockValidator
     );
 
-    expect(task.taskRunId).toBe("workflow-task-1");
-    expect(task["getTaskType"]()).toBe(TaskType.WORKFLOW);
+    expect(task.context.taskRunId).toBe("workflow-task-1");
+    expect(task.getTaskType()).toBe(TaskType.WORKFLOW);
   });
 
   it("should execute a nested workflow and return its outputs", async () => {
-    const task = new WorkflowTask(
-      "workflow-task-1",
-      [
-        {
-          valueId: "workflow-config",
-          parameterName: "workflowConfig",
-          description: "The workflow configuration",
-        },
-        {
-          valueId: "workflow-inputs",
-          parameterName: "inputs",
-          description: "The inputs for the workflow",
-        },
-      ],
-      [
-        {
-          valueId: "workflow-outputs",
-          parameterName: "outputs",
-          description: "The outputs from the workflow",
-        },
-      ],
-      mockWorkflowFactory
-    );
-
-    const mockWorkflowConfig = {
-      id: "nested-workflow",
-      inputs: [
-        {
-          valueId: "nested-input-1",
-          parameterName: "input1",
-          description: "Nested input 1",
-        },
-      ],
-      outputs: [
-        {
-          valueId: "nested-output-1",
-          parameterName: "output1",
-          description: "Nested output 1",
-        },
-      ],
-      tasks: [
-        {
-          id: "nested-task-1",
-          type: TaskType.LLM,
-          inputs: [
-            {
-              valueId: "nested-input-1",
-              parameterName: "mainQuery",
-              description: "Nested task input",
-            },
-          ],
-          outputs: [
-            {
-              valueId: "nested-output-1",
-              parameterName: "generatedContent",
-              description: "Nested task output",
-            },
-          ],
-        },
-      ],
+    // Create task context
+    const taskContext = {
+      taskRunId: "workflow-task-1",
+      rootTaskRunId: "root-workflow-run",
     };
 
-    const mockInputs = [
+    // Create task with reference-based inputs
+    const task = new WorkflowTask(
+      "workflow-task-1",
       {
-        metadata: { id: "input1", description: "Input 1" },
-        value: "input value 1",
+        workflowConfig: {
+          type: 'value',
+          value: {
+            id: "nested-workflow",
+            inputs: [
+              {
+                valueId: "nested-input-1",
+                parameterName: "input1",
+                description: "Nested input 1",
+              },
+            ],
+            outputs: [
+              {
+                valueId: "nested-output-1",
+                parameterName: "output1",
+                description: "Nested output 1",
+              },
+            ],
+            tasks: [
+              {
+                id: "nested-task-1",
+                type: TaskType.LLM,
+                inputs: [
+                  {
+                    valueId: "nested-input-1",
+                    parameterName: "mainQuery",
+                    description: "Nested task input",
+                  },
+                ],
+                outputs: [
+                  {
+                    valueId: "nested-output-1",
+                    parameterName: "generatedContent",
+                    description: "Nested task output",
+                  },
+                ],
+              },
+            ],
+          }
+        },
+        inputs: {
+          type: 'value',
+          value: [
+            {
+              metadata: { id: "input1", description: "Input 1" },
+              value: "input value 1",
+            },
+          ]
+        }
       },
-    ];
+      taskContext,
+      mockEventBus,
+      mockTaskFactory,
+      mockValidator
+    );
 
+    // Direct run function input
     const input: WorkflowTaskInput = {
       workflowConfig: {
-        metadata: { id: "workflow-config", description: "Workflow config" },
-        value: mockWorkflowConfig,
+        id: "nested-workflow",
+        inputs: [
+          {
+            valueId: "nested-input-1",
+            parameterName: "input1",
+            description: "Nested input 1",
+          },
+        ],
+        outputs: [
+          {
+            valueId: "nested-output-1",
+            parameterName: "output1",
+            description: "Nested output 1",
+          },
+        ],
+        tasks: [
+          {
+            id: "nested-task-1",
+            type: TaskType.LLM,
+            inputs: [
+              {
+                valueId: "nested-input-1",
+                parameterName: "mainQuery",
+                description: "Nested task input",
+              },
+            ],
+            outputs: [
+              {
+                valueId: "nested-output-1",
+                parameterName: "generatedContent",
+                description: "Nested task output",
+              },
+            ],
+          },
+        ],
       },
-      inputs: mockInputs,
+      inputs: [
+        {
+          valueId: "input1",
+          parameterName: "input1",
+          description: "Input 1",
+          value: "input value 1",
+        },
+      ]
     };
 
     const result = await task.run(input);
 
-    expect(mockWorkflowFactory.fromConfig).toHaveBeenCalledWith(
-      mockWorkflowConfig
-    );
-    expect(mockWorkflowEngine.evaluate).toHaveBeenCalledWith(mockInputs);
+    expect(mockTaskFactory.fromConfig).toHaveBeenCalledWith(input.workflowConfig);
+    expect(mockWorkflowEngine.evaluate).toHaveBeenCalledWith(input.inputs);
     expect(result).toEqual({
       outputs: [
         {
@@ -164,23 +213,34 @@ describe("WorkflowTask", () => {
   });
 
   it("should throw an error if nested workflow execution fails", async () => {
+    // Create task context
+    const taskContext = {
+      taskRunId: "workflow-task-1",
+      rootTaskRunId: "root-workflow-run",
+    };
+
+    // Create task with reference-based inputs
     const task = new WorkflowTask(
       "workflow-task-1",
-      [
-        {
-          valueId: "workflow-config",
-          parameterName: "workflowConfig",
-          description: "The workflow configuration",
+      {
+        workflowConfig: {
+          type: 'value',
+          value: {
+            id: "nested-workflow",
+            inputs: [],
+            outputs: [],
+            tasks: [],
+          }
         },
-      ],
-      [
-        {
-          valueId: "workflow-outputs",
-          parameterName: "outputs",
-          description: "The outputs from the workflow",
-        },
-      ],
-      mockWorkflowFactory
+        inputs: {
+          type: 'value',
+          value: []
+        }
+      },
+      taskContext,
+      mockEventBus,
+      mockTaskFactory,
+      mockValidator
     );
 
     // Make the evaluate function throw an error for this test
@@ -188,17 +248,12 @@ describe("WorkflowTask", () => {
       new Error("Nested workflow failed")
     );
 
-    const mockWorkflowConfig = {
-      id: "nested-workflow",
-      inputs: [],
-      outputs: [],
-      tasks: [],
-    };
-
     const input: WorkflowTaskInput = {
       workflowConfig: {
-        metadata: { id: "workflow-config", description: "Workflow config" },
-        value: mockWorkflowConfig,
+        id: "nested-workflow",
+        inputs: [],
+        outputs: [],
+        tasks: [],
       },
       inputs: [],
     };
