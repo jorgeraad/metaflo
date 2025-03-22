@@ -65,13 +65,34 @@ const EditWorkflowPage = ({ workflowId }: { workflowId: string }) => {
         }
 
         try {
+            // Parse JSON if in JSON editor mode
+            let workflowConfig;
+            if (editorMode === 'json') {
+                try {
+                    workflowConfig = JSON.parse(jsonConfig);
+                } catch (err) {
+                    alert('Invalid JSON configuration. Please check your syntax.');
+                    return;
+                }
+            } else {
+                workflowConfig = data?.workflow?.workflowConfig;
+            }
+            
+            // Validate the workflow configuration format
+            const { validateWorkflowConfig } = await import('../utils/formUtils');
+            const validationErrors = validateWorkflowConfig(workflowConfig);
+            
+            if (validationErrors.length > 0) {
+                alert(`Workflow configuration has errors:\n${validationErrors.join('\n')}`);
+                return;
+            }
+            
             setSaving(true);
-            const baseJson = editorMode === 'json' ? JSON.parse(jsonConfig) : data?.workflow?.workflowConfig;
 
             await workflowService.update(workflowId, {
                 name,
                 description,
-                workflowConfig: baseJson,
+                workflowConfig: workflowConfig,
             });
 
             router.push(`/workflows/${workflowId}`);

@@ -1,534 +1,205 @@
 {
-    "inputs": [
-        {
-            "valueId": "user-research-query",
-            "parameterName": "researchQuery",
-            "description": "User's query to investigate through deep research"
+  "id": "context-optimized-research-workflow",
+  "args": {
+    "researchQuery": {
+      "description": "User's query to investigate through deep research"
+    },
+    "researchContext": {
+      "description": "Optional additional context about the research question"
+    },
+    "researchTimeframe": {
+      "description": "Optional timeframe for the research (recent, historical, all)"
+    },
+    "researchDepth": {
+      "description": "Optional parameter indicating how comprehensive the research should be (basic, intermediate, advanced)"
+    }
+  },
+  "tasks": [
+    {
+      "id": "research-decomposition",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": {
+          "type": "value",
+          "value": "To manage context limitations, we need to decompose this research question into discrete, focused sub-questions that can be investigated independently. For this research task:\n\n1. Break down the main research query into 3-5 focused sub-questions that collectively cover the scope\n2. Ensure each sub-question is specific, clear, and independently investigable\n3. Prioritize these sub-questions from most to least critical for addressing the main query\n4. For each sub-question, identify 1-2 specific search queries that would yield relevant information\n5. Suggest what types of information to extract from search results for each sub-question\n\nYour response should be a structured decomposition plan with numbered sub-questions, each with associated search queries and extraction guidance."
         },
-        {
-            "valueId": "research-context",
-            "parameterName": "researchContext",
-            "description": "Optional additional context about the research question"
+        "userQuery": {
+          "type": "reference",
+          "reference": "args.researchQuery"
         },
-        {
-            "valueId": "research-timeframe",
-            "parameterName": "researchTimeframe",
-            "description": "Optional timeframe for the research (recent, historical, all)"
-        },
-        {
-            "valueId": "research-depth",
-            "parameterName": "researchDepth",
-            "description": "Optional parameter indicating how comprehensive the research should be (basic, intermediate, advanced)"
+        "contextResearchContext": {
+          "type": "reference",
+          "reference": "args.researchContext"
         }
-    ],
-    "outputs": [
-        {
-            "valueId": "comprehensive-research-report",
-            "parameterName": "researchReport",
-            "description": "Comprehensive research report with findings, analysis, and references"
+      }
+    },
+    {
+      "id": "search-query-generation",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": {
+          "type": "value",
+          "value": "Based on the research decomposition plan, generate targeted search queries for each sub-question. For each query:\n1. Use precise terminology and operators to ensure relevance\n2. Include necessary context to disambiguate terms\n3. Structure queries to retrieve diverse perspectives on the sub-question\n4. Keep queries focused to avoid retrieving excessive information\n\nIMPORTANT: Your response must be in this exact format:\n{\n  \"search-queries\": [\n    {\n      \"sub_question\": \"The specific sub-question this addresses\",\n      \"query\": \"SEARCH QUERY\",\n      \"extraction_focus\": \"Specific information to extract from results\"\n    },\n    ...\n  ]\n}"
         },
-        {
-            "valueId": "knowledge-graph-summary",
-            "parameterName": "knowledgeGraphSummary",
-            "description": "Condensed representation of the knowledge graph with key entities and relationships"
+        "contextDecompositionPlan": {
+          "type": "reference",
+          "reference": "tasks.research-decomposition.generatedContent"
+        },
+        "contextUserQuery": {
+          "type": "reference",
+          "reference": "args.researchQuery"
         }
-    ],
-    "tasks": [
-        {
-            "id": "research-decomposition",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "decomposition-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for breaking down the research query",
-                    "value": "To manage context limitations, we need to decompose this research question into discrete, focused sub-questions that can be investigated independently. For this research task:\n\n1. Break down the main research query into 3-5 focused sub-questions that collectively cover the scope\n2. Ensure each sub-question is specific, clear, and independently investigable\n3. Prioritize these sub-questions from most to least critical for addressing the main query\n4. For each sub-question, identify 1-2 specific search queries that would yield relevant information\n5. Suggest what types of information to extract from search results for each sub-question\n\nYour response should be a structured decomposition plan with numbered sub-questions, each with associated search queries and extraction guidance."
-                },
-                {
-                    "valueId": "user-research-query",
-                    "parameterName": "userQuery",
-                    "description": "The user's research query"
-                },
-                {
-                    "valueId": "research-context",
-                    "parameterName": "contextResearchContext",
-                    "description": "Optional additional context about the research"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "research-decomposition-plan",
-                    "parameterName": "generatedContent",
-                    "description": "Plan dividing research into manageable sub-questions"
-                }
-            ]
+      }
+    },
+    {
+      "id": "iterative-search-and-processing",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": {
+          "type": "value",
+          "value": "You will receive structured search queries for our research. To handle context limitations:\n\n1. Extract just the search queries from the structured data\n2. For each query, plan to execute it separately with a secondary search task\n3. After each search, we'll extract only the most relevant information before proceeding\n\nYour response must contain ONLY an array of the search queries in plain text format, each on a separate line, with no additional text or formatting. This will be used directly as input for search execution."
         },
-        {
-            "id": "search-query-generation",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "search-query-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for generating optimized search queries",
-                    "value": "Based on the research decomposition plan, generate targeted search queries for each sub-question. For each query:\n1. Use precise terminology and operators to ensure relevance\n2. Include necessary context to disambiguate terms\n3. Structure queries to retrieve diverse perspectives on the sub-question\n4. Keep queries focused to avoid retrieving excessive information\n\nIMPORTANT: Your response must be in this exact format:\n{\n  \"search-queries\": [\n    {\n      \"sub_question\": \"The specific sub-question this addresses\",\n      \"query\": \"SEARCH QUERY\",\n      \"extraction_focus\": \"Specific information to extract from results\"\n    },\n    ...\n  ]\n}"
-                },
-                {
-                    "valueId": "research-decomposition-plan",
-                    "parameterName": "contextDecompositionPlan",
-                    "description": "Research decomposition plan with sub-questions"
-                },
-                {
-                    "valueId": "user-research-query",
-                    "parameterName": "contextUserQuery",
-                    "description": "Original user query for context"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "structured-search-queries",
-                    "parameterName": "generatedContent",
-                    "description": "Structured search queries with extraction focus for each"
-                }
-            ]
-        },
-        {
-            "id": "iterative-search-and-processing",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "search-executor-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for executing search and processing strategy",
-                    "value": "You will receive structured search queries for our research. To handle context limitations:\n\n1. Extract just the search queries from the structured data\n2. For each query, plan to execute it separately with a secondary search task\n3. After each search, we'll extract only the most relevant information before proceeding\n\nYour response must contain ONLY an array of the search queries in plain text format, each on a separate line, with no additional text or formatting. This will be used directly as input for search execution."
-                },
-                {
-                    "valueId": "structured-search-queries",
-                    "parameterName": "contextStructuredQueries",
-                    "description": "Structured search queries with extraction focus"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "search-queries-list",
-                    "parameterName": "generatedContent",
-                    "description": "List of search queries extracted for execution"
-                },
-                {
-                    "valueId": "extraction-guidance",
-                    "parameterName": "secondaryOutput",
-                    "description": "Guidance on what to extract from each query's results"
-                }
-            ]
-        },
-        {
-            "id": "sequential-search-execution",
-            "type": "SEARCH",
-            "inputs": [
-                {
-                    "valueId": "search-queries-list",
-                    "parameterName": "searchQueries",
-                    "description": "List of search queries to execute sequentially"
-                },
-                {
-                    "valueId": "research-timeframe",
-                    "parameterName": "timeframe",
-                    "description": "Optional timeframe for limiting search results"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "raw-search-results",
-                    "parameterName": "searchResults",
-                    "description": "Raw search results from all queries"
-                }
-            ]
-        },
-        {
-            "id": "search-results-filtering",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "filtering-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for filtering search results",
-                    "value": "You will receive search results that may exceed context limits. For each search query's results:\n\n1. Identify and extract ONLY the most relevant information related to the corresponding extraction focus\n2. Summarize this information in a concise but comprehensive manner (max 300 words per query)\n3. Preserve key facts, figures, and quotes with their sources\n4. Eliminate redundant information and tangential content\n5. Structure the filtered information by the original sub-questions\n\nThis focused extraction is critical to managing context limitations while preserving essential information for our research."
-                },
-                {
-                    "valueId": "raw-search-results",
-                    "parameterName": "contextSearchResults",
-                    "description": "Raw search results to filter"
-                },
-                {
-                    "valueId": "structured-search-queries",
-                    "parameterName": "contextStructuredQueries",
-                    "description": "Original structured queries with extraction guidance"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "filtered-search-results",
-                    "parameterName": "generatedContent",
-                    "description": "Filtered and summarized search results organized by sub-question"
-                }
-            ]
-        },
-        {
-            "id": "entity-extraction",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "entity-extraction-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for extracting key entities",
-                    "value": "From the filtered search results, extract only the most important entities and their relationships to build a concise knowledge representation. For context efficiency:\n\n1. Identify only the top 15-20 most significant entities related to the research question\n2. For each entity, note only its key attributes (max 3 per entity)\n3. Record only the most important relationships between entities (max 2-3 connections per entity)\n4. Prioritize entities that appear across multiple sub-questions\n5. Keep your extraction focused on entities directly relevant to answering the main research query\n\nThe goal is to create a minimal but sufficient entity network that captures the essential knowledge from our research while fitting within context constraints."
-                },
-                {
-                    "valueId": "filtered-search-results",
-                    "parameterName": "contextFilteredResults",
-                    "description": "Filtered search results from which to extract entities"
-                },
-                {
-                    "valueId": "user-research-query",
-                    "parameterName": "contextUserQuery",
-                    "description": "Original research query for relevance focus"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "core-entities",
-                    "parameterName": "generatedContent",
-                    "description": "Core entities and their key relationships"
-                }
-            ]
-        },
-        {
-            "id": "compact-knowledge-graph",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "knowledge-graph-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for generating a compact knowledge graph",
-                    "value": "Using the core entities and relationships, create a compact knowledge graph representation optimized for context efficiency. The graph should:\n\n1. Include only the essential entities and relationships (no more than 20 entities total)\n2. Use concise labels and descriptors (keep each description under 10 words)\n3. Represent the structure as a minimalist JSON object with entities as nodes and relationships as edges\n4. For complex entities, include only the 2-3 most relevant attributes\n5. Ensure the graph captures the interconnections between sub-questions\n\nThis compact representation must balance completeness with conciseness to stay within context constraints while preserving the key insights from our research."
-                },
-                {
-                    "valueId": "core-entities",
-                    "parameterName": "contextCoreEntities",
-                    "description": "Core entities and relationships to include in graph"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "compact-knowledge-graph",
-                    "parameterName": "generatedContent",
-                    "description": "Compact knowledge graph representation"
-                }
-            ]
-        },
-        {
-            "id": "focused-analysis",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "analysis-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for performing analysis within context constraints",
-                    "value": "Perform a focused analysis of our research findings, working within context constraints. For each sub-question:\n\n1. Analyze only the most relevant evidence and insights from the filtered results\n2. Consider 2-3 different perspectives or interpretations of the evidence\n3. Evaluate the quality and consistency of information across sources\n4. Identify key patterns, trends, or contradictions\n5. Draw preliminary conclusions addressing the specific sub-question\n\nKeep your analysis concise but insightful, focusing on depth over breadth. Aim to produce no more than 250-300 words of analysis per sub-question to ensure we stay within context limitations."
-                },
-                {
-                    "valueId": "filtered-search-results",
-                    "parameterName": "contextFilteredResults",
-                    "description": "Filtered search results to analyze"
-                },
-                {
-                    "valueId": "compact-knowledge-graph",
-                    "parameterName": "contextKnowledgeGraph",
-                    "description": "Compact knowledge graph for reference"
-                },
-                {
-                    "valueId": "research-decomposition-plan",
-                    "parameterName": "contextDecompositionPlan",
-                    "description": "Original sub-questions to address"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "focused-analysis-results",
-                    "parameterName": "generatedContent",
-                    "description": "Focused analysis of research findings by sub-question"
-                }
-            ]
-        },
-        {
-            "id": "gap-identification",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "gap-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for identifying critical knowledge gaps",
-                    "value": "Based on our analysis, identify only the most critical knowledge gaps that require further investigation. To manage context constraints:\n\n1. Identify a maximum of 2-3 high-priority gaps in our current understanding\n2. For each gap, formulate a single precise search query designed to fill that specific gap\n3. Explain why this gap is critical to answering the main research question\n4. Specify exactly what information we need to extract from additional search results\n\nYour response must be in this exact format:\n{\n  \"gap-queries\": [\n    {\n      \"gap\": \"Precise description of the knowledge gap (max 20 words)\",\n      \"query\": \"TARGETED SEARCH QUERY\",\n      \"rationale\": \"Why this gap is critical (max 30 words)\",\n      \"extraction_focus\": \"What to extract from results (max 20 words)\"\n    },\n    ...\n  ]\n}"
-                },
-                {
-                    "valueId": "focused-analysis-results",
-                    "parameterName": "contextAnalysisResults",
-                    "description": "Analysis results to identify gaps from"
-                },
-                {
-                    "valueId": "filtered-search-results",
-                    "parameterName": "contextFilteredResults",
-                    "description": "Filtered search results for reference"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "critical-knowledge-gaps",
-                    "parameterName": "generatedContent",
-                    "description": "Structured data on critical knowledge gaps and queries"
-                }
-            ]
-        },
-        {
-            "id": "gap-query-extraction",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "gap-extraction-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for extracting gap queries",
-                    "value": "Extract only the search queries from the critical knowledge gaps data. Your response must contain ONLY an array of the gap search queries in plain text format, each on a separate line, with no additional text or formatting. This will be used directly as input for the gap search execution."
-                },
-                {
-                    "valueId": "critical-knowledge-gaps",
-                    "parameterName": "contextKnowledgeGaps",
-                    "description": "Critical knowledge gaps data with queries"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "gap-search-queries",
-                    "parameterName": "generatedContent",
-                    "description": "Extracted gap search queries for execution"
-                }
-            ]
-        },
-        {
-            "id": "targeted-gap-search",
-            "type": "SEARCH",
-            "inputs": [
-                {
-                    "valueId": "gap-search-queries",
-                    "parameterName": "searchQueries",
-                    "description": "Targeted queries to address critical knowledge gaps"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "gap-search-results",
-                    "parameterName": "searchResults",
-                    "description": "Search results addressing knowledge gaps"
-                }
-            ]
-        },
-        {
-            "id": "gap-results-filtering",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "gap-filtering-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for filtering gap search results",
-                    "value": "From the gap search results, extract ONLY the specific information needed to address each identified knowledge gap. For each gap:\n\n1. Focus exclusively on information directly relevant to the specific extraction focus\n2. Extract only facts, data, or insights that directly address the gap\n3. Summarize this targeted information in no more than 150-200 words per gap\n4. Preserve key sources and citations for critical information\n\nThis highly selective extraction is essential for maintaining context efficiency while filling the most important knowledge gaps."
-                },
-                {
-                    "valueId": "gap-search-results",
-                    "parameterName": "contextGapResults",
-                    "description": "Raw gap search results to filter"
-                },
-                {
-                    "valueId": "critical-knowledge-gaps",
-                    "parameterName": "contextKnowledgeGaps",
-                    "description": "Original knowledge gaps with extraction focus"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "filtered-gap-results",
-                    "parameterName": "generatedContent",
-                    "description": "Filtered information addressing knowledge gaps"
-                }
-            ]
-        },
-        {
-            "id": "knowledge-integration",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "integration-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for integrating new knowledge",
-                    "value": "Integrate the gap research findings with our previous analysis to create a cohesive understanding. To manage context constraints:\n\n1. Focus only on how the new information addresses the specific knowledge gaps\n2. Update only the relevant portions of our previous analysis\n3. Note any conflicts or contradictions between the new and existing information\n4. Revise conclusions for affected sub-questions only\n5. Update the compact knowledge graph with any essential new entities or relationships\n\nKeep this integration concise and targeted, addressing only what has changed or been enhanced by the gap research."
-                },
-                {
-                    "valueId": "filtered-gap-results",
-                    "parameterName": "contextGapResults",
-                    "description": "Filtered gap research findings"
-                },
-                {
-                    "valueId": "focused-analysis-results",
-                    "parameterName": "contextAnalysisResults",
-                    "description": "Previous analysis for integration"
-                },
-                {
-                    "valueId": "compact-knowledge-graph",
-                    "parameterName": "contextKnowledgeGraph",
-                    "description": "Existing knowledge graph to update"
-                },
-                {
-                    "valueId": "critical-knowledge-gaps",
-                    "parameterName": "contextKnowledgeGaps",
-                    "description": "Original knowledge gaps being addressed"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "integrated-analysis",
-                    "parameterName": "generatedContent",
-                    "description": "Analysis with gap findings integrated"
-                },
-                {
-                    "valueId": "updated-knowledge-graph",
-                    "parameterName": "secondaryOutput",
-                    "description": "Knowledge graph updated with gap findings"
-                }
-            ]
-        },
-        {
-            "id": "synthesis-preparation",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "synthesis-prep-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for preparing synthesis inputs",
-                    "value": "To prepare for the final synthesis within context constraints, condense all our research into essential components. Create:\n\n1. A core insights summary of maximum 500 words distilling the most important findings\n2. A list of the top 5-7 key conclusions with one-sentence justifications\n3. A list of 3-5 perspectives or interpretations of the findings\n4. A summary of remaining limitations or areas for future research (max 150 words)\n\nThis condensed preparation will ensure we can synthesize a comprehensive report while staying within context limitations."
-                },
-                {
-                    "valueId": "integrated-analysis",
-                    "parameterName": "contextIntegratedAnalysis",
-                    "description": "Integrated analysis from all research phases"
-                },
-                {
-                    "valueId": "updated-knowledge-graph",
-                    "parameterName": "contextUpdatedGraph",
-                    "description": "Updated knowledge graph"
-                },
-                {
-                    "valueId": "user-research-query",
-                    "parameterName": "contextUserQuery",
-                    "description": "Original research query"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "synthesis-components",
-                    "parameterName": "generatedContent",
-                    "description": "Condensed components for final synthesis"
-                }
-            ]
-        },
-        {
-            "id": "knowledge-graph-summary",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "graph-summary-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for creating a knowledge graph summary",
-                    "value": "Create a highly condensed summary of the knowledge graph that captures its essential structure and insights. This summary should:\n\n1. Identify the 10-15 most central entities and their key relationships\n2. Group related entities into 3-5 thematic clusters\n3. Highlight the most significant connections between different clusters\n4. Note any particularly important or unexpected relationships\n5. Format this as a concise textual description supplemented with a minimal JSON representation\n\nThis summary must balance brevity with informativeness to provide a useful overview of the knowledge structure while remaining within strict context constraints."
-                },
-                {
-                    "valueId": "updated-knowledge-graph",
-                    "parameterName": "contextUpdatedGraph",
-                    "description": "Updated knowledge graph to summarize"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "knowledge-graph-summary",
-                    "parameterName": "generatedContent",
-                    "description": "Condensed summary of the knowledge graph"
-                }
-            ]
-        },
-        {
-            "id": "targeted-report-sections",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "section-generation-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for generating report sections",
-                    "value": "Based on our research, generate the following specific sections for the final report. To manage context constraints, generate ONLY these sections:\n\n1. Executive Summary (max 250 words)\n2. Research Background and Objectives (max 200 words)\n3. Methodology Overview (max 150 words outlining our research approach)\n4. Key Findings (organized by the original sub-questions, max 200 words per sub-question)\n5. Synthesis of Insights (max 300 words connecting findings across sub-questions)\n6. Limitations and Future Research Directions (max 200 words)\n\nEach section should be clearly labeled, concise, and focused specifically on addressing the original research query."
-                },
-                {
-                    "valueId": "synthesis-components",
-                    "parameterName": "contextSynthesisComponents",
-                    "description": "Condensed components for report generation"
-                },
-                {
-                    "valueId": "user-research-query",
-                    "parameterName": "contextUserQuery",
-                    "description": "Original research query"
-                },
-                {
-                    "valueId": "research-decomposition-plan",
-                    "parameterName": "contextDecompositionPlan",
-                    "description": "Original sub-questions for reference"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "report-sections",
-                    "parameterName": "generatedContent",
-                    "description": "Individual sections of the final report"
-                }
-            ]
-        },
-        {
-            "id": "report-assembly",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "assembly-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for assembling the final report",
-                    "value": "Assemble the final comprehensive research report by integrating the previously generated sections. The report should:\n\n1. Have a cohesive flow between sections\n2. Include proper transitions to maintain narrative continuity\n3. Ensure consistent formatting and style throughout\n4. Include a brief introduction and conclusion framing the entire report\n5. Reference key sources and findings from our research\n6. Maintain strict adherence to our context-conscious approach\n\nThe final report should present a unified, authoritative response to the original research query while working within our context constraints."
-                },
-                {
-                    "valueId": "report-sections",
-                    "parameterName": "contextReportSections",
-                    "description": "Pre-generated report sections"
-                },
-                {
-                    "valueId": "knowledge-graph-summary",
-                    "parameterName": "contextGraphSummary",
-                    "description": "Knowledge graph summary for reference"
-                },
-                {
-                    "valueId": "user-research-query",
-                    "parameterName": "contextUserQuery",
-                    "description": "Original research query"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "comprehensive-research-report",
-                    "parameterName": "generatedContent",
-                    "description": "Final comprehensive research report optimized for context constraints"
-                }
-            ]
+        "contextStructuredQueries": {
+          "type": "reference",
+          "reference": "tasks.search-query-generation.generatedContent"
         }
-    ]
-} 
+      }
+    },
+    {
+      "id": "sequential-search-execution",
+      "type": "SEARCH",
+      "inputs": {
+        "searchQueries": {
+          "type": "reference",
+          "reference": "tasks.iterative-search-and-processing.generatedContent"
+        },
+        "timeframe": {
+          "type": "reference",
+          "reference": "args.researchTimeframe"
+        }
+      }
+    },
+    {
+      "id": "search-results-filtering",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": {
+          "type": "value",
+          "value": "You will receive search results that may exceed context limits. For each search query's results:\n\n1. Identify and extract ONLY the most relevant information related to the corresponding extraction focus\n2. Summarize this information in a concise but comprehensive manner (max 300 words per query)\n3. Preserve key facts, figures, and quotes with their sources\n4. Eliminate redundant information and tangential content\n5. Structure the filtered information by the original sub-questions\n\nThis focused extraction is critical to managing context limitations while preserving essential information for our research."
+        },
+        "contextSearchResults": {
+          "type": "reference",
+          "reference": "tasks.sequential-search-execution.searchResults"
+        },
+        "contextStructuredQueries": {
+          "type": "reference",
+          "reference": "tasks.search-query-generation.generatedContent"
+        }
+      }
+    },
+    {
+      "id": "entity-extraction",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": {
+          "type": "value",
+          "value": "From the filtered search results, extract only the most important entities and their relationships to build a concise knowledge representation. For context efficiency:\n\n1. Identify only the top 15-20 most significant entities related to the research question\n2. For each entity, note only its key attributes (max 3 per entity)\n3. Record only the most important relationships between entities (max 2-3 connections per entity)\n4. Prioritize entities that appear across multiple sub-questions\n5. Keep your extraction focused on entities directly relevant to answering the main research query\n\nThe goal is to create a minimal but sufficient entity network that captures the essential knowledge from our research while fitting within context constraints."
+        },
+        "contextFilteredResults": {
+          "type": "reference",
+          "reference": "tasks.search-results-filtering.generatedContent"
+        },
+        "contextUserQuery": {
+          "type": "reference",
+          "reference": "args.researchQuery"
+        }
+      }
+    },
+    {
+      "id": "compact-knowledge-graph",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": {
+          "type": "value",
+          "value": "Using the core entities and relationships, create a compact knowledge graph representation optimized for context efficiency. The graph should:\n\n1. Include only the essential entities and relationships (no more than 20 entities total)\n2. Use concise labels and descriptors (keep each description under 10 words)\n3. Represent the structure as a minimalist JSON object with entities as nodes and relationships as edges\n4. For complex entities, include only the 2-3 most relevant attributes\n5. Ensure the graph captures the interconnections between sub-questions\n\nThis compact representation must balance completeness with conciseness to stay within context constraints while preserving the key insights from our research."
+        },
+        "contextCoreEntities": {
+          "type": "reference",
+          "reference": "tasks.entity-extraction.generatedContent"
+        }
+      }
+    },
+    {
+      "id": "focused-analysis",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": {
+          "type": "value",
+          "value": "Perform a focused analysis of our research findings, working within context constraints. For each sub-question:\n\n1. Analyze only the most relevant evidence and insights from the filtered results\n2. Consider 2-3 different perspectives or interpretations of the evidence\n3. Evaluate the quality and consistency of information across sources\n4. Identify key patterns, trends, or contradictions\n5. Draw preliminary conclusions addressing the specific sub-question\n\nKeep your analysis concise but insightful, focusing on depth over breadth. Aim to produce no more than 250-300 words of analysis per sub-question to ensure we stay within context limitations."
+        },
+        "contextFilteredResults": {
+          "type": "reference",
+          "reference": "tasks.search-results-filtering.generatedContent"
+        },
+        "contextKnowledgeGraph": {
+          "type": "reference",
+          "reference": "tasks.compact-knowledge-graph.generatedContent"
+        },
+        "contextDecompositionPlan": {
+          "type": "reference",
+          "reference": "tasks.research-decomposition.generatedContent"
+        }
+      }
+    },
+    {
+      "id": "knowledge-graph-summary",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": {
+          "type": "value",
+          "value": "Create a highly condensed summary of the knowledge graph that captures its essential structure and insights. This summary should:\n\n1. Identify the 10-15 most central entities and their key relationships\n2. Group related entities into 3-5 thematic clusters\n3. Highlight the most significant connections between different clusters\n4. Note any particularly important or unexpected relationships\n5. Format this as a concise textual description supplemented with a minimal JSON representation\n\nThis summary must balance brevity with informativeness to provide a useful overview of the knowledge structure while remaining within strict context constraints."
+        },
+        "contextUpdatedGraph": {
+          "type": "reference",
+          "reference": "tasks.compact-knowledge-graph.generatedContent"
+        }
+      }
+    },
+    {
+      "id": "report-assembly",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": {
+          "type": "value",
+          "value": "Based on all our research and analysis, create a comprehensive research report that answers the original query. The report should include:\n\n1. An executive summary of key findings\n2. Background and research methodology\n3. Detailed findings organized by sub-questions\n4. Synthesis of insights across all research areas\n5. Visual representations of key concepts and relationships\n6. Conclusions and recommendations\n7. References to key sources\n\nEnsure the report is well-structured, insightful, and directly addresses the research query."
+        },
+        "contextFilteredResults": {
+          "type": "reference",
+          "reference": "tasks.search-results-filtering.generatedContent"
+        },
+        "contextFocusedAnalysis": {
+          "type": "reference",
+          "reference": "tasks.focused-analysis.generatedContent"
+        },
+        "contextGraphSummary": {
+          "type": "reference",
+          "reference": "tasks.knowledge-graph-summary.generatedContent"
+        },
+        "contextUserQuery": {
+          "type": "reference",
+          "reference": "args.researchQuery"
+        }
+      }
+    }
+  ],
+  "returns": {
+    "researchReport": {
+      "description": "Comprehensive research report with findings, analysis, and references",
+      "reference": "tasks.report-assembly.generatedContent"
+    },
+    "knowledgeGraphSummary": {
+      "description": "Condensed representation of the knowledge graph with key entities and relationships",
+      "reference": "tasks.knowledge-graph-summary.generatedContent"
+    }
+  }
+}

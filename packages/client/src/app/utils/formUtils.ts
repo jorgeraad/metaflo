@@ -1,4 +1,3 @@
-import { ButtonProps, FormFieldProps } from "../types";
 import { WorkflowConfig } from "../../../../shared/types";
 import { omitDeep } from "@apollo/client/utilities";
 
@@ -136,10 +135,33 @@ export function calculateDuration(
 }
 
 export function formatWorkflowConfig(workflowConfig: WorkflowConfig): string {
+  // First, handle null values and strip GraphQL __typename fields
   const cleanConfig = JSON.parse(
     JSON.stringify(workflowConfig, (key, value) =>
       value === null ? undefined : value
     )
   );
-  return JSON.stringify(omitDeep(cleanConfig, "__typename"), null, 2);
+  const withoutTypename = omitDeep(cleanConfig, "__typename");
+
+  return JSON.stringify(withoutTypename, null, 2);
+}
+
+/**
+ * Performs basic structure validation on a workflow configuration.
+ * Detailed validation is handled by the server.
+ */
+export function validateWorkflowConfig(workflowConfig: any): string[] {
+  const errors: string[] = [];
+
+  // Only keep the basic structure validation
+  if (!workflowConfig.id)
+    errors.push("Workflow config must have an 'id' field");
+  if (!workflowConfig.args)
+    errors.push("Workflow config must have an 'args' field");
+  if (!workflowConfig.tasks)
+    errors.push("Workflow config must have a 'tasks' field");
+  if (!workflowConfig.returns)
+    errors.push("Workflow config must have a 'returns' field");
+
+  return errors;
 }

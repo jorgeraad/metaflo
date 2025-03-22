@@ -1,8 +1,7 @@
 import { z } from "zod";
-import { valueIdSchema } from "../../workflows/validation/workflow_schema";
-
-const taskIdSchema = valueIdSchema;
-const outputIdSchema = valueIdSchema;
+// Just use a string schema for task and output IDs
+const taskIdSchema = z.string();
+const outputIdSchema = z.string();
 
 // ----- Iteration Specifier Types -----
 export type NumericIndex = { type: "numeric"; index: number };

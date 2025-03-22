@@ -1,11 +1,14 @@
-import { Value, ParameterMapping, TaskType } from "../../../shared/types";
-import { TaskInput, TaskOutput } from "../workflows/validation/task_schemas";
+import { TaskType, TaskInputs } from "../../../shared/types";
 import { TaskValidator } from "../workflows/validation/task_validator";
+import {
+  ExecutionContext,
+  resolveNewReference,
+  isReference,
+  handleEscapedDollarSigns,
+  resolveInputs as resolveTaskInputs,
+} from "../utils/reference_resolver";
 
-export { Value, ParameterMapping, TaskConfig } from "../../../shared/types";
-
-export type InputParameterMapping = ParameterMapping;
-export type OutputParameterMapping = ParameterMapping;
+export { Value, TaskConfig } from "../../../shared/types";
 
 /**
  * Context information for task execution
@@ -19,25 +22,86 @@ export interface TaskContext {
   parentTaskRunId?: string;
 }
 
-export abstract class Task<
-  TInputs extends TaskInput = TaskInput,
-  TOutputs extends TaskOutput = TaskOutput,
-> {
-  private validator: TaskValidator;
+/**
+ * Interface for tasks
+ */
+export interface TaskInterface<TInputs = any, TOutputs = any> {
+  /**
+   * Unique identifier for the task
+   */
+  id: string;
+
+  /**
+   * Input parameter mappings
+   */
+  inputs: TaskInputs;
+
+  /**
+   * Execution context information
+   */
   context: TaskContext;
 
+  /**
+   * Executes the task
+   * @param context Execution context containing args and task outputs
+   * @returns Promise resolving to task outputs
+   */
+  execute(context: ExecutionContext): Promise<Record<string, any>>;
+
+  /**
+   * Runs the task with resolved inputs
+   * @param inputs Object containing resolved input values
+   * @returns Promise resolving to task outputs
+   */
+  run(inputs: Record<string, any>): Promise<Record<string, any>>;
+
+  /**
+   * Gets the task type
+   * @returns Task type enum value
+   */
+  getTaskType(): TaskType;
+}
+
+/**
+ * Base class for all tasks in the system,
+ */
+export abstract class Task<
+  TInputs extends Record<string, any> = Record<string, any>,
+  TOutputs extends Record<string, any> = Record<string, any>,
+> implements TaskInterface
+{
+  // For task validation
+  protected validator?: TaskValidator;
+
+  // Task execution context
+  context: TaskContext;
+
+  /**
+   * Creates a new task instance
+   * @param id Unique identifier for the task
+   * @param inputs Input parameter mappings
+   * @param context Execution context information
+   */
   constructor(
     readonly id: string,
-    readonly inputParameterMappings: InputParameterMapping[],
-    readonly outputParameterMappings: OutputParameterMapping[],
+    readonly inputs: TaskInputs,
     context: TaskContext
   ) {
-    this.validator = new TaskValidator(this.getTaskType(), this.id);
     this.context = context;
+    this.validator = new TaskValidator(this.getTaskType(), this.id);
   }
 
+  /**
+   * Gets the task type
+   * @returns Task type enum value
+   */
   abstract getTaskType(): TaskType;
 
+  /**
+   * Runs the task with resolved inputs
+   * @param inputs Object containing resolved input values
+   * @returns Promise resolving to task outputs
+   */
   abstract run(inputs: TInputs): Promise<TOutputs>;
 
   /**
@@ -47,54 +111,53 @@ export abstract class Task<
     return this.context?.parentTaskRunId;
   }
 
-  async execute(availableValues: Map<string, Value>): Promise<Value[]> {
-    // Build input object based on parameter mappings
-    const taskInputs = {} as Record<string, Value>;
+  /**
+   * Resolves input references to their actual values
+   * @param context Execution context containing args and task outputs
+   * @returns Record of resolved input values
+   */
+  resolveInputs(context: ExecutionContext): Record<string, any> {
+    return resolveTaskInputs(this.inputs, context, this.id);
+  }
 
-    // Populate and validate only dynamic inputs
-    for (const mapping of this.inputParameterMappings) {
-      if ("value" in mapping && mapping.value !== undefined) {
-        // Static value was already validated at creation time
-        taskInputs[mapping.parameterName] = {
-          metadata: {
-            id: mapping.valueId,
-            description: mapping.description,
-          },
-          value: mapping.value,
-        };
-      } else {
-        // Dynamic value needs runtime validation
-        const value = availableValues.get(mapping.valueId);
-        if (!value) {
-          const error = new Error(
-            `Required value "${mapping.valueId}" not available for task ${this.id}`
-          );
-
-          throw error;
-        }
-        this.validator.validateSingleInput(mapping.parameterName, value);
-        taskInputs[mapping.parameterName] = value;
-      }
-    }
-
-    // Execute task and validate outputs
-    let result;
+  /**
+   * Executes the task with the given execution context
+   * @param context Execution context containing args and task outputs
+   * @returns Task output object
+   */
+  async execute(context: ExecutionContext): Promise<Record<string, any>> {
     try {
-      result = await this.run(taskInputs as TInputs);
-      this.validator.validateOutput(result);
+      // Resolve input references
+      const taskInputs = this.resolveInputs(context);
+
+      // Validate resolved inputs using the registered schema
+      if (this.validator) {
+        this.validator.validateResolvedInputs(taskInputs);
+      }
+
+      // Execute task and validate outputs
+      const result = await this.run(taskInputs as TInputs);
+
+      if (this.validator) {
+        // Validation can be optional as some tasks may not need it
+        this.validator.validateOutput(result);
+      }
+
+      return result;
     } catch (error) {
       throw new Error(
         `Task execution failed for ${String(this.getTaskType())} task ${this.id}: ${error instanceof Error ? error.message : String(error)}`
       );
     }
-
-    return Object.values(result);
   }
 
   /**
    * Validates static input values that are defined in the task configuration
    */
   validateStaticInputs(): void {
-    this.validator.validateStaticInputs(this.inputParameterMappings);
+    if (!this.validator) return;
+
+    // Validate all inputs using the new parameter-based validator
+    this.validator.validateParameterInputs(this.inputs);
   }
 }

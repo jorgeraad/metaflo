@@ -2,7 +2,13 @@ import { z } from "zod";
 import { TaskType } from "../../../shared/types";
 
 type TaskSchemas = {
+  // Schema for parameter inputs (used for parameter validation)
   inputSchema: z.ZodSchema;
+
+  // Schema for runtime values (used for resolved input validation)
+  runtimeInputSchema?: z.ZodSchema;
+
+  // Schema for task outputs
   outputSchema: z.ZodSchema;
 };
 

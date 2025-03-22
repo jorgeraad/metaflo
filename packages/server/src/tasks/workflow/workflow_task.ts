@@ -1,11 +1,11 @@
-import {
-  Task,
-  InputParameterMapping,
-  OutputParameterMapping,
-  TaskContext,
-} from "../task";
+import { Task, TaskContext } from "../task";
 import { WorkflowTaskInput, WorkflowTaskOutput } from "./workflow_schemas";
-import { TaskType } from "../../../../shared/types";
+import {
+  TaskType,
+  TaskInputs,
+  TaskConfig,
+  WorkflowConfig,
+} from "../../../../shared/types";
 import * as crypto from "crypto";
 import {
   EventBus,
@@ -17,11 +17,12 @@ import {
 } from "../../events";
 import { WorkflowState } from "../../workflows/workflow_state";
 import { WorkflowValidator } from "../../workflows/validation/workflow_validator";
-import { TaskConfig } from "../../../../shared/types";
 
 // Type for the task factory to avoid circular dependency
 type TaskFactoryLike = {
   createTask(config: TaskConfig, context: TaskContext): Task<any, any>;
+  // For compatibility with the new reference-based system
+  createTasks?(config: WorkflowConfig, context: TaskContext): Task<any, any>[];
 };
 
 // Helper function to create tasks from a factory and config
@@ -50,14 +51,13 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
 
   constructor(
     id: string,
-    inputParameterMappings: InputParameterMapping[],
-    outputParameterMappings: OutputParameterMapping[],
+    inputs: TaskInputs,
+    context: TaskContext,
     private readonly eventBus: EventBus,
     private readonly taskFactory: TaskFactoryLike,
-    context: TaskContext,
     private readonly workflowValidator: WorkflowValidator = new WorkflowValidator()
   ) {
-    super(id, inputParameterMappings, outputParameterMappings, context);
+    super(id, inputs, context);
   }
 
   getTaskType(): TaskType {
@@ -81,53 +81,39 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
 
     try {
       // Get the workflow configuration from inputs
-      if (!inputs.workflowConfig || !inputs.workflowConfig.value) {
+      if (!inputs.workflowConfig) {
         throw new Error("Missing required workflow configuration");
       }
-      const workflowConfig = inputs.workflowConfig.value;
 
-      // Get the inputs for the workflow
-      if (!inputs.inputs || !inputs.inputs.value) {
-        throw new Error("Missing required workflow inputs");
-      }
-
-      // Convert inputs to the format expected by the workflow
-      const workflowInputs = (inputs.inputs.value || []).map((input) => ({
-        metadata: {
-          id: input.valueId,
-          description: input.description,
-        },
-        value: input.value,
-      }));
+      // Get the workflow inputs - already resolved by execute()
+      const workflowArgs = inputs.inputs || {};
 
       console.log(
-        `[WorkflowTask ${this.id}] Executing workflow with ${workflowInputs.length} inputs`
+        `[WorkflowTask ${this.id}] Executing workflow with arguments`
       );
 
-      this.workflowValidator.validateWorkflow(workflowConfig);
-      this.workflowValidator.validateWorkflowInputs(
-        workflowInputs,
-        workflowConfig.inputs,
-        workflowConfig.tasks
-      );
+      // Validate the workflow and its arguments
+      this.workflowValidator.validateWorkflow(inputs.workflowConfig);
+
+      // TODO: Validate the workflow dependencies, etc. given the inputs
 
       // Create tasks from config using the helper function, passing the appropriate context
       const tasks = createTasksFromConfig(
         this.taskFactory,
-        workflowConfig.tasks,
+        inputs.workflowConfig.tasks,
         this.context.taskRunId, // set the parent task run id to the current task run id
         this.context.rootTaskRunId
       );
 
       // Create and initialize workflow state
       const workflowState = new WorkflowState(
-        workflowConfig,
+        inputs.workflowConfig,
         tasks,
         this.context.taskRunId
       );
 
       // Set inputs and setup task dependencies
-      workflowState.setInputs(workflowInputs);
+      workflowState.setInputs(workflowArgs);
       workflowState.setupTaskDependencies();
 
       // Store the workflow state in active workflows
@@ -151,16 +137,21 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         const outputs = workflowState.getOutputs();
 
         console.log(
-          `[WorkflowTask ${this.id}] Workflow execution completed successfully with ${outputs.length} outputs`
+          `[WorkflowTask ${this.id}] Workflow execution completed successfully with outputs`
         );
 
-        // TODO: Map the outputs from the workflow using the parameterName in the output parameter mappings
-        // E.g., if outputs = [{metadata: {id: "abc", description: "Output 1"}, value: "Hello, world!"}]
-        // and outputParameterMappings = [{parameterName: "output", valueId: "abc"}]
-        const mappedOutputs = outputs;
+        // Emit a task completed event for the workflow task itself
+        await this.eventBus.emit(
+          EventFactory.createTaskCompletedEvent({
+            taskRunId: this.context.taskRunId,
+            parentTaskRunId: this.context.taskRunId, // Root task is its own parent
+            taskType: this.getTaskType(),
+            outputs: [outputs], // Wrap the outputs in an array as expected by the event
+          })
+        );
 
-        // Return the workflow outputs
-        return mappedOutputs;
+        // Return the workflow outputs directly as an object
+        return outputs;
       } finally {
         // Always clean up event handlers
         cleanup();
@@ -173,6 +164,17 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         `[WorkflowTask ${this.id}] Workflow execution failed:`,
         error
       );
+
+      // Emit a task failed event for the workflow task itself
+      await this.eventBus.emit(
+        EventFactory.createTaskFailedEvent({
+          taskRunId: this.context.taskRunId,
+          parentTaskRunId: this.context.taskRunId, // Root task is its own parent
+          taskType: this.getTaskType(),
+          error: error instanceof Error ? error.message : String(error),
+        })
+      );
+
       throw new Error(
         `Workflow execution failed: ${error instanceof Error ? error.message : String(error)}`
       );
@@ -219,12 +221,13 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
     }
 
     for (const task of readyTasks) {
-      const taskDef = workflowState.getTaskDefinition(task.id);
+      // Just get the task type directly from the task
+      // const taskDef = workflowState.getTaskDefinition(task.id);
       const params = {
         taskId: task.id,
         taskRunId: task.context.taskRunId,
         rootTaskRunId: this.context.rootTaskRunId,
-        taskType: taskDef?.type || "unknown",
+        taskType: task.getTaskType(),
         parentTaskRunId: task.context.parentTaskRunId,
       };
 
@@ -247,7 +250,7 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
     workflowState: WorkflowState
   ): Promise<void> {
     // If we have no child tasks, resolve immediately
-    if (workflowState.tasks.length === 0) {
+    if (workflowState.getTasks().length === 0) {
       console.log(
         `[WorkflowTask ${this.id}] No child tasks found, resolving immediately`
       );
@@ -285,11 +288,8 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         return;
       }
 
-      // Check if all tasks are successfully completed
-      if (
-        workflowState.completedTasks.size === workflowState.tasks.length &&
-        this.resolveFn
-      ) {
+      // Check if workflow is complete
+      if (workflowState.isComplete() && this.resolveFn) {
         this.resolveFn();
       }
     }
@@ -326,13 +326,14 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         `[WorkflowTask ${this.id}] Workflow deadlocked: ${event.taskRunId}`
       );
 
-      const pendingTasksList = workflowState
-        ? Array.from(workflowState.pendingTasks.keys()).join(", ")
-        : "unknown";
+      // We no longer have direct access to pendingTasks, just check if we have pending tasks
+      const hasPendingTasks = workflowState
+        ? workflowState.hasPendingTasks()
+        : false;
 
       this.rejectFn(
         new Error(
-          `Workflow deadlocked: ${event.taskRunId}. Remaining tasks: ${pendingTasksList}`
+          `Workflow deadlocked: ${event.taskRunId}. Has pending tasks: ${hasPendingTasks}`
         )
       );
     }

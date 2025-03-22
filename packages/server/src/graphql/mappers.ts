@@ -64,7 +64,6 @@ export function mapTaskRun(taskRun: TaskRun): GraphQLTaskRun {
     parentTaskRunId: taskRun.parentTaskRunId || null,
     rootTaskRunId: taskRun.rootTaskRunId,
     children: [],
-    isWorkflowRun: taskRun.id === taskRun.rootTaskRunId,
   };
 }
 

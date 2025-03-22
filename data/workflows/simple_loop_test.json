@@ -1,92 +1,50 @@
 {
-    "inputs": [
-        {
-            "valueId": "count",
-            "parameterName": "count",
-            "description": "Number to count up to"
+  "id": "simple-loop-test",
+  "args": {
+    "count": {
+      "description": "Number to count up to"
+    }
+  },
+  "tasks": [
+    {
+      "id": "counter-loop",
+      "type": "LOOP",
+      "inputs": {
+        "workflowConfig": {
+          "id": "counter",
+          "args": {
+            "currentNumber": {
+              "description": "Current iteration number"
+            }
+          },
+          "tasks": [
+            {
+              "id": "count",
+              "type": "LLM",
+              "inputs": {
+                "mainQuery": "Return the following text: 'Counted to: {number}', replacing {number} with the current iteration number.",
+                "number": "$args.currentNumber"
+              }
+            }
+          ],
+          "returns": {
+            "result": {
+              "description": "Result of counting operation",
+              "reference": "tasks.count.generatedContent"
+            }
+          }
+        },
+        "maxIterations": "$args.count",
+        "condition": {
+          "condition": true
         }
-    ],
-    "outputs": [
-        {
-            "valueId": "final-results",
-            "parameterName": "results",
-            "description": "All counting results"
-        }
-    ],
-    "tasks": [
-        {
-            "id": "counter-loop",
-            "type": "LOOP",
-            "inputs": [
-                {
-                    "valueId": "loop-workflow",
-                    "parameterName": "workflow",
-                    "description": "Simple counting workflow",
-                    "value": {
-                        "id": "counter",
-                        "inputs": [
-                            {
-                                "valueId": "counter-loop.$current.$metadata.index",
-                                "parameterName": "currentNumber",
-                                "description": "Current iteration number"
-                            }
-                        ],
-                        "outputs": [
-                            {
-                                "valueId": "count-result",
-                                "parameterName": "result",
-                                "description": "Result of counting operation"
-                            }
-                        ],
-                        "tasks": [
-                            {
-                                "id": "count",
-                                "type": "LLM",
-                                "inputs": [
-                                    {
-                                        "valueId": "count-prompt",
-                                        "parameterName": "mainQuery",
-                                        "description": "Simple counting prompt",
-                                        "value": "Return the following text: 'Counted to: {number}', replacing {number} with the current iteration number."
-                                    },
-                                    {
-                                        "valueId": "counter-loop.$current.$metadata.index",
-                                        "parameterName": "number",
-                                        "description": "Current number to count"
-                                    }
-                                ],
-                                "outputs": [
-                                    {
-                                        "valueId": "count-result",
-                                        "parameterName": "result",
-                                        "description": "Count result text"
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                },
-                {
-                    "valueId": "count",
-                    "parameterName": "maxIterations",
-                    "description": "Number of times to loop"
-                },
-                {
-                    "valueId": "loop-condition",
-                    "parameterName": "condition",
-                    "description": "Condition to continue looping",
-                    "value": {
-                        "condition": true
-                    }
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "final-results",
-                    "parameterName": "allLoopResults",
-                    "description": "Results from all counting iterations"
-                }
-            ]
-        }
-    ]
+      }
+    }
+  ],
+  "returns": {
+    "results": {
+      "description": "All counting results",
+      "reference": "tasks.counter-loop.allLoopResults"
+    }
+  }
 }

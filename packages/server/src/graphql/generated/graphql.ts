@@ -18,10 +18,19 @@ export type Scalars = {
   JSON: { input: { [key: string]: any }; output: { [key: string]: any }; }
 };
 
+export type ArgumentDefinition = {
+  __typename?: 'ArgumentDefinition';
+  description: Scalars['String']['output'];
+};
+
+export type ArgumentDefinitionInput = {
+  description: Scalars['String']['input'];
+};
+
 export type CreateWorkflowInput = {
   description: Scalars['String']['input'];
   name: Scalars['String']['input'];
-  workflowConfig: WorkflowJsonInput;
+  workflowConfig: WorkflowConfigInput;
 };
 
 export type Mutation = {
@@ -46,7 +55,7 @@ export type MutationDeleteWorkflowArgs = {
 
 export type MutationRunWorkflowArgs = {
   id: Scalars['ID']['input'];
-  inputs?: InputMaybe<Array<WorkflowValueInput>>;
+  inputs: Scalars['JSON']['input'];
 };
 
 
@@ -60,19 +69,28 @@ export type MutationUpdateWorkflowArgs = {
   input: UpdateWorkflowInput;
 };
 
-export type ParameterMapping = {
-  __typename?: 'ParameterMapping';
-  description: Scalars['String']['output'];
-  parameterName: Scalars['String']['output'];
-  value?: Maybe<Scalars['JSON']['output']>;
-  valueId: Scalars['String']['output'];
+export type ParameterInput = ParameterReference | ParameterValue;
+
+export type ParameterReference = {
+  __typename?: 'ParameterReference';
+  reference: Scalars['String']['output'];
+  type: Scalars['String']['output'];
 };
 
-export type ParameterMappingInput = {
-  description: Scalars['String']['input'];
-  parameterName: Scalars['String']['input'];
-  value?: InputMaybe<Scalars['JSON']['input']>;
-  valueId: Scalars['String']['input'];
+export type ParameterReferenceInput = {
+  reference: Scalars['String']['input'];
+  type: Scalars['String']['input'];
+};
+
+export type ParameterValue = {
+  __typename?: 'ParameterValue';
+  type: Scalars['String']['output'];
+  value: Scalars['JSON']['output'];
+};
+
+export type ParameterValueInput = {
+  type: Scalars['String']['input'];
+  value: Scalars['JSON']['input'];
 };
 
 export type Query = {
@@ -115,13 +133,36 @@ export type QueryWorkflowRunsArgs = {
   workflowId: Scalars['ID']['input'];
 };
 
+export type ReturnMapping = {
+  __typename?: 'ReturnMapping';
+  description: Scalars['String']['output'];
+  reference: Scalars['String']['output'];
+};
+
+export type ReturnMappingInput = {
+  description: Scalars['String']['input'];
+  reference: Scalars['String']['input'];
+};
+
+export type TaskConfig = {
+  __typename?: 'TaskConfig';
+  id: Scalars['String']['output'];
+  inputs: Scalars['JSON']['output'];
+  type: Scalars['String']['output'];
+};
+
+export type TaskConfigInput = {
+  id: Scalars['String']['input'];
+  inputs: Scalars['JSON']['input'];
+  type: Scalars['String']['input'];
+};
+
 export type TaskRun = {
   __typename?: 'TaskRun';
   children?: Maybe<Array<TaskRun>>;
   completedAt?: Maybe<Scalars['String']['output']>;
   error?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
-  isWorkflowRun?: Maybe<Scalars['Boolean']['output']>;
   output?: Maybe<Scalars['JSON']['output']>;
   parentTaskRunId?: Maybe<Scalars['ID']['output']>;
   rootTaskRunId: Scalars['ID']['output'];
@@ -147,7 +188,7 @@ export type UpdateUserInput = {
 export type UpdateWorkflowInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
-  workflowConfig?: InputMaybe<WorkflowJsonInput>;
+  workflowConfig?: InputMaybe<WorkflowConfigInput>;
 };
 
 export type User = {
@@ -169,35 +210,22 @@ export type Workflow = {
   name: Scalars['String']['output'];
   owner?: Maybe<User>;
   updatedAt: Scalars['String']['output'];
-  workflowConfig: WorkflowJson;
+  workflowConfig: WorkflowConfig;
 };
 
-export type WorkflowJson = {
-  __typename?: 'WorkflowJson';
-  inputs: Array<ParameterMapping>;
-  outputs: Array<ParameterMapping>;
-  tasks: Array<WorkflowJsonTask>;
-};
-
-export type WorkflowJsonInput = {
-  inputs: Array<ParameterMappingInput>;
-  outputs: Array<ParameterMappingInput>;
-  tasks: Array<WorkflowJsonTaskInput>;
-};
-
-export type WorkflowJsonTask = {
-  __typename?: 'WorkflowJsonTask';
+export type WorkflowConfig = {
+  __typename?: 'WorkflowConfig';
+  args: Scalars['JSON']['output'];
   id: Scalars['String']['output'];
-  inputs: Array<ParameterMapping>;
-  outputs: Array<ParameterMapping>;
-  type: Scalars['String']['output'];
+  returns: Scalars['JSON']['output'];
+  tasks: Array<TaskConfig>;
 };
 
-export type WorkflowJsonTaskInput = {
-  id: Scalars['String']['input'];
-  inputs: Array<ParameterMappingInput>;
-  outputs: Array<ParameterMappingInput>;
-  type: Scalars['String']['input'];
+export type WorkflowConfigInput = {
+  args: Scalars['JSON']['input'];
+  id?: InputMaybe<Scalars['String']['input']>;
+  returns: Scalars['JSON']['input'];
+  tasks: Array<TaskConfigInput>;
 };
 
 export type WorkflowRun = {
@@ -212,16 +240,6 @@ export type WorkflowRun = {
   taskId: Scalars['ID']['output'];
   taskType: Scalars['String']['output'];
   tasks: Array<TaskRun>;
-};
-
-export type WorkflowValueInput = {
-  metadata: WorkflowValueMetadataInput;
-  value: Scalars['JSON']['input'];
-};
-
-export type WorkflowValueMetadataInput = {
-  description: Scalars['String']['input'];
-  id: Scalars['String']['input'];
 };
 
 export type WithIndex<TObject> = TObject & Record<string, any>;
@@ -292,57 +310,76 @@ export type DirectiveResolverFn<TResult = {}, TParent = {}, TContext = {}, TArgs
   info: GraphQLResolveInfo
 ) => TResult | Promise<TResult>;
 
+/** Mapping of union types */
+export type ResolversUnionTypes<_RefType extends Record<string, unknown>> = ResolversObject<{
+  ParameterInput: ( ParameterReference ) | ( ParameterValue );
+}>;
 
 
 /** Mapping between all available schema types and the resolvers types */
 export type ResolversTypes = ResolversObject<{
+  ArgumentDefinition: ResolverTypeWrapper<ArgumentDefinition>;
+  ArgumentDefinitionInput: ArgumentDefinitionInput;
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
   CreateWorkflowInput: CreateWorkflowInput;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   JSON: ResolverTypeWrapper<Scalars['JSON']['output']>;
   Mutation: ResolverTypeWrapper<{}>;
-  ParameterMapping: ResolverTypeWrapper<ParameterMapping>;
-  ParameterMappingInput: ParameterMappingInput;
+  ParameterInput: ResolverTypeWrapper<ResolversUnionTypes<ResolversTypes>['ParameterInput']>;
+  ParameterReference: ResolverTypeWrapper<ParameterReference>;
+  ParameterReferenceInput: ParameterReferenceInput;
+  ParameterValue: ResolverTypeWrapper<ParameterValue>;
+  ParameterValueInput: ParameterValueInput;
   Query: ResolverTypeWrapper<{}>;
+  ReturnMapping: ResolverTypeWrapper<ReturnMapping>;
+  ReturnMappingInput: ReturnMappingInput;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
+  TaskConfig: ResolverTypeWrapper<TaskConfig>;
+  TaskConfigInput: TaskConfigInput;
   TaskRun: ResolverTypeWrapper<TaskRun>;
   TaskStatus: TaskStatus;
   UpdateUserInput: UpdateUserInput;
   UpdateWorkflowInput: UpdateWorkflowInput;
   User: ResolverTypeWrapper<User>;
   Workflow: ResolverTypeWrapper<Workflow>;
-  WorkflowJson: ResolverTypeWrapper<WorkflowJson>;
-  WorkflowJsonInput: WorkflowJsonInput;
-  WorkflowJsonTask: ResolverTypeWrapper<WorkflowJsonTask>;
-  WorkflowJsonTaskInput: WorkflowJsonTaskInput;
+  WorkflowConfig: ResolverTypeWrapper<WorkflowConfig>;
+  WorkflowConfigInput: WorkflowConfigInput;
   WorkflowRun: ResolverTypeWrapper<WorkflowRun>;
-  WorkflowValueInput: WorkflowValueInput;
-  WorkflowValueMetadataInput: WorkflowValueMetadataInput;
 }>;
 
 /** Mapping between all available schema types and the resolvers parents */
 export type ResolversParentTypes = ResolversObject<{
+  ArgumentDefinition: ArgumentDefinition;
+  ArgumentDefinitionInput: ArgumentDefinitionInput;
   Boolean: Scalars['Boolean']['output'];
   CreateWorkflowInput: CreateWorkflowInput;
   ID: Scalars['ID']['output'];
   JSON: Scalars['JSON']['output'];
   Mutation: {};
-  ParameterMapping: ParameterMapping;
-  ParameterMappingInput: ParameterMappingInput;
+  ParameterInput: ResolversUnionTypes<ResolversParentTypes>['ParameterInput'];
+  ParameterReference: ParameterReference;
+  ParameterReferenceInput: ParameterReferenceInput;
+  ParameterValue: ParameterValue;
+  ParameterValueInput: ParameterValueInput;
   Query: {};
+  ReturnMapping: ReturnMapping;
+  ReturnMappingInput: ReturnMappingInput;
   String: Scalars['String']['output'];
+  TaskConfig: TaskConfig;
+  TaskConfigInput: TaskConfigInput;
   TaskRun: TaskRun;
   UpdateUserInput: UpdateUserInput;
   UpdateWorkflowInput: UpdateWorkflowInput;
   User: User;
   Workflow: Workflow;
-  WorkflowJson: WorkflowJson;
-  WorkflowJsonInput: WorkflowJsonInput;
-  WorkflowJsonTask: WorkflowJsonTask;
-  WorkflowJsonTaskInput: WorkflowJsonTaskInput;
+  WorkflowConfig: WorkflowConfig;
+  WorkflowConfigInput: WorkflowConfigInput;
   WorkflowRun: WorkflowRun;
-  WorkflowValueInput: WorkflowValueInput;
-  WorkflowValueMetadataInput: WorkflowValueMetadataInput;
+}>;
+
+export type ArgumentDefinitionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ArgumentDefinition'] = ResolversParentTypes['ArgumentDefinition']> = ResolversObject<{
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 
 export interface JsonScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['JSON'], any> {
@@ -352,16 +389,24 @@ export interface JsonScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes
 export type MutationResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = ResolversObject<{
   createWorkflow?: Resolver<ResolversTypes['Workflow'], ParentType, ContextType, RequireFields<MutationCreateWorkflowArgs, 'input'>>;
   deleteWorkflow?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteWorkflowArgs, 'id'>>;
-  runWorkflow?: Resolver<ResolversTypes['String'], ParentType, ContextType, RequireFields<MutationRunWorkflowArgs, 'id'>>;
+  runWorkflow?: Resolver<ResolversTypes['String'], ParentType, ContextType, RequireFields<MutationRunWorkflowArgs, 'id' | 'inputs'>>;
   updateUser?: Resolver<ResolversTypes['User'], ParentType, ContextType, RequireFields<MutationUpdateUserArgs, 'input'>>;
   updateWorkflow?: Resolver<ResolversTypes['Workflow'], ParentType, ContextType, RequireFields<MutationUpdateWorkflowArgs, 'id' | 'input'>>;
 }>;
 
-export type ParameterMappingResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ParameterMapping'] = ResolversParentTypes['ParameterMapping']> = ResolversObject<{
-  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
-  parameterName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
-  value?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
-  valueId?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+export type ParameterInputResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ParameterInput'] = ResolversParentTypes['ParameterInput']> = ResolversObject<{
+  __resolveType: TypeResolveFn<'ParameterReference' | 'ParameterValue', ParentType, ContextType>;
+}>;
+
+export type ParameterReferenceResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ParameterReference'] = ResolversParentTypes['ParameterReference']> = ResolversObject<{
+  reference?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+}>;
+
+export type ParameterValueResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ParameterValue'] = ResolversParentTypes['ParameterValue']> = ResolversObject<{
+  type?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  value?: Resolver<ResolversTypes['JSON'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 
@@ -375,12 +420,24 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   workflows?: Resolver<Array<ResolversTypes['Workflow']>, ParentType, ContextType>;
 }>;
 
+export type ReturnMappingResolvers<ContextType = Context, ParentType extends ResolversParentTypes['ReturnMapping'] = ResolversParentTypes['ReturnMapping']> = ResolversObject<{
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  reference?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+}>;
+
+export type TaskConfigResolvers<ContextType = Context, ParentType extends ResolversParentTypes['TaskConfig'] = ResolversParentTypes['TaskConfig']> = ResolversObject<{
+  id?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  inputs?: Resolver<ResolversTypes['JSON'], ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
+}>;
+
 export type TaskRunResolvers<ContextType = Context, ParentType extends ResolversParentTypes['TaskRun'] = ResolversParentTypes['TaskRun']> = ResolversObject<{
   children?: Resolver<Maybe<Array<ResolversTypes['TaskRun']>>, ParentType, ContextType>;
   completedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   error?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-  isWorkflowRun?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
   output?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
   parentTaskRunId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
   rootTaskRunId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
@@ -411,22 +468,15 @@ export type WorkflowResolvers<ContextType = Context, ParentType extends Resolver
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   owner?: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   updatedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
-  workflowConfig?: Resolver<ResolversTypes['WorkflowJson'], ParentType, ContextType>;
+  workflowConfig?: Resolver<ResolversTypes['WorkflowConfig'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 
-export type WorkflowJsonResolvers<ContextType = Context, ParentType extends ResolversParentTypes['WorkflowJson'] = ResolversParentTypes['WorkflowJson']> = ResolversObject<{
-  inputs?: Resolver<Array<ResolversTypes['ParameterMapping']>, ParentType, ContextType>;
-  outputs?: Resolver<Array<ResolversTypes['ParameterMapping']>, ParentType, ContextType>;
-  tasks?: Resolver<Array<ResolversTypes['WorkflowJsonTask']>, ParentType, ContextType>;
-  __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
-}>;
-
-export type WorkflowJsonTaskResolvers<ContextType = Context, ParentType extends ResolversParentTypes['WorkflowJsonTask'] = ResolversParentTypes['WorkflowJsonTask']> = ResolversObject<{
+export type WorkflowConfigResolvers<ContextType = Context, ParentType extends ResolversParentTypes['WorkflowConfig'] = ResolversParentTypes['WorkflowConfig']> = ResolversObject<{
+  args?: Resolver<ResolversTypes['JSON'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
-  inputs?: Resolver<Array<ResolversTypes['ParameterMapping']>, ParentType, ContextType>;
-  outputs?: Resolver<Array<ResolversTypes['ParameterMapping']>, ParentType, ContextType>;
-  type?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  returns?: Resolver<ResolversTypes['JSON'], ParentType, ContextType>;
+  tasks?: Resolver<Array<ResolversTypes['TaskConfig']>, ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
 
@@ -445,15 +495,19 @@ export type WorkflowRunResolvers<ContextType = Context, ParentType extends Resol
 }>;
 
 export type Resolvers<ContextType = Context> = ResolversObject<{
+  ArgumentDefinition?: ArgumentDefinitionResolvers<ContextType>;
   JSON?: GraphQLScalarType;
   Mutation?: MutationResolvers<ContextType>;
-  ParameterMapping?: ParameterMappingResolvers<ContextType>;
+  ParameterInput?: ParameterInputResolvers<ContextType>;
+  ParameterReference?: ParameterReferenceResolvers<ContextType>;
+  ParameterValue?: ParameterValueResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
+  ReturnMapping?: ReturnMappingResolvers<ContextType>;
+  TaskConfig?: TaskConfigResolvers<ContextType>;
   TaskRun?: TaskRunResolvers<ContextType>;
   User?: UserResolvers<ContextType>;
   Workflow?: WorkflowResolvers<ContextType>;
-  WorkflowJson?: WorkflowJsonResolvers<ContextType>;
-  WorkflowJsonTask?: WorkflowJsonTaskResolvers<ContextType>;
+  WorkflowConfig?: WorkflowConfigResolvers<ContextType>;
   WorkflowRun?: WorkflowRunResolvers<ContextType>;
 }>;
 

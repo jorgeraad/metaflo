@@ -1,11 +1,8 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
 import { TaskType } from "../../../../shared/types";
-import {
-  workflowSchema,
-  valueSchema,
-  valueMetadataSchema,
-} from "../../workflows/validation/workflow_schema";
+import { valueMetadataSchema } from "../../workflows/validation/workflow_schema";
+import { taskInputSchema } from "../../workflows/validation/reference_schema";
 
 // Configure Zod to include received values in error messages
 z.setErrorMap((issue, ctx) => {
@@ -15,44 +12,56 @@ z.setErrorMap((issue, ctx) => {
   };
 });
 
-export const loopConditionValueSchema = z.object({
-  condition: z.boolean(),
+// Input schemas
+export const loopTaskInputSchema = z.object({
+  // Items to iterate over (optional)
+  items: taskInputSchema.optional(),
+
+  // Initial state for the loop
+  initialState: taskInputSchema.optional(),
+
+  // Condition for continuing the loop (optional)
+  condition: taskInputSchema.optional(),
+
+  // Maximum number of iterations
+  maxIterations: taskInputSchema.optional(),
+
+  // Function or task to run on each iteration
+  iteratee: taskInputSchema,
 });
 
-export const loopTaskInputSchema = z
-  .object({
-    condition: z.object({
-      metadata: valueMetadataSchema,
-      value: loopConditionValueSchema,
-    }),
-    maxIterations: z.object({
-      metadata: valueMetadataSchema,
-      value: z.coerce.number().positive(),
-      // value: z.number().positive().or(z.string().transform(val => Number(val))),
-    }),
-    workflow: z.object({
-      metadata: valueMetadataSchema,
-      value: workflowSchema,
-    }),
-    initialInput: z.object({
-      metadata: valueMetadataSchema,
-      value: z.any(),
-    }),
-  })
-  .catchall(z.any());
+// Runtime input schema for resolved values
+export const loopTaskRuntimeInputSchema = z.object({
+  // Items to iterate over (optional)
+  items: z.array(z.any()).optional(),
 
-export const loopTaskOutputSchema = z
-  .object({
-    finalLoopResult: z.object({
-      metadata: valueMetadataSchema,
-      value: z.array(valueSchema),
-    }),
-    allLoopResults: z.object({
-      metadata: valueMetadataSchema,
-      value: z.array(z.array(valueSchema)),
-    }),
-  })
-  .catchall(z.any());
+  // Initial state for the loop
+  initialState: z.record(z.string(), z.any()).optional(),
+
+  // Condition for continuing the loop (optional)
+  condition: z.string().optional(),
+
+  // Maximum number of iterations
+  maxIterations: z.number().optional().default(10),
+
+  // Function or task to run on each iteration
+  iteratee: z.record(z.string(), z.any()),
+});
+
+// Output schema
+export const loopTaskOutputSchema = z.object({
+  // Final result from the last iteration
+  result: z.any(),
+
+  // All results from each iteration
+  allResults: z.array(z.any()),
+
+  // Number of iterations completed
+  iterations: z.number(),
+
+  // Final state of the loop
+  state: z.record(z.any()),
+});
 
 // Loop reference schemas
 export {
@@ -64,8 +73,17 @@ export {
 // Register schemas
 TaskRegistry.register(TaskType.LOOP, {
   inputSchema: loopTaskInputSchema,
+  runtimeInputSchema: loopTaskRuntimeInputSchema,
   outputSchema: loopTaskOutputSchema,
 });
 
-export type LoopTaskInput = z.infer<typeof loopTaskInputSchema>;
+// Export type definitions after schemas are defined
+export type LoopTaskInput = {
+  items?: any[];
+  initialState?: Record<string, any>;
+  condition?: string;
+  maxIterations?: number;
+  iteratee: Record<string, any>;
+};
+
 export type LoopTaskOutput = z.infer<typeof loopTaskOutputSchema>;

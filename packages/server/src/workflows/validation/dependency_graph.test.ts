@@ -1,5 +1,9 @@
 import { DependencyGraph } from "./dependency_graph";
-import { WorkflowConfig, TaskType } from "../../../../shared/types";
+import {
+  WorkflowConfig,
+  TaskType,
+  ArgumentDefinition,
+} from "../../../../shared/types";
 // Jest functions are globally available in the test environment, no need to import
 
 describe("DependencyGraph", () => {
@@ -143,24 +147,24 @@ describe("DependencyGraph", () => {
     it("creates graph from workflow with no dependencies", () => {
       const workflow: WorkflowConfig = {
         id: "test-workflow",
-        inputs: [
-          { valueId: "input1", parameterName: "input1", description: "" },
-        ],
-        outputs: [
-          { valueId: "output1", parameterName: "output1", description: "" },
-        ],
+        args: {
+          input1: { description: "Input 1" },
+        },
         tasks: [
           {
             id: "task1",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "input1", parameterName: "param1", description: "" },
-            ],
-            outputs: [
-              { valueId: "output1", parameterName: "result", description: "" },
-            ],
+            inputs: {
+              param1: "$args.input1",
+            },
           },
         ],
+        returns: {
+          output1: {
+            description: "Output 1",
+            reference: "$tasks.task1.result",
+          },
+        },
       };
 
       const graph = DependencyGraph.fromWorkflowConfig(workflow);
@@ -171,44 +175,38 @@ describe("DependencyGraph", () => {
     it("creates graph from workflow with linear dependencies", () => {
       const workflow: WorkflowConfig = {
         id: "test-workflow",
-        inputs: [
-          { valueId: "input1", parameterName: "input1", description: "" },
-        ],
-        outputs: [
-          { valueId: "output3", parameterName: "output3", description: "" },
-        ],
+        args: {
+          input1: { description: "Input 1" },
+        },
         tasks: [
           {
             id: "task1",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "input1", parameterName: "param1", description: "" },
-            ],
-            outputs: [
-              { valueId: "output1", parameterName: "result", description: "" },
-            ],
+            inputs: {
+              param1: "$args.input1",
+            },
           },
           {
             id: "task2",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "output1", parameterName: "param1", description: "" },
-            ],
-            outputs: [
-              { valueId: "output2", parameterName: "result", description: "" },
-            ],
+            inputs: {
+              param1: "$tasks.task1.result",
+            },
           },
           {
             id: "task3",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "output2", parameterName: "param1", description: "" },
-            ],
-            outputs: [
-              { valueId: "output3", parameterName: "result", description: "" },
-            ],
+            inputs: {
+              param1: "$tasks.task2.result",
+            },
           },
         ],
+        returns: {
+          output3: {
+            description: "Output 3",
+            reference: "$tasks.task3.result",
+          },
+        },
       };
 
       const graph = DependencyGraph.fromWorkflowConfig(workflow);
@@ -221,105 +219,100 @@ describe("DependencyGraph", () => {
     it("creates graph from workflow with branching dependencies", () => {
       const workflow: WorkflowConfig = {
         id: "test-workflow",
-        inputs: [
-          { valueId: "input1", parameterName: "input1", description: "" },
-        ],
-        outputs: [
-          { valueId: "output3", parameterName: "output3", description: "" },
-        ],
+        args: {
+          input1: { description: "Input 1" },
+        },
         tasks: [
           {
             id: "task1",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "input1", parameterName: "param1", description: "" },
-            ],
-            outputs: [
-              { valueId: "output1", parameterName: "result", description: "" },
-            ],
+            inputs: {
+              param1: "$args.input1",
+            },
           },
           {
             id: "task2",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "output1", parameterName: "param1", description: "" },
-            ],
-            outputs: [
-              { valueId: "output2", parameterName: "result", description: "" },
-            ],
+            inputs: {
+              param1: "$tasks.task1.result",
+            },
           },
           {
             id: "task3",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "output1", parameterName: "param1", description: "" },
-              { valueId: "output2", parameterName: "param2", description: "" },
-            ],
-            outputs: [
-              { valueId: "output3", parameterName: "result", description: "" },
-            ],
+            inputs: {
+              param1: "$tasks.task1.result",
+            },
+          },
+          {
+            id: "task4",
+            type: TaskType.LLM,
+            inputs: {
+              param1: "$tasks.task2.result",
+              param2: "$tasks.task3.result",
+            },
           },
         ],
+        returns: {
+          output4: {
+            description: "Output 4",
+            reference: "$tasks.task4.result",
+          },
+        },
       };
 
       const graph = DependencyGraph.fromWorkflowConfig(workflow);
-      expect(graph.getNodes().sort()).toEqual(["task1", "task2", "task3"]);
+      expect(graph.getNodes()).toEqual(["task1", "task2", "task3", "task4"]);
       expect(graph.getDependencies("task1")).toEqual([]);
       expect(graph.getDependencies("task2")).toEqual(["task1"]);
-      expect(graph.getDependencies("task3").sort()).toEqual(["task1", "task2"]);
+      expect(graph.getDependencies("task3")).toEqual(["task1"]);
+      expect(graph.getDependencies("task4").sort()).toEqual(
+        ["task2", "task3"].sort()
+      );
     });
 
-    it("handles static values with skipStaticValues flag", () => {
+    it("detects cycles in workflow tasks", () => {
       const workflow: WorkflowConfig = {
         id: "test-workflow",
-        inputs: [],
-        outputs: [
-          { valueId: "output2", parameterName: "output2", description: "" },
-        ],
+        args: {
+          input1: { description: "Input 1" },
+        },
         tasks: [
           {
             id: "task1",
             type: TaskType.LLM,
-            inputs: [
-              {
-                valueId: "static1",
-                parameterName: "param1",
-                description: "",
-                value: "Static Value",
-              },
-            ],
-            outputs: [
-              { valueId: "output1", parameterName: "result", description: "" },
-            ],
+            inputs: {
+              param1: "$args.input1",
+            },
           },
           {
             id: "task2",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "output1", parameterName: "param1", description: "" },
-              {
-                valueId: "static2",
-                parameterName: "param2",
-                description: "",
-                value: 42,
-              },
-            ],
-            outputs: [
-              { valueId: "output2", parameterName: "result", description: "" },
-            ],
+            inputs: {
+              param1: "$tasks.task3.result",
+            },
+          },
+          {
+            id: "task3",
+            type: TaskType.LLM,
+            inputs: {
+              param1: "$tasks.task2.result",
+            },
           },
         ],
+        returns: {
+          output3: {
+            description: "Output 3",
+            reference: "$tasks.task3.result",
+          },
+        },
       };
 
-      // With skipStaticValues=true (default)
-      const graph1 = DependencyGraph.fromWorkflowConfig(workflow);
-      expect(graph1.getDependencies("task1")).toEqual([]);
-      expect(graph1.getDependencies("task2")).toEqual(["task1"]);
-
-      // With skipStaticValues=false
-      const graph2 = DependencyGraph.fromWorkflowConfig(workflow, false);
-      expect(graph2.getDependencies("task1")).toEqual([]);
-      expect(graph2.getDependencies("task2")).toEqual(["task1"]);
+      const graph = DependencyGraph.fromWorkflowConfig(workflow);
+      const cycle = graph.findCycle();
+      expect(cycle).toHaveLength(2);
+      expect(cycle).toContain("task2");
+      expect(cycle).toContain("task3");
     });
   });
 });

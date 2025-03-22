@@ -1,10 +1,4 @@
 // Common domain types shared between client and server
-import {
-  ParameterMapping,
-  Task as TaskConfig,
-  Workflow as WorkflowConfigZod,
-} from "../server/src/workflows/validation/workflow_schema";
-
 export enum TaskType {
   LLM = "LLM",
   SEARCH = "SEARCH",
@@ -18,12 +12,6 @@ export enum TaskStatus {
   COMPLETED = "COMPLETED",
   FAILED = "FAILED",
 }
-
-// Re-export Zod-generated types
-export type { ParameterMapping, TaskConfig };
-
-// Define WorkflowConfig using Zod-generated type
-export type WorkflowConfig = WorkflowConfigZod;
 
 export interface Workflow {
   id: string;
@@ -72,3 +60,71 @@ export interface Value<T = any> {
 }
 
 export type WorkflowInputs = Record<string, Value>;
+
+export interface ArgumentDefinition {
+  description: string;
+}
+
+export interface TaskInputs {
+  [parameterName: string]: string | any;
+}
+
+export interface ReturnMapping {
+  description: string;
+  reference: string;
+}
+
+// FOR TEST BACKWARD COMPATIBILITY ONLY
+export interface TaskInput {
+  valueId: string;
+  parameterName: string;
+  description: string;
+}
+
+// FOR TEST BACKWARD COMPATIBILITY ONLY
+export interface TaskOutput {
+  valueId: string;
+  parameterName: string;
+  description: string;
+}
+
+// FOR TEST BACKWARD COMPATIBILITY ONLY
+export interface ParameterMapping {
+  valueId: string;
+  parameterName: string;
+  description: string;
+}
+
+/**
+ * Configuration for a task within a workflow
+ */
+export interface TaskConfig {
+  /** Unique identifier for the task within the workflow */
+  id: string;
+
+  /** Type of task to execute */
+  type: TaskType;
+
+  /** Input parameter definitions with reference or value mappings */
+  inputs: TaskInputs;
+
+  // FOR TEST BACKWARD COMPATIBILITY ONLY
+  outputs?: TaskOutput[];
+}
+
+/**
+ * Configuration for a workflow
+ */
+export interface WorkflowConfig {
+  /** Unique identifier for the workflow */
+  id: string;
+
+  /** Input arguments that the workflow accepts */
+  args: Record<string, ArgumentDefinition>;
+
+  /** Task definitions that make up the workflow */
+  tasks: TaskConfig[];
+
+  /** Output mappings that define what the workflow returns */
+  returns: Record<string, ReturnMapping>;
+}

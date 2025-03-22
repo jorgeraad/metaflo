@@ -1,4 +1,9 @@
 import { WorkflowConfig } from "../../../../shared/types";
+import {
+  isReference,
+  extractReferencePath,
+  parseReference,
+} from "../../utils/reference_resolver";
 
 /**
  * General-purpose class for handling dependency graph operations
@@ -139,40 +144,30 @@ export class DependencyGraph {
   /**
    * Factory method to create a dependency graph from a workflow config
    * @param config The workflow configuration
-   * @param skipStaticValues Whether to skip static values in dependency calculation
    */
-  static fromWorkflowConfig(
-    config: WorkflowConfig,
-    skipStaticValues: boolean = true
-  ): DependencyGraph {
+  static fromWorkflowConfig(config: WorkflowConfig): DependencyGraph {
     const graph = new DependencyGraph();
-    const valueProducers = new Map<string, string>();
 
     // Initialize graph with task IDs
     for (const task of config.tasks) {
       graph.addNode(task.id);
-
-      // Map which values each task produces
-      task.outputs.forEach((output) => {
-        valueProducers.set(output.valueId, task.id);
-      });
     }
 
-    // For each task, find its dependencies based on required input values
+    // For each task, find its dependencies based on references
     for (const task of config.tasks) {
-      const requiredValues = task.inputs
-        .filter(
-          (mapping) =>
-            !skipStaticValues ||
-            !("value" in mapping && mapping.value !== undefined)
-        )
-        .map((mapping) => mapping.valueId);
+      for (const param of Object.values(task.inputs)) {
+        // Check for $ reference format
+        if (typeof param === "string" && isReference(param)) {
+          const refPath = extractReferencePath(param);
+          const { scope, path } = parseReference(refPath);
 
-      // For each required value, find tasks that produce it
-      for (const valueId of requiredValues) {
-        const producerTaskId = valueProducers.get(valueId);
-        if (producerTaskId && producerTaskId !== task.id) {
-          graph.addDependency(task.id, producerTaskId);
+          if (scope === "tasks" && path.length > 0) {
+            const dependencyTaskId = path[0];
+
+            if (dependencyTaskId !== task.id) {
+              graph.addDependency(task.id, dependencyTaskId);
+            }
+          }
         }
       }
     }

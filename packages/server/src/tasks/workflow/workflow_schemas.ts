@@ -1,49 +1,39 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
-import { Value, TaskType, WorkflowConfig } from "../../../../shared/types";
-import {
-  valueSchema,
-  workflowSchema,
-  parameterMappingSchema,
-  ParameterMapping,
-} from "../../workflows/validation/workflow_schema";
-
-// Schema for workflow configuration input
-export const workflowConfigSchema = workflowSchema;
+import { TaskType, WorkflowConfig } from "../../../../shared/types";
+import { workflowConfigSchema } from "../../workflows/validation/workflow_schema";
+import { taskInputSchema } from "../../workflows/validation/reference_schema";
 
 // Schema for workflow task input values
 export const workflowTaskInputSchema = z
   .object({
-    workflowConfig: z.object({
-      metadata: z.object({
-        id: z.string(),
-        description: z.string(),
-      }),
-      value: workflowSchema,
-    }),
-    inputs: z.object({
-      metadata: z.object({
-        id: z.string(),
-        description: z.string(),
-      }),
-      value: z.array(parameterMappingSchema),
-    }),
+    workflowConfig: taskInputSchema,
+    inputs: taskInputSchema,
+  })
+  .strict();
+
+// Schema for workflow task runtime input values
+export const workflowTaskRuntimeInputSchema = z
+  .object({
+    workflowConfig: workflowConfigSchema,
+    inputs: z.record(z.string(), z.any()),
   })
   .strict();
 
 // Schema for workflow task output
-export const workflowTaskOutputSchema = z.array(valueSchema);
+export const workflowTaskOutputSchema = z.record(z.string(), z.any());
 
 // Register schemas with the task registry
 TaskRegistry.register(TaskType.WORKFLOW, {
   inputSchema: workflowTaskInputSchema,
+  runtimeInputSchema: workflowTaskRuntimeInputSchema,
   outputSchema: workflowTaskOutputSchema,
 });
 
 // TypeScript types for the schemas
 export type WorkflowTaskInput = {
-  workflowConfig: Value<WorkflowConfig>;
-  inputs: Value<ParameterMapping[]>;
+  workflowConfig: WorkflowConfig;
+  inputs: Record<string, any>;
 };
 
-export type WorkflowTaskOutput = Value[];
+export type WorkflowTaskOutput = Record<string, any>;

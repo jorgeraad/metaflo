@@ -1,153 +1,61 @@
 {
-    "inputs": [
-        {
-            "valueId": "input-source-files",
-            "parameterName": "sourceFiles",
-            "description": "Source code files to generate documentation for"
-        },
-        {
-            "valueId": "input-api-type",
-            "parameterName": "apiType",
-            "description": "Type of API (REST, GraphQL, etc)"
-        }
-    ],
-    "outputs": [
-        {
-            "valueId": "docs-markdown",
-            "parameterName": "documentation",
-            "description": "Generated API documentation in markdown format"
-        }
-    ],
-    "tasks": [
-        {
-            "id": "code-analysis",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "analysis-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for analyzing API code",
-                    "value": "Analyze the provided source code to identify:\n1. API endpoints and their structures\n2. Request/response schemas\n3. Authentication methods\n4. Query parameters and path variables\n5. Data types and relationships\n\nCreate a structured representation of the API surface."
-                },
-                {
-                    "valueId": "input-source-files",
-                    "parameterName": "contextCode",
-                    "description": "Source code to analyze"
-                },
-                {
-                    "valueId": "input-api-type",
-                    "parameterName": "apiType",
-                    "description": "API type context"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "analysis-structure",
-                    "parameterName": "generatedContent",
-                    "description": "API structure analysis"
-                }
-            ]
-        },
-        {
-            "id": "examples-generation",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "examples-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for generating API examples",
-                    "value": "Generate clear example requests and responses for each API endpoint that:\n1. Demonstrate typical usage patterns\n2. Include common parameter combinations\n3. Show both success and error scenarios\n4. Use realistic data values\n5. Cover authentication requirements\n\nFormat examples in a way that's easy to copy and use."
-                },
-                {
-                    "valueId": "analysis-structure",
-                    "parameterName": "contextStructure",
-                    "description": "API structure to generate examples for"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "examples-content",
-                    "parameterName": "generatedContent",
-                    "description": "Generated API examples"
-                }
-            ]
-        },
-        {
-            "id": "best-practices-search",
-            "type": "SEARCH",
-            "inputs": [
-                {
-                    "valueId": "search-query",
-                    "parameterName": "searchQuery",
-                    "description": "Search for API documentation best practices",
-                    "value": "API documentation best practices standards OpenAPI Swagger"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "search-results",
-                    "parameterName": "searchResults",
-                    "description": "Documentation best practices"
-                }
-            ]
-        },
-        {
-            "id": "docs-generation",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "docs-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for generating documentation",
-                    "value": "Generate comprehensive API documentation that:\n1. Follows industry best practices\n2. Includes clear endpoint descriptions\n3. Details all parameters and responses\n4. Incorporates the generated examples\n5. Explains authentication and error handling\n6. Provides usage guidelines\n\nEnsure the documentation is both thorough and practical."
-                },
-                {
-                    "valueId": "analysis-structure",
-                    "parameterName": "contextStructure",
-                    "description": "API structure"
-                },
-                {
-                    "valueId": "examples-content",
-                    "parameterName": "contextExamples",
-                    "description": "API examples"
-                },
-                {
-                    "valueId": "search-results",
-                    "parameterName": "contextBestPractices",
-                    "description": "Documentation best practices"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "docs-draft",
-                    "parameterName": "generatedContent",
-                    "description": "Draft API documentation"
-                }
-            ]
-        },
-        {
-            "id": "markdown-formatting",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "format-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for formatting documentation",
-                    "value": "Format the API documentation in markdown with:\n1. Clear hierarchical structure\n2. Proper code block formatting\n3. Tables for parameter descriptions\n4. Collapsible sections for examples\n5. Table of contents\n6. Consistent styling\n\nEnsure the documentation is easy to navigate and maintain."
-                },
-                {
-                    "valueId": "docs-draft",
-                    "parameterName": "contextDocs",
-                    "description": "Draft documentation to format"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "docs-markdown",
-                    "parameterName": "generatedContent",
-                    "description": "Final formatted documentation"
-                }
-            ]
-        }
-    ]
+  "id": "api-docs-generator",
+  "args": {
+    "sourceFiles": {
+      "description": "Source code files to generate documentation for"
+    },
+    "apiType": {
+      "description": "Type of API (REST, GraphQL, etc)"
+    }
+  },
+  "tasks": [
+    {
+      "id": "code-analysis",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": "Analyze the provided source code to identify:\n1. API endpoints and their structures\n2. Request/response schemas\n3. Authentication methods\n4. Query parameters and path variables\n5. Data types and relationships\n\nCreate a structured representation of the API surface.",
+        "contextCode": "$args.sourceFiles",
+        "apiType": "$args.apiType"
+      }
+    },
+    {
+      "id": "examples-generation",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": "Generate clear example requests and responses for each API endpoint that:\n1. Demonstrate typical usage patterns\n2. Include common parameter combinations\n3. Show both success and error scenarios\n4. Use realistic data values\n5. Cover authentication requirements\n\nFormat examples in a way that's easy to copy and use.",
+        "contextStructure": "$tasks.code-analysis.generatedContent"
+      }
+    },
+    {
+      "id": "best-practices-search",
+      "type": "SEARCH",
+      "inputs": {
+        "searchQuery": "API documentation best practices standards OpenAPI Swagger"
+      }
+    },
+    {
+      "id": "docs-generation",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": "Generate comprehensive API documentation that:\n1. Follows industry best practices\n2. Includes clear endpoint descriptions\n3. Details all parameters and responses\n4. Incorporates the generated examples\n5. Explains authentication and error handling\n6. Provides usage guidelines\n\nEnsure the documentation is both thorough and practical.",
+        "contextStructure": "$tasks.code-analysis.generatedContent",
+        "contextExamples": "$tasks.examples-generation.generatedContent",
+        "contextBestPractices": "$tasks.best-practices-search.searchResults"
+      }
+    },
+    {
+      "id": "markdown-formatting",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": "Format the API documentation in markdown with:\n1. Clear hierarchical structure\n2. Proper code block formatting\n3. Tables for parameter descriptions\n4. Collapsible sections for examples\n5. Table of contents\n6. Consistent styling\n\nEnsure the documentation is easy to navigate and maintain.",
+        "contextDocs": "$tasks.docs-generation.generatedContent"
+      }
+    }
+  ],
+  "returns": {
+    "documentation": {
+      "description": "Generated API documentation in markdown format",
+      "reference": "tasks.markdown-formatting.generatedContent"
+    }
+  }
 }

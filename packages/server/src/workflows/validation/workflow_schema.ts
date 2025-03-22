@@ -1,7 +1,16 @@
 import { z } from "zod";
-import { TaskType, Value, ValueMetadata } from "../../../../shared/types";
+import {
+  TaskType,
+  Value,
+  ValueMetadata,
+  TaskInputs,
+  ReturnMapping,
+  ArgumentDefinition,
+  TaskConfig,
+  WorkflowConfig,
+} from "../../../../shared/types";
 
-// Value type schemas that match the TypeScript interfaces exactly
+// Value type schemas for reference-based parameters
 const valueMetadataSchema: z.ZodType<ValueMetadata> = z
   .object({
     id: z.string(),
@@ -16,39 +25,36 @@ const valueSchema = z
   })
   .strict() as z.ZodType<Value>;
 
-export const valueIdSchema = z.string().regex(/^[a-z][a-z0-9-]*[a-z0-9]$/, {
-  message:
-    "valueId must start with a lowercase letter and contain only lowercase letters, numbers, and hyphens",
-});
-
-const parameterMappingSchema = z.object({
-  valueId: valueIdSchema,
-  parameterName: z.string(),
+// Reference-based workflow schemas
+export const argumentDefinitionSchema = z.object({
   description: z.string(),
-  value: z.any(),
-});
+}) as z.ZodType<ArgumentDefinition>;
 
-// Task Schema
-const taskSchema = z.object({
+export const returnMappingSchema = z.object({
+  description: z.string(),
+  reference: z.string(),
+}) as z.ZodType<ReturnMapping>;
+
+// TaskInputs is a record of parameter name to parameter input
+export const taskInputsSchema = z.record(
+  z.string(),
+  z.union([z.string(), z.any()])
+) as z.ZodType<TaskInputs>;
+
+// Task config for reference-based workflows
+export const taskConfigSchema = z.object({
   id: z.string(),
   type: z.nativeEnum(TaskType),
-  inputs: z.array(parameterMappingSchema),
-  outputs: z.array(parameterMappingSchema),
-});
+  inputs: taskInputsSchema,
+}) as z.ZodType<TaskConfig>;
 
-// Main Workflow Schema
-export const workflowSchema = z
-  .object({
-    inputs: z.array(parameterMappingSchema),
-    outputs: z.array(parameterMappingSchema),
-    tasks: z.array(taskSchema),
-  })
-  .strict(); // Equivalent to additionalProperties: false in JSON Schema
+// Workflow config for reference-based workflows
+export const workflowConfigSchema = z.object({
+  id: z.string(),
+  args: z.record(z.string(), argumentDefinitionSchema),
+  tasks: z.array(taskConfigSchema),
+  returns: z.record(z.string(), returnMappingSchema),
+}) as z.ZodType<WorkflowConfig>;
 
-// Export types generated from the schema
-export type ParameterMapping = z.infer<typeof parameterMappingSchema>;
-export type Task = z.infer<typeof taskSchema>;
-export type Workflow = z.infer<typeof workflowSchema>;
-
-// Export the schemas for reuse
-export { parameterMappingSchema, taskSchema, valueSchema, valueMetadataSchema };
+// Export the schemas for use in validation
+export { valueSchema, valueMetadataSchema };

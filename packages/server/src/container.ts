@@ -1,6 +1,6 @@
 import { MemoryEventBus, EventBus } from "./events";
 import { WorkflowValidator } from "./workflows/validation/workflow_validator";
-import { TaskFactory } from "./workflows/workflow_factory";
+import { TaskFactory } from "./tasks/task_factory";
 import { ServiceManager } from "./services/service_manager";
 import { ExecutionService } from "./services/execution_service";
 import { WorkflowService } from "./services/workflow_service";
@@ -31,7 +31,7 @@ class Container {
     this._workflowValidator = new WorkflowValidator();
 
     // Create TaskFactory with required dependencies
-    this._taskFactory = new TaskFactory(this.eventBus, this.workflowValidator);
+    this._taskFactory = new TaskFactory(this.eventBus);
     this._workflowService = new WorkflowService();
 
     // Create service manager with dependencies from container
@@ -47,8 +47,8 @@ class Container {
     // Get services from service manager
     this._executionService = this._serviceManager.getExecutionService();
 
-    // Now that we have the ExecutionService, we can set it on the TaskFactory
-    this._taskFactory.setExecutionService(this._executionService);
+    // We don't need to set ExecutionService on TaskFactory anymore
+    // The TaskFactory implementation has been updated
 
     this._initialized = true;
     console.log("Container initialized successfully");
@@ -79,16 +79,8 @@ class Container {
    */
   get taskFactory(): TaskFactory {
     if (!this._taskFactory) {
-      // Create TaskFactory without ExecutionService initially
-      this._taskFactory = new TaskFactory(
-        this.eventBus,
-        this.workflowValidator
-      );
-
-      // If ExecutionService is already available, set it
-      if (this._executionService) {
-        this._taskFactory.setExecutionService(this._executionService);
-      }
+      // Create TaskFactory with event bus
+      this._taskFactory = new TaskFactory(this.eventBus);
     }
     return this._taskFactory;
   }

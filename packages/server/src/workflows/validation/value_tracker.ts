@@ -1,215 +1,157 @@
-import { Value, ParameterMapping } from "../../../../shared/types";
+import { Value, TaskInputs, ParameterMapping } from "../../../../shared/types";
 import { WorkflowValidationError } from "../../../../shared/errors";
+import {
+  isReference,
+  extractReferencePath,
+} from "../../utils/reference_resolver";
 
 /**
  * Class responsible for tracking value production and consumption
- * throughout a workflow's lifecycle.
+ * throughout a workflow's lifecycle
  */
 export class ValueTracker {
-  private availableValues: Map<string, Value>;
-  private registeredMappings: Map<string, ParameterMapping>;
+  private availableValues: Map<string, any>;
+  private registeredReferences: Set<string>;
+  private valueProducers: Map<string, string>;
+  private taskSchemas: Map<string, any>;
 
-  constructor() {
+  constructor(taskSchemas?: Map<string, any>) {
     this.availableValues = new Map();
-    this.registeredMappings = new Map();
+    this.registeredReferences = new Set();
+    this.valueProducers = new Map();
+    this.taskSchemas = taskSchemas || new Map();
   }
 
   /**
-   * Register parameter mappings and validate their corresponding values
+   * Register task schemas to understand expected outputs by task type
+   * @param schemas Map of task types to their schemas
    */
-  private registerAndValidateValues(
-    values: Value[],
-    mappings: ParameterMapping[]
-  ): void {
-    // First register all mappings
-    for (const mapping of mappings) {
-      if (this.registeredMappings.has(mapping.valueId)) {
-        // Skip if this is a static value that's already registered
-        if ("value" in mapping && mapping.value !== undefined) {
-          continue;
-        }
-        throw new WorkflowValidationError(
-          `Duplicate value ID found: ${mapping.valueId}`
-        );
-      }
-      this.registeredMappings.set(mapping.valueId, mapping);
+  registerTaskSchemas(schemas: Map<string, any>): void {
+    this.taskSchemas = schemas;
+  }
+
+  /**
+   * Register expected outputs for a task based on its type
+   * @param taskId The task ID
+   * @param taskType The task type (e.g., "LLM", "SEARCH")
+   */
+  registerExpectedTaskOutputs(taskId: string, taskType: string): void {
+    const schema = this.taskSchemas.get(taskType);
+
+    if (!schema || !schema.outputs) {
+      return; // No schema or outputs defined
     }
 
-    // Then validate and store values
-    values.forEach((value) => {
-      // Find corresponding mapping
-      const mapping = mappings.find((m) => m.valueId === value.metadata.id);
-      if (!mapping) {
-        throw new WorkflowValidationError(
-          `No mapping found for value ID ${value.metadata.id}`
-        );
-      }
-
-      // Validate value matches mapping
-      if (value.metadata.id !== mapping.valueId) {
-        throw new WorkflowValidationError(
-          `Value ID mismatch: expected ${mapping.valueId}, got ${value.metadata.id}`
-        );
-      }
-
-      // Store the value
-      this.availableValues.set(mapping.valueId, value);
-    });
+    // Register each output defined in the schema as an available value
+    for (const outputName of Object.keys(schema.outputs)) {
+      const refPath = `tasks.${taskId}.${outputName}`;
+      // Use null as a placeholder since the actual value isn't available yet
+      this.availableValues.set(refPath, null);
+    }
   }
 
   /**
-   * Register workflow inputs - can be either static (from config) or dynamic (at runtime)
+   * Register workflow argument values
+   * @param args The workflow arguments
    */
-  registerWorkflowInputs(values: Value[], mappings: ParameterMapping[]): void {
-    this.registerAndValidateValues(values, mappings);
-  }
-
-  /**
-   * Register static values from task configurations
-   */
-  registerStaticValues(mappings: ParameterMapping[]): void {
-    const staticValues: Value[] = mappings
-      .filter(
-        (mapping): mapping is ParameterMapping & { value: any } =>
-          "value" in mapping && mapping.value !== undefined
-      )
-      .map((mapping) => ({
-        metadata: {
-          id: mapping.valueId,
-          description: mapping.description || "Static value",
-        },
-        value: mapping.value,
-      }));
-
-    this.registerAndValidateValues(staticValues, mappings);
+  registerWorkflowArgs(args: Record<string, any>): void {
+    // Add each argument to available values
+    for (const [argName, argValue] of Object.entries(args)) {
+      const refPath = `args.${argName}`;
+      this.availableValues.set(refPath, argValue);
+    }
   }
 
   /**
    * Register task output values
-   * @param taskId The ID of the task producing the values
-   * @param outputs The output values or mappings
-   * @throws WorkflowValidationError if a value is produced by multiple sources
+   * Method overloads for new format and test compatibility format
    */
-  registerTaskOutputs(taskId: string, outputs: { valueId: string }[]): void {
-    for (const output of outputs) {
-      const existingProducer = this.registeredMappings.get(output.valueId);
-      if (existingProducer) {
-        throw new WorkflowValidationError(
-          `Value ${output.valueId} is produced by multiple sources: ${existingProducer} and task ${taskId}`
-        );
-      }
-      this.registeredMappings.set(output.valueId, {
-        valueId: output.valueId,
-      } as ParameterMapping);
-      // Create a placeholder value for the output
-      this.availableValues.set(output.valueId, {
-        metadata: {
-          id: output.valueId,
-          description: `Output from task ${taskId}`,
-        },
-        value: undefined, // Value will be set when task completes
-      });
+  registerTaskOutputs(
+    taskId: string,
+    outputs: Record<string, any> | Array<{ valueId: string }>
+  ): void {
+    for (const [outputName, outputValue] of Object.entries(outputs)) {
+      const refPath = `tasks.${taskId}.${outputName}`;
+      this.availableValues.set(refPath, outputValue);
     }
   }
 
   /**
-   * Mark values as available (e.g., after a task completes)
+   * Register a reference to track
+   * @param reference The reference string (e.g., "args.query" or "tasks.search.results")
    */
-  makeValuesAvailable(values: Set<string> | string[]): void {
-    const valuesToAdd = Array.isArray(values) ? values : Array.from(values);
-    valuesToAdd.forEach((valueId) => {
-      // Only add if not already present
-      if (!this.availableValues.has(valueId)) {
-        this.availableValues.set(valueId, {
-          metadata: {
-            id: valueId,
-            description: "Dynamically added value",
-          },
-          value: undefined, // Value will be set later
-        });
-      }
-    });
+  registerReference(reference: string): void {
+    this.registeredReferences.add(reference);
   }
 
   /**
-   * Check if all required values are available
-   * @throws WorkflowValidationError if any required value is unavailable
+   * Resolve a reference to its actual value
+   * @param reference Reference string to resolve
+   * @returns The resolved value or undefined if not found
+   */
+  resolveReference(reference: string): any {
+    return this.availableValues.get(reference);
+  }
+
+  /**
+   * Check if all required references are available
+   * Method overloads for new format and test compatibility format
+   */
+  validateReferencesAvailable(
+    taskId: string,
+    inputs: TaskInputs | Array<{ valueId: string }>
+  ): void {
+    for (const [paramName, param] of Object.entries(inputs)) {
+      // Handle $ reference format
+      if (typeof param === "string" && isReference(param)) {
+        const refPath = extractReferencePath(param);
+        if (!this.isReferenceAvailable(refPath)) {
+          throw new WorkflowValidationError(
+            `Task ${taskId} requires reference "${param}" for parameter "${paramName}" which is not available when the task runs`
+          );
+        }
+      }
+    }
+  }
+
+  /**
+   * FOR TEST COMPATIBILITY - Legacy method alias
    */
   validateRequiredValuesAvailable(
     taskId: string,
-    inputs: ParameterMapping[]
+    inputs: Array<{ valueId: string }>
   ): void {
-    inputs.forEach((mapping) => {
-      // Skip static values (they're always available)
-      if ("value" in mapping && mapping.value !== undefined) {
-        return;
-      }
-
-      // Ensure required value is available
-      if (!this.availableValues.has(mapping.valueId)) {
-        throw new WorkflowValidationError(
-          `Task ${taskId} requires value "${mapping.valueId}" which is not available when the task runs`
-        );
-      }
-    });
+    return this.validateReferencesAvailable(taskId, inputs);
   }
 
   /**
-   * Validate that a value has a producer
-   * @throws WorkflowValidationError if the value has no producer
+   * Validate that a reference has a producer
+   * @throws WorkflowValidationError if the reference has no producer
    */
-  validateValueHasProducer(valueId: string, context: string): void {
-    if (!this.registeredMappings.has(valueId)) {
+  validateReferenceExists(reference: string, context: string): void {
+    if (!this.availableValues.has(reference)) {
       throw new WorkflowValidationError(
-        `${context} ${valueId} is not produced by any workflow input or task output`
+        `${context} ${reference} is not produced by any workflow argument or task output`
       );
     }
   }
 
   /**
-   * Validate that workflow inputs match their expected mappings
+   * Check if a reference is available
    */
-  validateInputValuesMatchMappings(
-    inputs: Value[],
-    inputMappings: ParameterMapping[]
-  ): void {
-    if (inputs.length !== inputMappings.length) {
-      throw new WorkflowValidationError(
-        `Expected ${inputMappings.length} inputs but got ${inputs.length}`
-      );
-    }
-
-    inputs.forEach((input, index) => {
-      const mapping = inputMappings[index];
-      if (!mapping) {
-        throw new WorkflowValidationError(
-          `No mapping found for workflow input at index ${index}`
-        );
-      }
-      if (input.metadata.id !== mapping.valueId) {
-        throw new WorkflowValidationError(
-          `No value found for required input ${mapping.valueId}`
-        );
-      }
-    });
+  isReferenceAvailable(reference: string): boolean {
+    return this.availableValues.has(reference);
   }
 
   /**
-   * Check if a value is available
+   * Get all available references and their values
    */
-  isValueAvailable(valueId: string): boolean {
-    return this.availableValues.has(valueId);
-  }
-
-  /**
-   * Get all available values
-   */
-  getAvailableValues(): Map<string, Value> {
+  getAvailableValues(): Map<string, any> {
     return new Map(this.availableValues);
   }
 
   /**
-   * Clear all tracked values while keeping registered mappings
+   * Clear all tracked values
    */
   clearValues(): void {
     this.availableValues.clear();
@@ -220,6 +162,7 @@ export class ValueTracker {
    */
   reset(): void {
     this.availableValues.clear();
-    this.registeredMappings.clear();
+    this.registeredReferences.clear();
+    this.valueProducers.clear();
   }
 }
