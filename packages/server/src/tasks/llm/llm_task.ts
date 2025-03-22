@@ -1,174 +1,97 @@
-import {
-  Task,
-  InputParameterMapping,
-  OutputParameterMapping,
-  TaskContext,
-} from "../task";
-import {
-  AiClient,
-  AiModelType,
-  LlmMessage,
-  createAiClient,
-} from "../../lib/ai_client_factory";
-import { LlmTaskInput, LlmTaskOutput } from "./llm_schemas";
-import { TaskType } from "../../../../shared/types";
+import { TaskType, TaskInputs } from "../../../../shared/types";
+import { Task, TaskContext } from "../task";
+import { AiClient, LlmMessage, AiModelType } from "../../lib/ai_clients/ai_client";
+import { createAiClient } from "../../lib/ai_client_factory";
+import { ExecutionContext } from "../../utils/reference_resolver";
 
-export class LlmTask extends Task<LlmTaskInput, LlmTaskOutput> {
-  aiClient: AiClient;
-
+/**
+ * Task for executing Large Language Model requests with reference-based parameters
+ */
+export class LlmTask extends Task<Record<string, any>, Record<string, any>> {
+  private aiClient: AiClient;
+  
+  /**
+   * Creates a new LLM task instance
+   * @param id Unique identifier for the task
+   * @param inputs Input parameter mappings
+   * @param context Execution context information
+   * @param aiClient Optional AI client instance (for testing)
+   */
   constructor(
     id: string,
-    inputParameterMappings: InputParameterMapping[],
-    outputParameterMappings: OutputParameterMapping[],
+    inputs: TaskInputs,
     context: TaskContext,
-    model: AiModelType = AiModelType.GEMINI_2_FLASH_THINKING
+    model: AiModelType = AiModelType.GEMINI_2_FLASH_THINKING,
+    aiClient?: AiClient
   ) {
-    super(id, inputParameterMappings, outputParameterMappings, context);
-    this.aiClient = createAiClient(model);
+    super(id, inputs, context);
+    this.aiClient = aiClient || createAiClient(model);
   }
-
+  
+  /**
+   * Gets the task type
+   * @returns LLM task type
+   */
   getTaskType(): TaskType {
     return TaskType.LLM;
   }
-
-  async run(inputs: LlmTaskInput): Promise<LlmTaskOutput> {
-    const prompt: LlmMessage = {
-      role: "system",
-      content: createPromptText(
-        inputs.mainQuery.value,
-        inputs,
-        this.outputParameterMappings
-      ),
+  
+  /**
+   * Runs the LLM task with resolved inputs
+   * @param inputs Object containing resolved input values
+   * @returns Promise resolving to task outputs
+   */
+  async run(inputs: Record<string, any>): Promise<Record<string, any>> {
+    // Prepare prompt from inputs
+    const mainQuery = inputs.mainQuery || "";
+    const content = inputs.content || "";
+    
+    // Create full prompt
+    const prompt = this.createPromptText(mainQuery, content);
+    
+    // Create LLM message
+    const message: LlmMessage = {
+      content: prompt,
+      role: "user"
     };
-
-    // console.log(`Prompt for LLM block ${this.id}: ${prompt.content}`);
-    const response = await this.aiClient.getCompletion(prompt);
-    // console.log(`Response from LLM block ${this.id}: ${response}`);
-
-    const json = this.parseLlmOutput(response);
-    const expectedOutputId = this.outputParameterMappings[0].valueId;
-
-    // Check for input keys being incorrectly returned as outputs
-    const inputKeys = Object.keys(json).filter((key) =>
-      key.startsWith("input.")
-    );
-    if (inputKeys.length > 0) {
-      throw new Error(
-        `LLM response incorrectly includes input keys: ${inputKeys.join(
-          ", "
-        )}.\n` +
-          "The response should only contain generated output content, not input data.\n" +
-          `Expected output key: "${expectedOutputId}"`
-      );
-    }
-
-    if (!json[expectedOutputId]) {
-      throw new Error(
-        `LLM response missing expected output key "${expectedOutputId}".\n` +
-          `Found keys: ${Object.keys(json).join(", ")}\n` +
-          `Full response: ${JSON.stringify(json, null, 2)}`
-      );
-    }
-
-    const outputValue = json[expectedOutputId];
-    if (outputValue.value === undefined) {
-      throw new Error(
-        `LLM response for "${expectedOutputId}" missing required 'value' property.\n` +
-          `Response structure: ${JSON.stringify(outputValue, null, 2)}\n` +
-          'Expected structure: { "description": string, "value": any }'
-      );
-    }
-
+    
+    // Get AI completion
+    const responseContent = await this.aiClient.getCompletion(message);
+    
+    // Return standardized output format
     return {
-      generatedContent: {
-        metadata: {
-          id: expectedOutputId,
-          description: this.outputParameterMappings[0].description,
-        },
-        value: outputValue.value,
-      },
+      generatedContent: responseContent,
+      metadata: {
+        model: this.aiClient.model,
+        prompt
+      }
     };
   }
-
-  private parseLlmOutput(text: string): any {
-    const JSON_MARKER = "```json";
-    const BACKTICK_MARKER = "```";
-
-    // Remove triple backticks if they exist
-    let cleanedText = text.trim();
-    if (cleanedText.startsWith(JSON_MARKER)) {
-      cleanedText = cleanedText.slice(JSON_MARKER.length);
-    } else if (cleanedText.startsWith(BACKTICK_MARKER)) {
-      cleanedText = cleanedText.slice(BACKTICK_MARKER.length);
+  
+  /**
+   * Creates a formatted prompt text from inputs
+   * @param mainQuery Main query or instruction
+   * @param content Content to process
+   * @returns Formatted prompt
+   */
+  private createPromptText(mainQuery: string, content: any): string {
+    if (!mainQuery && !content) {
+      throw new Error("Either mainQuery or content must be provided");
     }
-
-    if (cleanedText.endsWith(BACKTICK_MARKER)) {
-      cleanedText = cleanedText.slice(0, -BACKTICK_MARKER.length);
+    
+    if (!content) {
+      return mainQuery;
     }
-
-    cleanedText = cleanedText.trim();
-
-    try {
-      return JSON.parse(cleanedText);
-    } catch (error: any) {
-      throw new Error(
-        `Failed to parse LLM output as JSON: ${error.message}\nReceived: ${text}`
-      );
+    
+    if (!mainQuery) {
+      return typeof content === 'string' ? content : JSON.stringify(content, null, 2);
     }
+    
+    // If content is an object, stringify it nicely
+    const contentStr = typeof content === 'string' 
+      ? content 
+      : JSON.stringify(content, null, 2);
+    
+    return `${mainQuery}\n\n${contentStr}`;
   }
-}
-
-function createPromptText(
-  query: string,
-  inputs: LlmTaskInput,
-  outputMappings: OutputParameterMapping[]
-): string {
-  // Filter out mainQuery from the context
-  const contextInputs = Object.entries(inputs).filter(
-    ([key]) => key !== "mainQuery"
-  );
-  const contextText = contextInputs
-    .map(
-      ([key, value]) => `
-    ${key}:
-    id: ${value.metadata.id}
-    description: ${value.metadata.description}
-    value: ${JSON.stringify(value.value)}
-  `
-    )
-    .join("\n");
-
-  const expectedOutputs = outputMappings
-    .map((mapping) => `"${mapping.valueId}"`)
-    .join(", ");
-
-  return `
-    ${query}
-    Context:
-    ${contextText}
-        
-    IMPORTANT RESPONSE REQUIREMENTS:
-    1. Respond with a single, valid JSON object
-    2. Include ONLY these output keys: ${expectedOutputs}
-    3. DO NOT include any input data in your response
-    4. DO NOT prefix keys with "input."
-    5. DO NOT include any text before or after the JSON
-    6. Properly escape special characters (\\n, \\", etc.)
-    
-    Response structure must be exactly:
-    {
-        ${outputMappings
-          .map(
-            (mapping) => `
-            "${mapping.valueId}": {
-                "description": "${mapping.description}",
-                "value": YOUR_NEW_GENERATED_CONTENT_HERE
-            }`
-          )
-          .join(",\n")}
-    }
-    
-    where YOUR_NEW_GENERATED_CONTENT_HERE can be a string, number, boolean, array, or JSON object, depending on the task requirements.
-
-    Remember: Your response should contain new generated content, not mirror back the input data.`;
 }

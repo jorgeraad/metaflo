@@ -1,41 +1,63 @@
-import {
-  Task,
-  InputParameterMapping,
-  OutputParameterMapping,
-  TaskContext,
-} from "../task";
+import { Task, TaskContext } from "../task";
 import { SearchClient } from "../../lib/search_client";
-import { SearchTaskInput, SearchTaskOutput } from "./search_schemas";
-import { TaskType } from "../../../../shared/types";
+import { TaskType, TaskInputs } from "../../../../shared/types";
+import { ExecutionContext } from "../../utils/reference_resolver";
 
-export class SearchTask extends Task<SearchTaskInput, SearchTaskOutput> {
+/**
+ * Task for executing search queries with reference-based parameters
+ */
+export class SearchTask extends Task<Record<string, any>, Record<string, any>> {
   private searchClient: SearchClient;
-
+  
+  /**
+   * Creates a new search task instance
+   * @param id Unique identifier for the task
+   * @param inputs Input parameter mappings
+   * @param context Execution context information
+   * @param searchClient Optional search client (for testing)
+   */
   constructor(
     id: string,
-    inputParameterMappings: InputParameterMapping[],
-    outputParameterMappings: OutputParameterMapping[],
-    context: TaskContext
+    inputs: TaskInputs,
+    context: TaskContext,
+    searchClient?: SearchClient
   ) {
-    super(id, inputParameterMappings, outputParameterMappings, context);
-    this.searchClient = new SearchClient();
+    super(id, inputs, context);
+    this.searchClient = searchClient || new SearchClient();
   }
-
+  
+  /**
+   * Gets the task type
+   * @returns Search task type
+   */
   getTaskType(): TaskType {
     return TaskType.SEARCH;
   }
-
-  async run(inputs: SearchTaskInput): Promise<SearchTaskOutput> {
-    const results = await this.searchClient.search(inputs.searchQuery.value);
-
-    return {
-      searchResults: {
+  
+  /**
+   * Runs the search task with resolved inputs
+   * @param inputs Object containing resolved input values
+   * @returns Promise resolving to task outputs
+   */
+  async run(inputs: Record<string, any>): Promise<Record<string, any>> {
+    const query = inputs.query || '';
+    const limit = inputs.limit || 5;
+    
+    try {
+      // Execute the search query
+      const results = await this.searchClient.search(query, limit);
+      
+      // Return standardized output format
+      return {
+        results: results,
         metadata: {
-          id: this.outputParameterMappings[0].valueId,
-          description: this.outputParameterMappings[0].description,
-        },
-        value: results,
-      },
-    };
+          query,
+          limit,
+          resultCount: results.length
+        }
+      };
+    } catch (error) {
+      throw new Error(`Search failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 }

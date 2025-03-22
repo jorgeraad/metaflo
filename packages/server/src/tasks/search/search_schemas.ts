@@ -1,41 +1,46 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
 import { TaskType } from "../../../../shared/types";
+import { 
+  parameterInputSchema 
+} from "../../workflows/validation/workflow_schema";
 
+// Search result data structure
 export const searchResultValueSchema = z.array(
   z.object({
     url: z.string().url({ message: "Invalid URL format" }),
     title: z.string(),
     description: z.string(),
-    content: z.string(),
+    content: z.string().optional(),
   })
 );
 
-export const searchTaskInputSchema = z.object({
-  searchQuery: z.object({
-    metadata: z.object({
-      id: z.string(),
-      description: z.string(),
-    }),
-    value: z.string().min(1, { message: "Search query cannot be empty" }),
-  }),
-});
+// Input schemas using the reference-based parameters
+export const searchTaskInputSchema = z
+  .object({
+    // Required query parameter
+    query: parameterInputSchema,
+    
+    // Optional limit parameter
+    limit: parameterInputSchema.optional(),
+  });
 
-export const searchTaskOutputSchema = z.object({
-  searchResults: z.object({
+// Output schema
+export const searchTaskOutputSchema = z
+  .object({
+    // Search results array
+    results: searchResultValueSchema,
+    
+    // Metadata about the search
     metadata: z.object({
-      id: z.string(),
-      description: z.string(),
-    }),
-    value: searchResultValueSchema,
-  }),
-});
+      query: z.string(),
+      limit: z.number(),
+      resultCount: z.number()
+    })
+  });
 
 // Register schemas
 TaskRegistry.register(TaskType.SEARCH, {
   inputSchema: searchTaskInputSchema,
   outputSchema: searchTaskOutputSchema,
 });
-
-export type SearchTaskInput = z.infer<typeof searchTaskInputSchema>;
-export type SearchTaskOutput = z.infer<typeof searchTaskOutputSchema>;

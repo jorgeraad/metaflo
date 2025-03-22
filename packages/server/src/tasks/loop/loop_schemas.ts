@@ -1,10 +1,9 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
 import { TaskType } from "../../../../shared/types";
-import {
-  workflowSchema,
-  valueSchema,
-  valueMetadataSchema,
+import { 
+  parameterInputSchema,
+  valueMetadataSchema
 } from "../../workflows/validation/workflow_schema";
 
 // Configure Zod to include received values in error messages
@@ -15,44 +14,40 @@ z.setErrorMap((issue, ctx) => {
   };
 });
 
-export const loopConditionValueSchema = z.object({
-  condition: z.boolean(),
-});
-
+// Input schemas using the reference-based parameters
 export const loopTaskInputSchema = z
   .object({
-    condition: z.object({
-      metadata: valueMetadataSchema,
-      value: loopConditionValueSchema,
-    }),
-    maxIterations: z.object({
-      metadata: valueMetadataSchema,
-      value: z.coerce.number().positive(),
-      // value: z.number().positive().or(z.string().transform(val => Number(val))),
-    }),
-    workflow: z.object({
-      metadata: valueMetadataSchema,
-      value: workflowSchema,
-    }),
-    initialInput: z.object({
-      metadata: valueMetadataSchema,
-      value: z.any(),
-    }),
-  })
-  .catchall(z.any());
+    // Items to iterate over (optional)
+    items: parameterInputSchema.optional(),
+    
+    // Initial state for the loop
+    initialState: parameterInputSchema.optional(),
+    
+    // Condition for continuing the loop (optional)
+    condition: parameterInputSchema.optional(),
+    
+    // Maximum number of iterations
+    maxIterations: parameterInputSchema.optional(),
+    
+    // Function or task to run on each iteration
+    iteratee: parameterInputSchema,
+  });
 
+// Output schema
 export const loopTaskOutputSchema = z
   .object({
-    finalLoopResult: z.object({
-      metadata: valueMetadataSchema,
-      value: z.array(valueSchema),
-    }),
-    allLoopResults: z.object({
-      metadata: valueMetadataSchema,
-      value: z.array(z.array(valueSchema)),
-    }),
-  })
-  .catchall(z.any());
+    // Final result from the last iteration
+    result: z.any(),
+    
+    // All results from each iteration
+    allResults: z.array(z.any()),
+    
+    // Number of iterations completed
+    iterations: z.number(),
+    
+    // Final state of the loop
+    state: z.record(z.any())
+  });
 
 // Loop reference schemas
 export {
@@ -66,6 +61,3 @@ TaskRegistry.register(TaskType.LOOP, {
   inputSchema: loopTaskInputSchema,
   outputSchema: loopTaskOutputSchema,
 });
-
-export type LoopTaskInput = z.infer<typeof loopTaskInputSchema>;
-export type LoopTaskOutput = z.infer<typeof loopTaskOutputSchema>;

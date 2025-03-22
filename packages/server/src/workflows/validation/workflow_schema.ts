@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { TaskType, Value, ValueMetadata } from "../../../../shared/types";
+import { 
+  TaskType, 
+  Value, 
+  ValueMetadata, 
+  ParameterReference, 
+  ParameterValue,
+  ParameterInput
+} from "../../../../shared/types";
 
 // Value type schemas that match the TypeScript interfaces exactly
 const valueMetadataSchema: z.ZodType<ValueMetadata> = z
@@ -51,4 +58,25 @@ export type Task = z.infer<typeof taskSchema>;
 export type Workflow = z.infer<typeof workflowSchema>;
 
 // Export the schemas for reuse
-export { parameterMappingSchema, taskSchema, valueSchema, valueMetadataSchema };
+// New parameter schemas for reference-based workflow
+export const parameterReferenceSchema = z.object({
+  type: z.literal('reference'),
+  reference: z.string()
+}) as z.ZodType<ParameterReference>;
+
+export const parameterValueSchema = z.object({
+  type: z.literal('value'),
+  value: z.any()
+}) as z.ZodType<ParameterValue>;
+
+export const parameterInputSchema = z.union([
+  parameterReferenceSchema,
+  parameterValueSchema
+]) as z.ZodType<ParameterInput>;
+
+export { 
+  parameterMappingSchema, 
+  taskSchema, 
+  valueSchema, 
+  valueMetadataSchema
+};

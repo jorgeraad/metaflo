@@ -1,32 +1,43 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
 import { TaskType } from "../../../../shared/types";
-import { valueSchema } from "../../workflows/validation/workflow_schema";
+import { 
+  parameterInputSchema,
+  parameterReferenceSchema, 
+  parameterValueSchema 
+} from "../../workflows/validation/workflow_schema";
 
-// Basic value schemas
-export const llmQueryValueSchema = z
-  .string()
-  .min(1, { message: "Query cannot be empty" });
-
-// Input/Output schemas using the value schema
+// Input schemas using the reference-based parameters
 export const llmTaskInputSchema = z
   .object({
-    mainQuery: valueSchema,
-  })
-  .catchall(z.any())
-  .strict();
+    // Main query or instruction for the LLM
+    mainQuery: parameterInputSchema.optional(),
+    
+    // Content to process
+    content: parameterInputSchema.optional(),
 
+    // Optional model parameters
+    options: parameterInputSchema.optional(),
+  })
+  .refine(
+    (data) => data.mainQuery !== undefined || data.content !== undefined,
+    {
+      message: "At least one of mainQuery or content must be provided",
+    }
+  );
+
+// Output schema
 export const llmTaskOutputSchema = z
   .object({
-    generatedContent: valueSchema,
-  })
-  .strict();
+    generatedContent: z.string(),
+    metadata: z.object({
+      model: z.string().optional(),
+      prompt: z.string(),
+    }).optional(),
+  });
 
 // Register schemas
 TaskRegistry.register(TaskType.LLM, {
   inputSchema: llmTaskInputSchema,
   outputSchema: llmTaskOutputSchema,
 });
-
-export type LlmTaskInput = z.infer<typeof llmTaskInputSchema>;
-export type LlmTaskOutput = z.infer<typeof llmTaskOutputSchema>;
