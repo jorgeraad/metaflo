@@ -72,3 +72,29 @@ export interface Value<T = any> {
 }
 
 export type WorkflowInputs = Record<string, Value>;
+
+// New reference-based parameter system types
+export interface ParameterReference {
+  type: 'reference';
+  reference: string;
+}
+
+export interface ParameterValue {
+  type: 'value';
+  value: any;
+}
+
+export type ParameterInput = ParameterReference | ParameterValue;
+
+export interface ArgumentDefinition {
+  description: string;
+}
+
+export interface TaskInputs {
+  [parameterName: string]: ParameterInput;
+}
+
+export interface ReturnMapping {
+  description: string;
+  reference: string;
+}
