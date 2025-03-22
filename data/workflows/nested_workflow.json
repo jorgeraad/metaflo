@@ -1,114 +1,78 @@
 {
-    "inputs": [
-        {
-            "valueId": "user-input-text",
-            "parameterName": "text",
-            "description": "Text to process"
-        }
-    ],
-    "outputs": [
-        {
-            "valueId": "final-result",
-            "parameterName": "result",
-            "description": "Processed text with timestamp"
-        }
-    ],
-    "tasks": [
-        {
-            "id": "uppercase-workflow",
-            "type": "WORKFLOW",
-            "inputs": [
-                {
-                    "valueId": "workflow-config",
-                    "parameterName": "workflowConfig",
-                    "description": "The nested workflow configuration",
-                    "value": {
-                        "inputs": [
-                            {
-                                "valueId": "user-input-text",
-                                "parameterName": "text",
-                                "description": "Text to convert to uppercase"
-                            }
-                        ],
-                        "outputs": [
-                            {
-                                "valueId": "uppercase-result",
-                                "parameterName": "result",
-                                "description": "Text converted to uppercase"
-                            }
-                        ],
-                        "tasks": [
-                            {
-                                "id": "uppercase-task",
-                                "type": "LLM",
-                                "inputs": [
-                                    {
-                                        "valueId": "uppercase-prompt",
-                                        "parameterName": "mainQuery",
-                                        "description": "Instructions for uppercase conversion",
-                                        "value": "Convert the following text to uppercase:"
-                                    },
-                                    {
-                                        "valueId": "user-input-text",
-                                        "parameterName": "userInput",
-                                        "description": "Text to convert"
-                                    }
-                                ],
-                                "outputs": [
-                                    {
-                                        "valueId": "uppercase-result",
-                                        "parameterName": "generatedContent",
-                                        "description": "Uppercase result"
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                },
-                {
-                    "valueId": "inputs",
-                    "parameterName": "inputs",
-                    "description": "Inputs for the nested workflow",
-                    "value": [
-                        {
-                            "valueId": "user-input-text",
-                            "parameterName": "text",
-                            "description": "Text to convert to uppercase"
-                        }
-                    ]
+  "id": "nested-workflow",
+  "args": {
+    "text": {
+      "description": "Text to process"
+    }
+  },
+  "tasks": [
+    {
+      "id": "uppercase-workflow",
+      "type": "WORKFLOW",
+      "inputs": {
+        "workflow": {
+          "type": "value",
+          "value": {
+            "id": "uppercase-text",
+            "args": {
+              "text": {
+                "description": "Text to convert to uppercase"
+              }
+            },
+            "tasks": [
+              {
+                "id": "uppercase-task",
+                "type": "LLM",
+                "inputs": {
+                  "mainQuery": {
+                    "type": "value",
+                    "value": "Convert the following text to uppercase:"
+                  },
+                  "userInput": {
+                    "type": "reference",
+                    "reference": "args.text"
+                  }
                 }
+              }
             ],
-            "outputs": [
-                {
-                    "valueId": "uppercase-result",
-                    "parameterName": "outputs",
-                    "description": "Uppercase text result"
-                }
-            ]
+            "returns": {
+              "result": {
+                "description": "Text converted to uppercase",
+                "reference": "tasks.uppercase-task.generatedContent"
+              }
+            }
+          }
         },
-        {
-            "id": "add-timestamp",
-            "type": "LLM",
-            "inputs": [
-                {
-                    "valueId": "timestamp-prompt",
-                    "parameterName": "mainQuery",
-                    "description": "Instructions for adding timestamp",
-                    "value": "Add the current timestamp to the end of this text in the format [YYYY-MM-DD HH:mm:ss]:"
-                },
-                {
-                    "valueId": "uppercase-result",
-                    "parameterName": "userInput",
-                    "description": "Text to append timestamp to"
-                }
-            ],
-            "outputs": [
-                {
-                    "valueId": "final-result",
-                    "parameterName": "generatedContent",
-                    "description": "Text with timestamp"
-                }
-            ]
+        "args": {
+          "type": "value",
+          "value": {
+            "text": {
+              "type": "reference",
+              "reference": "args.text"
+            }
+          }
         }
-    ]
+      }
+    },
+    {
+      "id": "add-timestamp",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": {
+          "type": "value",
+          "value": "Add the current timestamp to the end of this text in the format [YYYY-MM-DD HH:mm:ss]:"
+        },
+        "userInput": {
+          "type": "reference",
+          "reference": "tasks.uppercase-workflow.result"
+        }
+      }
+    }
+  ],
+  "returns": {
+    "result": {
+      "description": "Processed text with timestamp",
+      "reference": "tasks.add-timestamp.generatedContent"
+    }
+  }
 }

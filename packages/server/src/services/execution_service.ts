@@ -1,8 +1,15 @@
 import { db } from "../db/database";
-import { TaskFactory } from "../workflows/workflow_factory";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
 import { mapWorkflowRun } from "../graphql/mappers";
-import { TaskRun, TaskStatus, TaskType, Value, ParameterValue } from "../../../shared/types";
+import { 
+  TaskRun, 
+  TaskStatus, 
+  TaskType, 
+  Value, 
+  ParameterValue, 
+  WorkflowConfigNew,
+  WorkflowConfig
+} from "../../../shared/types";
 import { WorkflowRun } from "../graphql/generated/graphql";
 import * as crypto from "crypto";
 
@@ -19,10 +26,15 @@ import {
 import { WorkflowState } from "../workflows/workflow_state";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
 import { Task, TaskContext } from "../tasks/task";
+import { TaskFactory } from "../tasks/task_factory";
 import { WorkflowTask } from "../tasks/workflow/workflow_task";
 import { ExecutionContext } from "../utils/reference_resolver";
 import { convertLegacyWorkflow } from "../workflows/workflow_converter";
 
+/**
+ * Service for executing workflows
+ * Supports both legacy value-based parameters and new reference-based parameters
+ */
 export class ExecutionService {
   constructor(
     private readonly taskFactory: TaskFactory,
@@ -71,7 +83,7 @@ export class ExecutionService {
       // Execute the task without awaiting it to allow parallel execution
       // This way, if a task is blocked (like WorkflowTask waiting for its nested workflow),
       // it won't prevent other tasks from starting
-      this.executeTask(task, workflowState).catch((error) => {
+      this.executeTaskWithRefs(task, workflowState).catch((error) => {
         console.error(
           `[ExecutionService] Unhandled error in task run ${event.taskRunId}:`,
           error
@@ -222,9 +234,9 @@ export class ExecutionService {
   }
 
   /**
-   * Execute a task and update the workflow state
+   * Execute a task and update the workflow state (legacy method)
    */
-  public async executeTask(
+  public async executeTaskLegacy(
     task: Task<any, any>,
     workflowState: WorkflowState
   ): Promise<void> {
@@ -362,7 +374,16 @@ export class ExecutionService {
     return readyTasks.length > 0;
   }
 
-  async executeWorkflow(id: string, inputs: any[] = []): Promise<string> {
+  /**
+   * Executes a workflow by ID, with the given inputs.
+   * This method supports both legacy workflows and new reference-based workflows,
+   * but prioritizes reference-based.
+   * 
+   * @param id Workflow ID
+   * @param inputs Workflow inputs (object for reference-based is preferred)
+   * @returns Workflow run ID
+   */
+  async executeWorkflow(id: string, inputs: any[] | Record<string, any> = {}): Promise<string> {
     try {
       // Read the workflow from database
       const entry = await db.getWorkflow(id);
@@ -372,7 +393,40 @@ export class ExecutionService {
 
       const workflow = JSON.parse(entry.workflow);
       const workflowRunId = generateUUID();
+      
+      // Convert inputs to object format if they're in array format
+      const inputsObj = Array.isArray(inputs) 
+        ? inputs.reduce((obj, input) => {
+            if (input.parameterName && input.value !== undefined) {
+              obj[input.parameterName] = input.value;
+            } else if (input.valueId) {
+              obj[input.valueId] = input.value;
+            }
+            return obj;
+          }, {} as Record<string, any>)
+        : inputs as Record<string, any>;
+      
+      // Check if this is a new format workflow or if we need to convert it
+      if (workflow.id && workflow.args && workflow.tasks) {
+        // This is already a new format workflow, execute it directly
+        await this.executeWorkflowWithConfig(workflow, inputsObj);
+        return workflowRunId;
+      } else if (workflow.workflowConfig?.args && workflow.workflowConfig?.returns) {
+        // This is a new format workflow in the legacy container
+        await this.executeWorkflowWithConfig(workflow.workflowConfig, inputsObj);
+        return workflowRunId;
+      } else if (workflow.workflowConfig) {
+        // This is a legacy workflow, convert it to new format
+        console.log("[ExecutionService] Converting legacy workflow to reference-based format");
+        const newWorkflowConfig = convertLegacyWorkflow(workflow.workflowConfig);
+        await this.executeWorkflowWithConfig(newWorkflowConfig, inputsObj);
+        return workflowRunId;
+      }
 
+      // Fall back to the original method for backward compatibility
+      // This should rarely be needed as we're converting all workflows
+      console.warn("[ExecutionService] Using legacy workflow execution path");
+      
       // Create task context for the root workflow task
       const taskContext: TaskContext = {
         rootTaskRunId: workflowRunId,
@@ -384,11 +438,11 @@ export class ExecutionService {
       const taskInputs = {
         workflowConfig: {
           type: 'value' as const,
-          value: workflow.workflowConfig
+          value: workflow.workflowConfig || workflow
         },
         inputs: {
           type: 'value' as const,
-          value: inputs
+          value: inputsObj
         }
       };
 
@@ -403,7 +457,6 @@ export class ExecutionService {
       );
 
       // Execute the workflow task without awaiting its completion
-      // This will start the workflow execution and return immediately
       this.executeRootWorkflowTask(rootWorkflowTask, workflowRunId).catch(
         (error) => {
           console.error(
@@ -503,6 +556,214 @@ export class ExecutionService {
       throw new Error(`Workflow execution error: ${error.message}`);
     } else {
       throw new Error(`Error running workflow: ${error}`);
+    }
+  }
+  
+  /**
+   * Executes a workflow using the reference-based parameter system
+   * @param workflowConfig Workflow configuration
+   * @param inputs Workflow input arguments
+   * @returns Object containing workflow output values
+   */
+  async executeWorkflowWithConfig(
+    workflowConfig: WorkflowConfigNew,
+    inputs: Record<string, any> = {}
+  ): Promise<Record<string, any>> {
+    // Generate unique ID for this workflow run
+    const workflowRunId = generateUUID();
+    
+    try {
+      // Emit workflow started event
+      await this.eventBus.emit(
+        EventFactory.createTaskStartedEvent({
+          taskId: workflowConfig.id,
+          taskRunId: workflowRunId,
+          parentTaskRunId: undefined,
+          rootTaskRunId: workflowRunId,
+          taskType: TaskType.WORKFLOW,
+          taskConfig: {
+            inputs: [], 
+            outputs: []
+          }
+        })
+      );
+      
+      // Create task context for workflow tasks
+      const rootContext: TaskContext = {
+        rootTaskRunId: workflowRunId,
+        taskRunId: workflowRunId,
+        parentTaskRunId: undefined
+      };
+      
+      // Create tasks for the workflow
+      const tasks = this.taskFactory.createTasks(workflowConfig, rootContext);
+      
+      // Create workflow state - convert workflow config to legacy format if needed for WorkflowState
+      const legacyWorkflowConfig = {
+        id: workflowConfig.id,
+        inputs: Object.entries(workflowConfig.args).map(([key, def]) => ({
+          valueId: key,
+          parameterName: key,
+          description: def.description,
+          value: undefined
+        })),
+        outputs: Object.entries(workflowConfig.returns).map(([key, mapping]) => ({
+          valueId: key,
+          parameterName: key,
+          description: mapping.description,
+          value: undefined
+        })),
+        tasks: workflowConfig.tasks.map(task => ({
+          id: task.id,
+          type: task.type,
+          inputs: [], // Simplified for compatibility
+          outputs: []
+        }))
+      };
+      
+      const workflowState = new WorkflowState(legacyWorkflowConfig, tasks, workflowRunId);
+      
+      // Set workflow inputs
+      workflowState.setInputs(inputs);
+      
+      // Setup dependencies based on references
+      workflowState.setupTaskDependencies();
+      
+      // Execute workflow
+      await this.executeWorkflowTasksWithRefs(workflowState);
+      
+      // Check for failures
+      if (workflowState.hasFailedTasks()) {
+        const failures = workflowState.getFailureReasons();
+        const failureMessages = Array.from(failures.entries())
+          .map(entry => {
+            const [taskId, reason] = entry;
+            return `Task ${taskId}: ${reason}`;
+          })
+          .join("; ");
+        
+        throw new Error(`Workflow execution failed: ${failureMessages}`);
+      }
+      
+      // Get workflow outputs
+      const outputs = workflowState.getOutputs();
+      
+      // Emit workflow completed event
+      await this.eventBus.emit(
+        EventFactory.createTaskCompletedEvent({
+          taskRunId: workflowRunId,
+          parentTaskRunId: undefined,
+          taskType: TaskType.WORKFLOW,
+          outputs: Object.values(outputs)
+        })
+      );
+      
+      return outputs;
+    } catch (error) {
+      // Emit workflow failed event
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      await this.eventBus.emit(
+        EventFactory.createTaskFailedEvent({
+          taskRunId: workflowRunId,
+          parentTaskRunId: '',
+          taskType: TaskType.WORKFLOW,
+          error: errorMessage
+        })
+      );
+      
+      throw error;
+    }
+  }
+  
+  /**
+   * Executes all tasks in a workflow according to their dependencies (reference-based method)
+   * @param workflowState Current workflow state
+   */
+  private async executeWorkflowTasksWithRefs(workflowState: WorkflowState): Promise<void> {
+    // Keep executing tasks until workflow is complete
+    while (!workflowState.isComplete()) {
+      // Find tasks that are ready to run
+      const readyTasks = workflowState.findReadyTasks();
+      
+      if (readyTasks.length === 0) {
+        if (workflowState.hasRunningTasks()) {
+          // Wait for running tasks to complete
+          await new Promise(resolve => setTimeout(resolve, 100));
+          continue;
+        } else if (workflowState.hasPendingTasks()) {
+          // No ready tasks and nothing running but still has pending tasks - deadlock
+          throw new Error("Deadlock detected: pending tasks with no ready tasks");
+        } else {
+          // No ready tasks, nothing running, and no pending tasks - we're done
+          break;
+        }
+      }
+      
+      // Run all ready tasks in parallel - use the executeTask private method defined below
+      await Promise.all(
+        readyTasks.map((task: Task<any, any>) => this.executeTaskWithRefs(task, workflowState))
+      );
+    }
+  }
+  
+  /**
+   * Executes a single task within the workflow using reference-based parameters
+   * @param task Task to execute
+   * @param workflowState Current workflow state
+   */
+  private async executeTaskWithRefs(
+    task: Task<any, any>,
+    workflowState: WorkflowState
+  ): Promise<void> {
+    try {
+      // Mark task as running
+      workflowState.markTaskAsRunning(task.context.taskRunId);
+      
+      // Emit task started event
+      await this.eventBus.emit(
+        EventFactory.createTaskStartedEvent({
+          taskId: task.id,
+          taskRunId: task.context.taskRunId,
+          parentTaskRunId: task.context.parentTaskRunId,
+          rootTaskRunId: task.context.rootTaskRunId,
+          taskType: task.getTaskType(),
+          taskConfig: {
+            inputs: [], // Convert task.inputs to appropriate format if needed
+            outputs: []
+          }
+        })
+      );
+      
+      // Execute the task
+      const context = workflowState.getExecutionContext();
+      const result = await task.execute(context);
+      
+      // Update workflow state with the results
+      workflowState.completeTask(task.context.taskRunId, result);
+      
+      // Emit task completed event
+      await this.eventBus.emit(
+        EventFactory.createTaskCompletedEvent({
+          taskRunId: task.context.taskRunId,
+          parentTaskRunId: task.context.parentTaskRunId,
+          taskType: task.getTaskType(),
+          outputs: Object.values(result)
+        })
+      );
+    } catch (error) {
+      // Mark task as failed
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      workflowState.failTask(task.context.taskRunId, errorMessage);
+      
+      // Emit task failed event
+      await this.eventBus.emit(
+        EventFactory.createTaskFailedEvent({
+          taskRunId: task.context.taskRunId,
+          parentTaskRunId: task.context.parentTaskRunId || '',
+          taskType: task.getTaskType(),
+          error: errorMessage
+        })
+      );
     }
   }
 }

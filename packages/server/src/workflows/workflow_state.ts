@@ -1,13 +1,8 @@
+import { TaskType, TaskStatus } from "../../../shared/types";
 import { Task } from "../tasks/task";
-import { WorkflowConfig, TaskStatus } from "../../../shared/types";
-import { WorkflowConfigNew } from "../../../shared/types_new";
+import { ExecutionContext, extractTaskDependencies, resolveReference } from "../utils/reference_resolver";
+import { WorkflowConfig } from "../../../shared/types";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
-import { 
-  ExecutionContext, 
-  extractTaskDependencies,
-  resolveReference
-} from "../utils/reference_resolver";
-import { convertLegacyWorkflow } from "./workflow_converter";
 
 /**
  * Represents the state of a workflow during execution.
@@ -27,24 +22,18 @@ export class WorkflowState {
   private workflowArgs: Record<string, any> = {};
   private taskOutputs: Map<string, Record<string, any>> = new Map();
   
-  // New config derived from legacy config
-  private newConfig: WorkflowConfigNew;
-
   /**
    * Creates a new workflow state instance
-   * @param config Workflow configuration
+   * @param config Workflow configuration (can be legacy or new format)
    * @param tasks Array of task instances
    * @param workflowRunId Unique ID for this workflow run
    */
   constructor(
-    readonly config: WorkflowConfig,
+    readonly config: any, // Accept either WorkflowConfig or WorkflowConfigNew
     private tasks: Task<any, any>[],
     public readonly workflowRunId: string
   ) {
-    // Convert the legacy config to the new format for internal use
-    this.newConfig = convertLegacyWorkflow(config);
-    
-    // Initialize task map
+    // Initialize task maps
     for (const task of tasks) {
       this.pendingTasks.set(task.context.taskRunId, task);
     }
@@ -71,25 +60,11 @@ export class WorkflowState {
   
   /**
    * Sets workflow input arguments
-   * @param inputs Object or array containing workflow arguments
+   * @param inputs Object containing workflow arguments
    */
-  setInputs(inputs: any[] | Record<string, any>): void {
-    // Handle array inputs (legacy format)
-    if (Array.isArray(inputs)) {
-      inputs.forEach((input, index) => {
-        const mapping = this.config.inputs[index];
-        if (!mapping) {
-          throw new WorkflowValidationError(
-            `No mapping found for workflow input at index ${index}`
-          );
-        }
-        
-        this.workflowArgs[mapping.valueId] = input.value;
-      });
-    } else {
-      // Handle direct object inputs (new format)
-      this.workflowArgs = { ...inputs };
-    }
+  setInputs(inputs: Record<string, any>): void {
+    // Only support object inputs (reference-based format)
+    this.workflowArgs = { ...inputs };
   }
   
   /**
@@ -316,13 +291,46 @@ export class WorkflowState {
   getOutputs(): Record<string, any> {
     const outputs: Record<string, any> = {};
     
-    for (const [returnName, returnMapping] of Object.entries(this.newConfig.returns)) {
-      const returnValue = this.resolveReference(returnMapping.reference);
+    // For new format workflows, outputs are defined with reference strings
+    if (this.config.returns) {
+      for (const [returnName, returnMapping] of Object.entries(this.config.returns)) {
+        if (returnMapping.reference) {
+          // Resolve the reference string
+          const returnValue = this.resolveReference(returnMapping.reference);
+          
+          if (returnValue === undefined) {
+            throw new WorkflowExecutionError(
+              `Unable to resolve return value for "${returnName}" with reference "${returnMapping.reference}"`
+            );
+          }
+          
+          outputs[returnName] = returnValue;
+        }
+      }
+      return outputs;
+    }
+    
+    // Legacy support for older format workflows
+    for (const [returnName, returnMapping] of Object.entries(this.config.outputs || {})) {
+      // Try to resolve using the taskOutputs map
+      const taskId = Array.from(this.taskOutputs.keys()).find(
+        taskId => this.taskOutputs.get(taskId)?.[returnMapping.parameterName] !== undefined
+      );
+      
+      let returnValue: any;
+      if (taskId) {
+        returnValue = this.taskOutputs.get(taskId)?.[returnMapping.parameterName];
+      } else if (returnMapping.valueId) {
+        // Try to resolve using the valueId
+        returnValue = this.resolveReference(`tasks.${returnMapping.valueId}`);
+      }
+      
       if (returnValue === undefined) {
         throw new WorkflowExecutionError(
-          `Unable to resolve return value for "${returnName}" with reference "${returnMapping.reference}"`
+          `Unable to resolve return value for "${returnName}"`
         );
       }
+      
       outputs[returnName] = returnValue;
     }
     
