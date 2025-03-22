@@ -10,7 +10,7 @@ import { TaskInput, TaskOutput } from "../workflows/validation/task_schemas";
 import { TaskValidator } from "../workflows/validation/task_validator";
 import { ExecutionContext, resolveReference } from "../utils/reference_resolver";
 
-export { Value, TaskConfig } from "../../../shared/types";
+export { Value, TaskConfig, TaskConfigNew } from "../../../shared/types";
 
 /**
  * Context information for task execution
@@ -24,24 +24,85 @@ export interface TaskContext {
   parentTaskRunId?: string;
 }
 
+/**
+ * Interface for tasks using the reference-based parameter system
+ */
+export interface TaskInterface<TInputs = any, TOutputs = any> {
+  /**
+   * Unique identifier for the task
+   */
+  id: string;
+  
+  /**
+   * Input parameter mappings
+   */
+  inputs: TaskInputs;
+  
+  /**
+   * Execution context information
+   */
+  context: TaskContext;
+  
+  /**
+   * Executes the task using the execution context for reference resolution
+   * @param context Execution context containing args and task outputs
+   * @returns Promise resolving to task outputs
+   */
+  execute(context: ExecutionContext): Promise<Record<string, any>>;
+  
+  /**
+   * Runs the task with resolved inputs
+   * @param inputs Object containing resolved input values
+   * @returns Promise resolving to task outputs
+   */
+  run(inputs: Record<string, any>): Promise<Record<string, any>>;
+  
+  /**
+   * Gets the task type
+   * @returns Task type enum value
+   */
+  getTaskType(): TaskType;
+}
+
+/**
+ * Base class for all tasks in the system, using reference-based parameters
+ */
 export abstract class Task<
   TInputs extends Record<string, any> = Record<string, any>,
   TOutputs extends Record<string, any> = Record<string, any>,
-> {
-  private validator: TaskValidator;
+> implements TaskInterface {
+  // For task validation
+  protected validator?: TaskValidator;
+  
+  // Task execution context
   context: TaskContext;
 
+  /**
+   * Creates a new task instance
+   * @param id Unique identifier for the task
+   * @param inputs Input parameter mappings
+   * @param context Execution context information
+   */
   constructor(
     readonly id: string,
     readonly inputs: TaskInputs,
     context: TaskContext
   ) {
-    this.validator = new TaskValidator(this.getTaskType(), this.id);
     this.context = context;
+    this.validator = new TaskValidator(this.getTaskType(), this.id);
   }
 
+  /**
+   * Gets the task type
+   * @returns Task type enum value
+   */
   abstract getTaskType(): TaskType;
 
+  /**
+   * Runs the task with resolved inputs
+   * @param inputs Object containing resolved input values
+   * @returns Promise resolving to task outputs
+   */
   abstract run(inputs: TInputs): Promise<TOutputs>;
 
   /**
@@ -69,7 +130,7 @@ export abstract class Task<
         const resolvedValue = resolveReference(reference, context);
         
         if (resolvedValue === undefined) {
-          throw new Error(`Reference "${reference}" could not be resolved for task ${this.id}`);
+          throw new Error(`Reference "${reference}" could not be resolved for task ${this.id}, parameter "${paramName}"`);
         }
         
         resolvedInputs[paramName] = resolvedValue;
@@ -91,7 +152,11 @@ export abstract class Task<
 
       // Execute task and validate outputs
       const result = await this.run(taskInputs as TInputs);
-      //this.validator.validateOutput(result);
+      
+      if (this.validator) {
+        // Validation can be optional as some tasks may not need it
+        //this.validator.validateOutput(result);
+      }
 
       return result;
     } catch (error) {
@@ -105,6 +170,8 @@ export abstract class Task<
    * Validates static input values that are defined in the task configuration
    */
   validateStaticInputs(): void {
+    if (!this.validator) return;
+    
     // Extract static values from inputs
     const staticInputs = Object.entries(this.inputs)
       .filter(([_, input]) => "type" in input && input.type === 'value')

@@ -3,7 +3,14 @@ import {
   TaskContext,
 } from "../task";
 import { WorkflowTaskInput, WorkflowTaskOutput } from "./workflow_schemas";
-import { TaskType, TaskInputs, ParameterValue, ParameterReference } from "../../../../shared/types";
+import { 
+  TaskType, 
+  TaskInputs, 
+  ParameterValue, 
+  ParameterReference,
+  TaskConfig,
+  WorkflowConfigNew
+} from "../../../../shared/types";
 import * as crypto from "crypto";
 import {
   EventBus,
@@ -15,12 +22,13 @@ import {
 } from "../../events";
 import { WorkflowState } from "../../workflows/workflow_state";
 import { WorkflowValidator } from "../../workflows/validation/workflow_validator";
-import { TaskConfig } from "../../../../shared/types";
 import { ExecutionContext } from "../../utils/reference_resolver";
 
 // Type for the task factory to avoid circular dependency
 type TaskFactoryLike = {
   createTask(config: TaskConfig, context: TaskContext): Task<any, any>;
+  // For compatibility with the new reference-based system
+  createTasks?(config: WorkflowConfigNew, context: TaskContext): Task<any, any>[];
 };
 
 // Helper function to create tasks from a factory and config
