@@ -1,266 +1,353 @@
 import { Task } from "../tasks/task";
-import { WorkflowConfig, Value, ParameterMapping } from "../../../shared/types";
+import { WorkflowConfig, TaskStatus } from "../../../shared/types";
+import { WorkflowConfigNew } from "../../../shared/types_new";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
+import { 
+  ExecutionContext, 
+  extractTaskDependencies,
+  resolveReference
+} from "../utils/reference_resolver";
+import { convertLegacyWorkflow } from "./workflow_converter";
 
+/**
+ * Represents the state of a workflow during execution.
+ * Uses reference-based parameters for task dependencies.
+ */
 export class WorkflowState {
-  public valueStore: Map<string, Value>;
-  public pendingTasks: Map<string, Task<any, any>>;
-  public waitingForValues: Map<string, Set<string>>;
-  public completedTasks: Set<string>;
-  public runningTasks: Set<string>;
-  public failedTasks: Set<string>;
-  public readonly workflowRunId: string;
+  // Task collections for tracking execution state
+  private pendingTasks = new Map<string, Task<any, any>>();
+  private taskDependencies = new Map<string, Set<string>>();
+  private readyTasks = new Set<string>();
+  private runningTasks = new Set<string>();
+  private completedTasks = new Set<string>();
+  private failedTasks = new Set<string>();
+  private failureReasons = new Map<string, string>();
+  
+  // Execution context data
+  private workflowArgs: Record<string, any> = {};
+  private taskOutputs: Map<string, Record<string, any>> = new Map();
+  
+  // New config derived from legacy config
+  private newConfig: WorkflowConfigNew;
 
-  readonly inputMappings: ParameterMapping[];
-  readonly outputMappings: ParameterMapping[];
-  readonly tasks: Task<any, any>[];
-
+  /**
+   * Creates a new workflow state instance
+   * @param config Workflow configuration
+   * @param tasks Array of task instances
+   * @param workflowRunId Unique ID for this workflow run
+   */
   constructor(
     readonly config: WorkflowConfig,
-    tasks: Task<any, any>[],
-    workflowRunId: string
+    private tasks: Task<any, any>[],
+    public readonly workflowRunId: string
   ) {
-    this.valueStore = new Map();
-    this.pendingTasks = new Map();
-    this.waitingForValues = new Map();
-    this.completedTasks = new Set();
-    this.runningTasks = new Set();
-    this.failedTasks = new Set();
-    this.workflowRunId = workflowRunId;
-
-    // Store config mappings
-    this.inputMappings = config.inputs;
-    this.outputMappings = config.outputs;
-    this.tasks = tasks;
-
-    // Initialize static values at workflow creation time
-    this.initializeStaticValues();
-  }
-
-  /**
-   * Initialize static values from task input mappings at workflow creation time
-   */
-  private initializeStaticValues(): void {
-    // Initialize any static values from task input mappings
-    for (const task of this.tasks) {
-      for (const mapping of task.inputParameterMappings) {
-        // Only initialize static values that have a defined value
-        if ("value" in mapping && mapping.value !== undefined) {
-          // Store static values in the value store for future validation
-          this.valueStore.set(mapping.valueId, {
-            metadata: {
-              id: mapping.valueId,
-              description: mapping.description || "Static value",
-            },
-            value: mapping.value,
-          });
-        }
-      }
-    }
-  }
-
-  /**
-   * Setup task dependencies based on input/output relationships
-   */
-  public setupTaskDependencies(): void {
-    this.pendingTasks.clear();
-    this.waitingForValues.clear();
-
-    // Add all tasks to pending tasks map
-    for (const task of this.tasks) {
+    // Convert the legacy config to the new format for internal use
+    this.newConfig = convertLegacyWorkflow(config);
+    
+    // Initialize task map
+    for (const task of tasks) {
       this.pendingTasks.set(task.context.taskRunId, task);
     }
-
-    // For each task, determine which values it's waiting for
-    for (const task of this.tasks) {
-      for (const inputMapping of task.inputParameterMappings) {
-        const valueId = inputMapping.valueId;
-
-        // Skip if there's a static value defined
-        if ("value" in inputMapping && inputMapping.value !== undefined) {
-          continue;
+  }
+  
+  /**
+   * Gets the execution context containing workflow arguments and task outputs
+   */
+  getExecutionContext(): ExecutionContext {
+    return {
+      args: this.workflowArgs,
+      taskOutputs: this.taskOutputs
+    };
+  }
+  
+  /**
+   * Resolves a reference string using the current execution context
+   * @param reference Reference string (e.g., "args.query" or "tasks.search.results")
+   * @returns Resolved value or undefined if reference cannot be resolved
+   */
+  resolveReference(reference: string): any {
+    return resolveReference(reference, this.getExecutionContext());
+  }
+  
+  /**
+   * Sets workflow input arguments
+   * @param inputs Object or array containing workflow arguments
+   */
+  setInputs(inputs: any[] | Record<string, any>): void {
+    // Handle array inputs (legacy format)
+    if (Array.isArray(inputs)) {
+      inputs.forEach((input, index) => {
+        const mapping = this.config.inputs[index];
+        if (!mapping) {
+          throw new WorkflowValidationError(
+            `No mapping found for workflow input at index ${index}`
+          );
         }
-
-        // If this value isn't in the store yet, add task to waiting list
-        if (!this.valueStore.has(valueId)) {
-          if (!this.waitingForValues.has(valueId)) {
-            this.waitingForValues.set(valueId, new Set());
-          }
-          this.waitingForValues.get(valueId)!.add(task.context.taskRunId);
-        }
+        
+        this.workflowArgs[mapping.valueId] = input.value;
+      });
+    } else {
+      // Handle direct object inputs (new format)
+      this.workflowArgs = { ...inputs };
+    }
+  }
+  
+  /**
+   * Analyzes task dependencies based on input references and sets up execution order
+   */
+  setupTaskDependencies(): void {
+    // Clear existing dependency information
+    this.taskDependencies.clear();
+    this.readyTasks.clear();
+    
+    // Analyze each task's input references to build dependency graph
+    for (const [taskId, task] of this.pendingTasks.entries()) {
+      const dependencies = extractTaskDependencies(task.inputs);
+      this.taskDependencies.set(taskId, dependencies);
+    }
+    
+    // Find initially ready tasks (those with only args dependencies or no dependencies)
+    this.updateReadyTasks();
+  }
+  
+  /**
+   * Updates the set of ready tasks based on current task states and dependencies
+   */
+  private updateReadyTasks(): void {
+    for (const [taskId, task] of this.pendingTasks.entries()) {
+      if (!this.runningTasks.has(taskId) && this.isTaskReady(taskId)) {
+        this.readyTasks.add(taskId);
       }
     }
   }
-
+  
   /**
-   * Checks if a task can start based on its input dependencies
+   * Checks if a task is ready to run (all dependencies satisfied)
+   * @param taskId ID of the task to check
+   * @returns True if the task is ready to run
    */
-  public canTaskStart(task: Task<any, any>): boolean {
-    // Check if all required input values are available
-    for (const inputMapping of task.inputParameterMappings) {
-      // Skip if input has a static value
-      if ("value" in inputMapping && inputMapping.value !== undefined) {
-        continue;
-      }
-      // If any required value is missing, task cannot start
-      if (!this.valueStore.has(inputMapping.valueId)) {
+  private isTaskReady(taskId: string): boolean {
+    const dependencies = this.taskDependencies.get(taskId) || new Set();
+    
+    for (const depTaskId of dependencies) {
+      // Find the full task run ID for this task ID
+      const fullTaskId = Array.from(this.pendingTasks.keys())
+        .find(id => this.pendingTasks.get(id)?.id === depTaskId);
+        
+      // If any dependency is not completed, task is not ready
+      if (fullTaskId && !this.completedTasks.has(fullTaskId)) {
         return false;
       }
     }
+    
     return true;
   }
-
+  
   /**
-   * Find tasks that are ready to run based on available inputs
+   * Marks a task as running
+   * @param taskId ID of the task to mark as running
    */
-  public findReadyTasks(): Task<any, any>[] {
-    const readyTasks: Task<any, any>[] = [];
-    for (const [taskId, task] of this.pendingTasks.entries()) {
-      if (
-        !this.runningTasks.has(taskId) &&
-        !this.completedTasks.has(taskId) &&
-        this.canTaskStart(task)
-      ) {
-        readyTasks.push(task);
-      }
-    }
-    return readyTasks;
-  }
-
-  /**
-   * Mark a task as running
-   */
-  public markTaskAsRunning(taskId: string): void {
+  markTaskAsRunning(taskId: string): void {
     if (!this.pendingTasks.has(taskId)) {
       throw new Error(`Task ${taskId} is not pending`);
     }
     this.runningTasks.add(taskId);
+    this.readyTasks.delete(taskId);
   }
-
+  
   /**
-   * Complete a task and store its output values
+   * Completes a task and stores its outputs
+   * @param taskId ID of the completed task
+   * @param outputs Object or array containing task output values
    */
-  public completeTask(taskId: string, outputs: Value[]): void {
+  completeTask(taskId: string, outputs: any[] | Record<string, any>): void {
     if (!this.runningTasks.has(taskId)) {
       throw new Error(`Task ${taskId} is not running`);
     }
-
-    // Add outputs to value store
-    outputs.forEach((value) => {
-      console.log(
-        `[WorkflowState] Task ${taskId} produced value: ${value.metadata.id}`
-      );
-      this.valueStore.set(value.metadata.id, value);
-    });
-
-    // Mark task as completed
+    
+    const task = this.pendingTasks.get(taskId);
+    if (!task) {
+      throw new Error(`Task ${taskId} not found`);
+    }
+    
+    // Convert array outputs to record if necessary
+    let outputRecord: Record<string, any>;
+    
+    if (Array.isArray(outputs)) {
+      // Handle array outputs (legacy format)
+      outputRecord = {};
+      outputs.forEach((output, index) => {
+        // For the new task interface, we don't have direct access to outputs mapping
+        // We'll use index as key if we can't determine the parameter name
+        const paramName = `output_${index}`;
+        outputRecord[paramName] = output.value;
+      });
+    } else {
+      // Handle direct object outputs (new format)
+      outputRecord = outputs as Record<string, any>;
+    }
+    
+    // Store task outputs for reference resolution
+    this.taskOutputs.set(task.id, outputRecord);
+    
+    // Update task state
     this.completedTasks.add(taskId);
     this.runningTasks.delete(taskId);
     this.pendingTasks.delete(taskId);
+    
+    // Update ready tasks based on completed dependencies
+    this.updateReadyTasks();
   }
-
+  
   /**
-   * Mark a task as failed in the workflow state
+   * Marks a task as failed
+   * @param taskId ID of the failed task
+   * @param reason Error message or reason for failure
    */
-  public failTask(taskId: string, error?: Error | string): void {
+  failTask(taskId: string, reason: string | Error): void {
     if (this.runningTasks.has(taskId)) {
       this.runningTasks.delete(taskId);
     } else if (this.pendingTasks.has(taskId)) {
       this.pendingTasks.delete(taskId);
     }
+    
+    this.readyTasks.delete(taskId);
     this.failedTasks.add(taskId);
+    this.failureReasons.set(taskId, reason instanceof Error ? reason.message : reason);
   }
-
+  
   /**
-   * Get the current workflow status
+   * Finds tasks that are ready to run
+   * @returns Array of ready tasks
    */
-  public getStatus(): "RUNNING" | "COMPLETED" | "FAILED" {
-    if (this.pendingTasks.size > 0 || this.runningTasks.size > 0) {
-      return "RUNNING";
+  findReadyTasks(): Task<any, any>[] {
+    const readyTasks: Task<any, any>[] = [];
+    
+    for (const taskId of this.readyTasks) {
+      const task = this.pendingTasks.get(taskId);
+      if (task) {
+        readyTasks.push(task);
+      }
     }
-    return "COMPLETED";
+    
+    return readyTasks;
   }
-
+  
   /**
-   * Get workflow outputs based on output mappings
+   * Checks if a workflow has any running tasks
+   * @returns True if any tasks are running
    */
-  public getOutputs(): Value[] {
-    return this.outputMappings.map((mapping) => {
-      const value = this.valueStore.get(mapping.valueId);
-      if (!value) {
+  hasRunningTasks(): boolean {
+    return this.runningTasks.size > 0;
+  }
+  
+  /**
+   * Checks if a workflow has any pending tasks
+   * @returns True if any tasks are pending
+   */
+  hasPendingTasks(): boolean {
+    return this.pendingTasks.size > 0;
+  }
+  
+  /**
+   * Checks if a workflow has any failed tasks
+   * @returns True if any tasks have failed
+   */
+  hasFailedTasks(): boolean {
+    return this.failedTasks.size > 0;
+  }
+  
+  /**
+   * Gets failure messages for failed tasks
+   * @returns Map of task IDs to failure reasons
+   */
+  getFailureReasons(): Map<string, string> {
+    return new Map(this.failureReasons);
+  }
+  
+  /**
+   * Checks if the workflow is complete (no pending or running tasks)
+   * @returns True if the workflow is complete
+   */
+  isComplete(): boolean {
+    return this.pendingTasks.size === 0 && this.runningTasks.size === 0;
+  }
+  
+  /**
+   * Gets the current status of the workflow
+   * @returns Status string
+   */
+  getStatus(): TaskStatus {
+    if (this.hasFailedTasks()) {
+      return TaskStatus.FAILED;
+    }
+    if (this.isComplete()) {
+      return TaskStatus.COMPLETED;
+    }
+    if (this.hasRunningTasks() || this.readyTasks.size > 0) {
+      return TaskStatus.RUNNING;
+    }
+    return TaskStatus.PENDING;
+  }
+  
+  /**
+   * Gets all tasks in the workflow
+   * @returns Array of all task instances
+   */
+  getTasks(): Task<any, any>[] {
+    return [...this.tasks];
+  }
+  
+  /**
+   * Gets a specific task by ID
+   * @param taskRunId Task run ID to find
+   * @returns The task or undefined if not found
+   */
+  getTask(taskRunId: string): Task<any, any> | undefined {
+    return Array.from(this.pendingTasks.values()).find(
+      task => task.context.taskRunId === taskRunId
+    );
+  }
+  
+  /**
+   * Gets the workflow outputs based on return mappings
+   * @returns Object containing output values
+   */
+  getOutputs(): Record<string, any> {
+    const outputs: Record<string, any> = {};
+    
+    for (const [returnName, returnMapping] of Object.entries(this.newConfig.returns)) {
+      const returnValue = this.resolveReference(returnMapping.reference);
+      if (returnValue === undefined) {
         throw new WorkflowExecutionError(
-          `No value found for workflow output ${mapping.valueId}`
+          `Unable to resolve return value for "${returnName}" with reference "${returnMapping.reference}"`
         );
       }
-      return value;
-    });
+      outputs[returnName] = returnValue;
+    }
+    
+    return outputs;
   }
-
-  /**
-   * Get the task definition from the config
-   */
-  public getTaskDefinition(taskId: string) {
-    return this.config.tasks.find((t) => t.id === taskId);
-  }
-
+  
   /**
    * Reset workflow state for a new run
    */
-  public reset(): void {
-    // Keep only static values in the valueStore
-    const staticValueIds = new Set<string>();
-    for (const task of this.tasks) {
-      for (const mapping of task.inputParameterMappings) {
-        if ("value" in mapping && mapping.value !== undefined) {
-          staticValueIds.add(mapping.valueId);
-        }
-      }
-    }
-
-    // Clear non-static values
-    for (const valueId of Array.from(this.valueStore.keys())) {
-      if (!staticValueIds.has(valueId)) {
-        this.valueStore.delete(valueId);
-      }
-    }
-
-    this.completedTasks.clear();
+  reset(): void {
+    // Reset execution state collections
+    this.taskDependencies.clear();
+    this.readyTasks.clear();
     this.runningTasks.clear();
-  }
-
-  /**
-   * Set workflow inputs in the value store
-   */
-  public setInputs(inputs: Value[]): void {
-    inputs.forEach((input, index) => {
-      const mapping = this.inputMappings[index];
-      if (!mapping) {
-        throw new WorkflowValidationError(
-          `No mapping found for workflow input at index ${index}`
-        );
-      }
-      console.log(`[WorkflowState] Setting input value: ${mapping.valueId}`);
-      this.valueStore.set(mapping.valueId, {
-        metadata: {
-          id: mapping.valueId,
-          description: mapping.description,
-        },
-        value: input.value,
-      });
-    });
-  }
-
-  /**
-   * Check if the workflow is complete
-   */
-  public isComplete(): boolean {
-    return this.pendingTasks.size === 0 && this.runningTasks.size === 0;
-  }
-
-  /**
-   * Check if the workflow has any failed tasks
-   */
-  public hasFailedTasks(): boolean {
-    return this.failedTasks.size > 0;
+    this.completedTasks.clear();
+    this.failedTasks.clear();
+    this.failureReasons.clear();
+    
+    // Clear outputs but keep arguments
+    this.taskOutputs.clear();
+    
+    // Reinitialize pending tasks
+    this.pendingTasks.clear();
+    for (const task of this.tasks) {
+      this.pendingTasks.set(task.context.taskRunId, task);
+    }
   }
 }

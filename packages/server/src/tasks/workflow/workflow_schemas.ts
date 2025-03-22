@@ -42,8 +42,8 @@ TaskRegistry.register(TaskType.WORKFLOW, {
 
 // TypeScript types for the schemas
 export type WorkflowTaskInput = {
-  workflowConfig: Value<WorkflowConfig>;
-  inputs: Value<ParameterMapping[]>;
+  workflowConfig: WorkflowConfig;
+  inputs: ParameterMapping[];
 };
 
-export type WorkflowTaskOutput = Value[];
+export type WorkflowTaskOutput = Record<string, any>;

@@ -1,11 +1,9 @@
 import {
   Task,
-  InputParameterMapping,
-  OutputParameterMapping,
   TaskContext,
 } from "../task";
 import { WorkflowTaskInput, WorkflowTaskOutput } from "./workflow_schemas";
-import { TaskType } from "../../../../shared/types";
+import { TaskType, TaskInputs, ParameterValue, ParameterReference } from "../../../../shared/types";
 import * as crypto from "crypto";
 import {
   EventBus,
@@ -18,6 +16,7 @@ import {
 import { WorkflowState } from "../../workflows/workflow_state";
 import { WorkflowValidator } from "../../workflows/validation/workflow_validator";
 import { TaskConfig } from "../../../../shared/types";
+import { ExecutionContext } from "../../utils/reference_resolver";
 
 // Type for the task factory to avoid circular dependency
 type TaskFactoryLike = {
@@ -50,14 +49,13 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
 
   constructor(
     id: string,
-    inputParameterMappings: InputParameterMapping[],
-    outputParameterMappings: OutputParameterMapping[],
+    inputs: TaskInputs,
+    context: TaskContext,
     private readonly eventBus: EventBus,
     private readonly taskFactory: TaskFactoryLike,
-    context: TaskContext,
     private readonly workflowValidator: WorkflowValidator = new WorkflowValidator()
   ) {
-    super(id, inputParameterMappings, outputParameterMappings, context);
+    super(id, inputs, context);
   }
 
   getTaskType(): TaskType {
@@ -81,24 +79,26 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
 
     try {
       // Get the workflow configuration from inputs
-      if (!inputs.workflowConfig || !inputs.workflowConfig.value) {
+      if (!inputs.workflowConfig) {
         throw new Error("Missing required workflow configuration");
       }
-      const workflowConfig = inputs.workflowConfig.value;
+      const workflowConfig = inputs.workflowConfig;
 
       // Get the inputs for the workflow
-      if (!inputs.inputs || !inputs.inputs.value) {
+      if (!inputs.inputs) {
         throw new Error("Missing required workflow inputs");
       }
 
-      // Convert inputs to the format expected by the workflow
-      const workflowInputs = (inputs.inputs.value || []).map((input) => ({
-        metadata: {
-          id: input.valueId,
-          description: input.description,
-        },
-        value: input.value,
-      }));
+      // Convert to appropriate format
+      const workflowInputs = Array.isArray(inputs.inputs) 
+        ? inputs.inputs.map(input => ({
+            metadata: {
+              id: input.valueId || input.parameterName,
+              description: input.description || 'Workflow input',
+            },
+            value: input.value,
+          }))
+        : []; // Empty array as fallback
 
       console.log(
         `[WorkflowTask ${this.id}] Executing workflow with ${workflowInputs.length} inputs`
@@ -151,16 +151,11 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         const outputs = workflowState.getOutputs();
 
         console.log(
-          `[WorkflowTask ${this.id}] Workflow execution completed successfully with ${outputs.length} outputs`
+          `[WorkflowTask ${this.id}] Workflow execution completed successfully with outputs`
         );
 
-        // TODO: Map the outputs from the workflow using the parameterName in the output parameter mappings
-        // E.g., if outputs = [{metadata: {id: "abc", description: "Output 1"}, value: "Hello, world!"}]
-        // and outputParameterMappings = [{parameterName: "output", valueId: "abc"}]
-        const mappedOutputs = outputs;
-
-        // Return the workflow outputs
-        return mappedOutputs;
+        // Return the workflow outputs directly as an object
+        return outputs;
       } finally {
         // Always clean up event handlers
         cleanup();
@@ -219,12 +214,13 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
     }
 
     for (const task of readyTasks) {
-      const taskDef = workflowState.getTaskDefinition(task.id);
+      // Just get the task type directly from the task
+      // const taskDef = workflowState.getTaskDefinition(task.id);
       const params = {
         taskId: task.id,
         taskRunId: task.context.taskRunId,
         rootTaskRunId: this.context.rootTaskRunId,
-        taskType: taskDef?.type || "unknown",
+        taskType: task.getTaskType(),
         parentTaskRunId: task.context.parentTaskRunId,
       };
 
@@ -247,7 +243,7 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
     workflowState: WorkflowState
   ): Promise<void> {
     // If we have no child tasks, resolve immediately
-    if (workflowState.tasks.length === 0) {
+    if (workflowState.getTasks().length === 0) {
       console.log(
         `[WorkflowTask ${this.id}] No child tasks found, resolving immediately`
       );
@@ -285,11 +281,8 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         return;
       }
 
-      // Check if all tasks are successfully completed
-      if (
-        workflowState.completedTasks.size === workflowState.tasks.length &&
-        this.resolveFn
-      ) {
+      // Check if workflow is complete
+      if (workflowState.isComplete() && this.resolveFn) {
         this.resolveFn();
       }
     }
@@ -326,13 +319,12 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         `[WorkflowTask ${this.id}] Workflow deadlocked: ${event.taskRunId}`
       );
 
-      const pendingTasksList = workflowState
-        ? Array.from(workflowState.pendingTasks.keys()).join(", ")
-        : "unknown";
+      // We no longer have direct access to pendingTasks, just check if we have pending tasks
+      const hasPendingTasks = workflowState ? workflowState.hasPendingTasks() : false;
 
       this.rejectFn(
         new Error(
-          `Workflow deadlocked: ${event.taskRunId}. Remaining tasks: ${pendingTasksList}`
+          `Workflow deadlocked: ${event.taskRunId}. Has pending tasks: ${hasPendingTasks}`
         )
       );
     }

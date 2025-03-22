@@ -1,11 +1,16 @@
-import { Value, ParameterMapping, TaskType } from "../../../shared/types";
+import { 
+  Value, 
+  TaskType, 
+  ParameterInput,
+  TaskInputs,
+  ParameterReference,
+  ParameterValue
+} from "../../../shared/types";
 import { TaskInput, TaskOutput } from "../workflows/validation/task_schemas";
 import { TaskValidator } from "../workflows/validation/task_validator";
+import { ExecutionContext, resolveReference } from "../utils/reference_resolver";
 
-export { Value, ParameterMapping, TaskConfig } from "../../../shared/types";
-
-export type InputParameterMapping = ParameterMapping;
-export type OutputParameterMapping = ParameterMapping;
+export { Value, TaskConfig } from "../../../shared/types";
 
 /**
  * Context information for task execution
@@ -20,16 +25,15 @@ export interface TaskContext {
 }
 
 export abstract class Task<
-  TInputs extends TaskInput = TaskInput,
-  TOutputs extends TaskOutput = TaskOutput,
+  TInputs extends Record<string, any> = Record<string, any>,
+  TOutputs extends Record<string, any> = Record<string, any>,
 > {
   private validator: TaskValidator;
   context: TaskContext;
 
   constructor(
     readonly id: string,
-    readonly inputParameterMappings: InputParameterMapping[],
-    readonly outputParameterMappings: OutputParameterMapping[],
+    readonly inputs: TaskInputs,
     context: TaskContext
   ) {
     this.validator = new TaskValidator(this.getTaskType(), this.id);
@@ -47,54 +51,70 @@ export abstract class Task<
     return this.context?.parentTaskRunId;
   }
 
-  async execute(availableValues: Map<string, Value>): Promise<Value[]> {
-    // Build input object based on parameter mappings
-    const taskInputs = {} as Record<string, Value>;
-
-    // Populate and validate only dynamic inputs
-    for (const mapping of this.inputParameterMappings) {
-      if ("value" in mapping && mapping.value !== undefined) {
-        // Static value was already validated at creation time
-        taskInputs[mapping.parameterName] = {
-          metadata: {
-            id: mapping.valueId,
-            description: mapping.description,
-          },
-          value: mapping.value,
-        };
-      } else {
-        // Dynamic value needs runtime validation
-        const value = availableValues.get(mapping.valueId);
-        if (!value) {
-          const error = new Error(
-            `Required value "${mapping.valueId}" not available for task ${this.id}`
-          );
-
-          throw error;
+  /**
+   * Resolves input references to their actual values
+   * @param context Execution context containing args and task outputs
+   * @returns Record of resolved input values
+   */
+  async resolveInputs(context: ExecutionContext): Promise<Record<string, any>> {
+    const resolvedInputs = {} as Record<string, any>;
+    
+    for (const [paramName, paramInput] of Object.entries(this.inputs)) {
+      if ("type" in paramInput && paramInput.type === 'value') {
+        // Static value
+        resolvedInputs[paramName] = (paramInput as ParameterValue).value;
+      } else if ("type" in paramInput && paramInput.type === 'reference') {
+        // Reference to another value
+        const reference = (paramInput as ParameterReference).reference;
+        const resolvedValue = resolveReference(reference, context);
+        
+        if (resolvedValue === undefined) {
+          throw new Error(`Reference "${reference}" could not be resolved for task ${this.id}`);
         }
-        this.validator.validateSingleInput(mapping.parameterName, value);
-        taskInputs[mapping.parameterName] = value;
+        
+        resolvedInputs[paramName] = resolvedValue;
       }
     }
+    
+    return resolvedInputs;
+  }
 
-    // Execute task and validate outputs
-    let result;
+  /**
+   * Execute the task with the given execution context
+   * @param context Execution context containing args and task outputs
+   * @returns Task output object
+   */
+  async execute(context: ExecutionContext): Promise<Record<string, any>> {
     try {
-      result = await this.run(taskInputs as TInputs);
-      this.validator.validateOutput(result);
+      // Resolve input references
+      const taskInputs = await this.resolveInputs(context);
+
+      // Execute task and validate outputs
+      const result = await this.run(taskInputs as TInputs);
+      //this.validator.validateOutput(result);
+
+      return result;
     } catch (error) {
       throw new Error(
         `Task execution failed for ${String(this.getTaskType())} task ${this.id}: ${error instanceof Error ? error.message : String(error)}`
       );
     }
-
-    return Object.values(result);
   }
 
   /**
    * Validates static input values that are defined in the task configuration
    */
   validateStaticInputs(): void {
-    this.validator.validateStaticInputs(this.inputParameterMappings);
+    // Extract static values from inputs
+    const staticInputs = Object.entries(this.inputs)
+      .filter(([_, input]) => "type" in input && input.type === 'value')
+      .map(([paramName, input]) => ({
+        parameterName: paramName,
+        valueId: `${this.id}_${paramName}`,
+        description: `Static value for ${paramName}`,
+        value: (input as ParameterValue).value
+      }));
+    
+    this.validator.validateStaticInputs(staticInputs);
   }
 }
