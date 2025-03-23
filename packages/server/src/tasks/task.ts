@@ -10,7 +10,7 @@ import {
   resolveReference,
 } from "../utils/reference_resolver";
 
-export { Value, TaskConfig, TaskConfigNew } from "../../../shared/types";
+export { Value, TaskConfig } from "../../../shared/types";
 
 /**
  * Context information for task execution
@@ -25,7 +25,7 @@ export interface TaskContext {
 }
 
 /**
- * Interface for tasks using the reference-based parameter system
+ * Interface for tasks
  */
 export interface TaskInterface<TInputs = any, TOutputs = any> {
   /**
@@ -44,7 +44,7 @@ export interface TaskInterface<TInputs = any, TOutputs = any> {
   context: TaskContext;
 
   /**
-   * Executes the task using the execution context for reference resolution
+   * Executes the task
    * @param context Execution context containing args and task outputs
    * @returns Promise resolving to task outputs
    */
@@ -65,7 +65,7 @@ export interface TaskInterface<TInputs = any, TOutputs = any> {
 }
 
 /**
- * Base class for all tasks in the system, using reference-based parameters
+ * Base class for all tasks in the system,
  */
 export abstract class Task<
   TInputs extends Record<string, any> = Record<string, any>,

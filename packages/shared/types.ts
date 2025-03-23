@@ -13,11 +13,6 @@ export enum TaskStatus {
   FAILED = "FAILED",
 }
 
-// We're now using the direct interface definitions instead of Zod-generated types
-// These types are defined directly in this file
-export type TaskConfig = TaskConfigNew;
-export type WorkflowConfig = WorkflowConfigNew;
-
 export interface Workflow {
   id: string;
   name: string;
@@ -66,19 +61,17 @@ export interface Value<T = any> {
 
 export type WorkflowInputs = Record<string, Value>;
 
-// New reference-based parameter system types
 export interface ParameterReference {
-  type: 'reference';
+  type: "reference";
   reference: string;
 }
 
 export interface ParameterValue {
-  type: 'value';
+  type: "value";
   value: any;
 }
 
 export type ParameterInput = ParameterReference | ParameterValue;
-
 
 export interface ArgumentDefinition {
   description: string;
@@ -94,58 +87,58 @@ export interface ReturnMapping {
 }
 
 /**
- * Configuration for a task within a workflow using reference-based parameters
+ * Configuration for a task within a workflow
  */
-export interface TaskConfigNew {
+export interface TaskConfig {
   /** Unique identifier for the task within the workflow */
   id: string;
-  
+
   /** Type of task to execute */
   type: TaskType;
-  
+
   /** Input parameter definitions with reference or value mappings */
   inputs: TaskInputs;
 }
 
 /**
- * Configuration for a workflow using reference-based parameters
+ * Configuration for a workflow
  */
-export interface WorkflowConfigNew {
+export interface WorkflowConfig {
   /** Unique identifier for the workflow */
   id: string;
-  
+
   /** Input arguments that the workflow accepts */
   args: Record<string, ArgumentDefinition>;
-  
+
   /** Task definitions that make up the workflow */
-  tasks: TaskConfigNew[];
-  
+  tasks: TaskConfig[];
+
   /** Output mappings that define what the workflow returns */
   returns: Record<string, ReturnMapping>;
 }
 
 /**
- * Workflow definition using reference-based parameters
+ * Workflow definition
  */
 export interface WorkflowNew {
   /** Unique identifier for the workflow in the system */
   id: string;
-  
+
   /** Display name of the workflow */
   name: string;
-  
+
   /** Description of what the workflow does */
   description: string;
-  
+
   /** Configuration defining the workflow structure and behavior */
-  workflowConfig: WorkflowConfigNew;
-  
+  workflowConfig: WorkflowConfig;
+
   /** Timestamp of when the workflow was last executed */
   lastRun?: string;
-  
+
   /** Timestamp of when the workflow was created */
   createdAt: string;
-  
+
   /** Timestamp of when the workflow was last updated */
   updatedAt: string;
 }

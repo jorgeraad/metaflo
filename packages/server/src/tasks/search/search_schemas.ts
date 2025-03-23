@@ -13,7 +13,7 @@ export const searchResultValueSchema = z.array(
   })
 );
 
-// Input schemas using the reference-based parameters
+// Input schemas
 export const searchTaskInputSchema = z.object({
   // Required query parameter
   searchQuery: parameterInputSchema,

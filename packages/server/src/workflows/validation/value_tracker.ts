@@ -1,9 +1,14 @@
-import { Value, ParameterInput, ParameterReference, ParameterValue } from "../../../../shared/types";
+import {
+  Value,
+  ParameterInput,
+  ParameterReference,
+  ParameterValue,
+} from "../../../../shared/types";
 import { WorkflowValidationError } from "../../../../shared/errors";
 
 /**
  * Class responsible for tracking value production and consumption
- * throughout a workflow's lifecycle using the reference-based parameter system.
+ * throughout a workflow's lifecycle
  */
 export class ValueTracker {
   private availableValues: Map<string, any>;
@@ -40,7 +45,7 @@ export class ValueTracker {
   }
 
   /**
-   * Register a reference to track 
+   * Register a reference to track
    * @param reference The reference string (e.g., "args.query" or "tasks.search.results")
    */
   registerReference(reference: string): void {
@@ -60,10 +65,13 @@ export class ValueTracker {
    * Check if all required references are available
    * @throws WorkflowValidationError if any required reference is unavailable
    */
-  validateReferencesAvailable(taskId: string, inputs: Record<string, ParameterInput>): void {
+  validateReferencesAvailable(
+    taskId: string,
+    inputs: Record<string, ParameterInput>
+  ): void {
     for (const [paramName, param] of Object.entries(inputs)) {
       // Skip value parameters (they're always available)
-      if (param.type === 'value') {
+      if (param.type === "value") {
         continue;
       }
 

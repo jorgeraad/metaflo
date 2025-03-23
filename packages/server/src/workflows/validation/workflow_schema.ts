@@ -1,16 +1,16 @@
 import { z } from "zod";
-import { 
-  TaskType, 
-  Value, 
-  ValueMetadata, 
-  ParameterReference, 
+import {
+  TaskType,
+  Value,
+  ValueMetadata,
+  ParameterReference,
   ParameterValue,
   ParameterInput,
   TaskInputs,
   ReturnMapping,
   ArgumentDefinition,
-  TaskConfigNew,
-  WorkflowConfigNew
+  TaskConfig,
+  WorkflowConfig,
 } from "../../../../shared/types";
 
 // Value type schemas for reference-based parameters
@@ -30,28 +30,28 @@ const valueSchema = z
 
 // Parameter types
 export const parameterReferenceSchema = z.object({
-  type: z.literal('reference'),
-  reference: z.string()
+  type: z.literal("reference"),
+  reference: z.string(),
 }) as z.ZodType<ParameterReference>;
 
 export const parameterValueSchema = z.object({
-  type: z.literal('value'),
-  value: z.any()
+  type: z.literal("value"),
+  value: z.any(),
 }) as z.ZodType<ParameterValue>;
 
 export const parameterInputSchema = z.union([
   parameterReferenceSchema,
-  parameterValueSchema
+  parameterValueSchema,
 ]) as z.ZodType<ParameterInput>;
 
 // Reference-based workflow schemas
 export const argumentDefinitionSchema = z.object({
-  description: z.string()
+  description: z.string(),
 }) as z.ZodType<ArgumentDefinition>;
 
 export const returnMappingSchema = z.object({
   description: z.string(),
-  reference: z.string()
+  reference: z.string(),
 }) as z.ZodType<ReturnMapping>;
 
 // TaskInputs is a record of parameter name to parameter input
@@ -64,19 +64,16 @@ export const taskInputsSchema = z.record(
 export const taskConfigSchema = z.object({
   id: z.string(),
   type: z.nativeEnum(TaskType),
-  inputs: taskInputsSchema
-}) as z.ZodType<TaskConfigNew>;
+  inputs: taskInputsSchema,
+}) as z.ZodType<TaskConfig>;
 
 // Workflow config for reference-based workflows
 export const workflowConfigSchema = z.object({
   id: z.string(),
   args: z.record(z.string(), argumentDefinitionSchema),
   tasks: z.array(taskConfigSchema),
-  returns: z.record(z.string(), returnMappingSchema)
-}) as z.ZodType<WorkflowConfigNew>;
+  returns: z.record(z.string(), returnMappingSchema),
+}) as z.ZodType<WorkflowConfig>;
 
 // Export the schemas for use in validation
-export { 
-  valueSchema, 
-  valueMetadataSchema
-};
+export { valueSchema, valueMetadataSchema };

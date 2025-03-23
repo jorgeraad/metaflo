@@ -1,7 +1,9 @@
 import {
-  WorkflowConfigNew,
+  WorkflowConfig,
   ParameterInput,
   ParameterReference,
+  TaskConfig,
+  ReturnMapping,
 } from "../../../../shared/types";
 import { WorkflowValidationError } from "../../../../shared/errors";
 import { WorkflowStructureValidator } from "./workflow_structure_validator";
@@ -25,14 +27,14 @@ export class WorkflowValidator {
    */
   validateWorkflow(config: unknown) {
     // Handle reference-based workflow validation
-    this.validateReferenceWorkflowConfig(config as WorkflowConfigNew);
+    this.validateReferenceWorkflowConfig(config as WorkflowConfig);
   }
 
   /**
    * Validate a reference-based workflow configuration
    * @param config The workflow configuration
    */
-  private validateReferenceWorkflowConfig(config: WorkflowConfigNew): void {
+  private validateReferenceWorkflowConfig(config: WorkflowConfig): void {
     try {
       // Schema validation using Zod
       workflowConfigSchema.parse(config);
@@ -57,9 +59,9 @@ export class WorkflowValidator {
   /**
    * Validate references in a workflow configuration
    */
-  private validateReferences(config: WorkflowConfigNew): void {
+  private validateReferences(config: WorkflowConfig): void {
     const argNames = new Set(Object.keys(config.args));
-    const taskIds = new Set(config.tasks.map((task) => task.id));
+    const taskIds = new Set(config.tasks.map((task: TaskConfig) => task.id));
 
     // Helper to validate a single reference string
     const validateReferenceString = (ref: string, context: string) => {
@@ -94,8 +96,9 @@ export class WorkflowValidator {
       }
     };
 
+    const tasks = config.tasks as TaskConfig[];
     // Check all task input references
-    for (const task of config.tasks) {
+    for (const task of tasks) {
       for (const [paramName, param] of Object.entries(task.inputs)) {
         if ("type" in param && param.type === "reference") {
           validateReferenceString(
@@ -109,7 +112,7 @@ export class WorkflowValidator {
     // Check all return references
     for (const [returnName, returnDef] of Object.entries(config.returns)) {
       validateReferenceString(
-        returnDef.reference,
+        (returnDef as ReturnMapping).reference,
         `Workflow return "${returnName}"`
       );
     }
@@ -118,7 +121,7 @@ export class WorkflowValidator {
   /**
    * Validate the task dependency graph for a workflow
    */
-  private validateDependencyGraph(config: WorkflowConfigNew): void {
+  private validateDependencyGraph(config: WorkflowConfig): void {
     // Use the structure validator to validate the workflow structure
     this.structureValidator.validateReferenceBasedWorkflowStructure(config);
   }
@@ -126,7 +129,7 @@ export class WorkflowValidator {
   /**
    * Validate task input parameters for a workflow
    */
-  private validateTaskInputParameters(config: WorkflowConfigNew): void {
+  private validateTaskInputParameters(config: WorkflowConfig): void {
     // For now, we'll do basic validation. In the future, we can add more
     // extensive validation of task-specific parameters.
     for (const task of config.tasks) {
@@ -182,7 +185,7 @@ export class WorkflowValidator {
    */
   validateWorkflowArgs(
     workflowArgs: Record<string, any>,
-    config: WorkflowConfigNew
+    config: WorkflowConfig
   ): void {
     // Check for required arguments
     for (const [argName, argDef] of Object.entries(config.args)) {

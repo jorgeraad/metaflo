@@ -1,7 +1,7 @@
 import {
-  WorkflowConfigNew,
+  WorkflowConfig,
   ParameterReference,
-  TaskConfigNew
+  TaskConfig,
 } from "../../../../shared/types";
 import { WorkflowValidationError } from "../../../../shared/errors";
 import { DependencyGraph } from "./dependency_graph";
@@ -14,7 +14,7 @@ export class WorkflowStructureValidator {
   /**
    * Validate that tasks have unique IDs
    */
-  validateUniqueTaskIds(config: WorkflowConfigNew): void {
+  validateUniqueTaskIds(config: WorkflowConfig): void {
     const taskIds = new Set<string>();
     for (const task of config.tasks) {
       if (taskIds.has(task.id)) {
@@ -27,14 +27,14 @@ export class WorkflowStructureValidator {
   /**
    * Validate workflow structure including dependency cycles
    */
-  validateWorkflowStructure(config: WorkflowConfigNew): void {
+  validateWorkflowStructure(config: WorkflowConfig): void {
     this.validateReferenceBasedWorkflowStructure(config);
   }
 
   /**
    * Validate the structure of a reference-based workflow
    */
-  validateReferenceBasedWorkflowStructure(config: WorkflowConfigNew): void {
+  validateReferenceBasedWorkflowStructure(config: WorkflowConfig): void {
     // Create dependency graph
     const graph = DependencyGraph.fromNewWorkflowConfig(config);
 
@@ -76,7 +76,7 @@ export class WorkflowStructureValidator {
   /**
    * Validate return references in a reference-based workflow
    */
-  private validateReturnReferences(config: WorkflowConfigNew): void {
+  private validateReturnReferences(config: WorkflowConfig): void {
     // Build a set of valid references (args and task outputs)
     const validReferences = new Set<string>();
 
@@ -141,30 +141,28 @@ export class WorkflowStructureValidator {
    * @param args The workflow arguments provided at runtime
    */
   validateExecutionOrder(
-    config: WorkflowConfigNew,
+    config: WorkflowConfig,
     args: Record<string, any>
   ): void {
     const valueTracker = new ValueTracker();
-    
+
     // Register workflow arguments
     valueTracker.registerWorkflowArgs(args);
-    
+
     // Create a dependency graph
     const graph = DependencyGraph.fromNewWorkflowConfig(config);
-    
+
     // Create map of tasks by ID for quick lookup
-    const tasksById = new Map(
-      config.tasks.map((task) => [task.id, task])
-    );
-    
+    const tasksById = new Map(config.tasks.map((task) => [task.id, task]));
+
     // Process tasks in dependency order
     const remainingTasks = new Set(graph.getNodes());
-    
+
     // Continue processing until all tasks are validated
     while (remainingTasks.size > 0) {
       // Find tasks that have all dependencies satisfied
       const readyTasks = graph.getReadyNodes(remainingTasks);
-      
+
       // If no tasks are ready but we still have tasks to process, we have a dependency issue
       if (readyTasks.length === 0 && remainingTasks.size > 0) {
         // Find and report a specific cycle
@@ -182,45 +180,54 @@ export class WorkflowStructureValidator {
           );
         }
       }
-      
+
       // Process each ready task
       for (const taskId of readyTasks) {
         const task = tasksById.get(taskId);
         if (!task) continue;
-        
+
         // Verify all references in this task's inputs are available
         valueTracker.validateReferencesAvailable(taskId, task.inputs);
-        
+
         // Simulate task completion by registering mock outputs
         // In a real validator, we'd have more specific outputs based on task type
         const mockOutputs: Record<string, any> = {
           output: `Sample output from ${taskId}`,
         };
-        
+
         // Add more specific mock outputs based on task type
         if (task.type === "LLM") {
           mockOutputs.generatedContent = `Generated content from ${taskId}`;
           mockOutputs.metadata = { tokens: 100 };
         } else if (task.type === "SEARCH") {
-          mockOutputs.results = [`Result 1 from ${taskId}`, `Result 2 from ${taskId}`];
+          mockOutputs.results = [
+            `Result 1 from ${taskId}`,
+            `Result 2 from ${taskId}`,
+          ];
           mockOutputs.metadata = { totalResults: 2 };
         } else if (task.type === "LOOP") {
           mockOutputs.iterations = 3;
-          mockOutputs.result = [`Item 1 from ${taskId}`, `Item 2 from ${taskId}`];
+          mockOutputs.result = [
+            `Item 1 from ${taskId}`,
+            `Item 2 from ${taskId}`,
+          ];
         }
-        
+
         // Register the outputs for downstream tasks
         valueTracker.registerTaskOutputs(taskId, mockOutputs);
-        
+
         // Mark this task as processed
         remainingTasks.delete(taskId);
       }
     }
-    
+
     // Validate that all workflow return references can be resolved
     for (const [returnName, returnMapping] of Object.entries(config.returns)) {
       const { reference } = returnMapping;
-      valueTracker.validateReferenceExists(reference, `Workflow return "${returnName}"`);
+      valueTracker.validateReferenceExists(
+        reference,
+        `Workflow return "${returnName}"`
+      );
     }
   }
 }

@@ -4,7 +4,7 @@ import {
   TaskType,
   TaskInputs,
   TaskConfig,
-  WorkflowConfigNew,
+  WorkflowConfig,
 } from "../../../../shared/types";
 import * as crypto from "crypto";
 import {
@@ -22,10 +22,7 @@ import { WorkflowValidator } from "../../workflows/validation/workflow_validator
 type TaskFactoryLike = {
   createTask(config: TaskConfig, context: TaskContext): Task<any, any>;
   // For compatibility with the new reference-based system
-  createTasks?(
-    config: WorkflowConfigNew,
-    context: TaskContext
-  ): Task<any, any>[];
+  createTasks?(config: WorkflowConfig, context: TaskContext): Task<any, any>[];
 };
 
 // Helper function to create tasks from a factory and config

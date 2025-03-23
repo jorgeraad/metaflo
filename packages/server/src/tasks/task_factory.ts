@@ -2,8 +2,7 @@ import {
   TaskType,
   TaskInputs,
   TaskConfig,
-  TaskConfigNew,
-  WorkflowConfigNew,
+  WorkflowConfig,
 } from "../../../shared/types";
 import { TaskContext } from "./task";
 import { Task } from "./task";
@@ -22,7 +21,7 @@ import "./search/search_schemas";
 import "./llm/llm_schemas";
 
 /**
- * Factory for creating task instances with support for reference-based parameters
+ * Factory for creating task instances
  */
 export class TaskFactory {
   private aiClient: AiClient;
@@ -54,7 +53,7 @@ export class TaskFactory {
    * @returns Task instance
    */
   createTask(
-    config: TaskConfig | TaskConfigNew,
+    config: TaskConfig | TaskConfig,
     context: TaskContext
   ): Task<any, any> {
     const id = config.id;
@@ -107,7 +106,7 @@ export class TaskFactory {
    * @returns Array of task instances
    */
   createTasks(
-    config: WorkflowConfigNew,
+    config: WorkflowConfig,
     parentContext: TaskContext
   ): Task<any, any>[] {
     return config.tasks.map((taskConfig) => {

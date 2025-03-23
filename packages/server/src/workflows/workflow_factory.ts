@@ -1,4 +1,9 @@
-import { TaskType, TaskInputs, TaskConfigNew, WorkflowConfigNew } from "../../../shared/types";
+import {
+  TaskType,
+  TaskInputs,
+  TaskConfig,
+  WorkflowConfig,
+} from "../../../shared/types";
 import { Task, TaskContext } from "../tasks/task";
 import { LlmTask } from "../tasks/llm/llm_task";
 import { SearchTask } from "../tasks/search/search_task";
@@ -17,7 +22,7 @@ import { SearchClient } from "../lib/search_client";
 export class TaskFactory {
   public aiClient: AiClient;
   public searchClient: SearchClient;
-  
+
   constructor(
     private readonly eventBus: EventBus,
     private readonly workflowValidator?: WorkflowValidator,
@@ -40,29 +45,24 @@ export class TaskFactory {
   /**
    * Create a task instance based on its configuration
    */
-  createTask(config: TaskConfigNew, context: TaskContext): Task<any, any> {
+  createTask(config: TaskConfig, context: TaskContext): Task<any, any> {
     // Get task inputs directly (reference-based format only)
     const inputs = config.inputs as TaskInputs;
-    
+
     // Make sure we have a valid task type
     const taskType = config.type;
 
     switch (taskType) {
       case TaskType.LLM:
         return new LlmTask(
-          config.id, 
-          inputs, 
+          config.id,
+          inputs,
           context,
           AiModelType.OPENAI_GPT_4O,
           this.aiClient
         );
       case TaskType.SEARCH:
-        return new SearchTask(
-          config.id, 
-          inputs, 
-          context,
-          this.searchClient
-        );
+        return new SearchTask(config.id, inputs, context, this.searchClient);
       case TaskType.LOOP:
         return new LoopTask(config.id, inputs as any, context);
       case TaskType.WORKFLOW:
@@ -85,16 +85,18 @@ export class TaskFactory {
    * @param parentContext Parent task context
    * @returns Array of task instances
    */
-  createTasks(config: WorkflowConfigNew, parentContext: TaskContext): Task<any, any>[] {
-    return config.tasks.map(taskConfig => {
+  createTasks(
+    config: WorkflowConfig,
+    parentContext: TaskContext
+  ): Task<any, any>[] {
+    return config.tasks.map((taskConfig) => {
       const taskContext: TaskContext = {
         rootTaskRunId: parentContext.rootTaskRunId,
         taskRunId: `${parentContext.taskRunId}_${taskConfig.id}`,
         parentTaskRunId: parentContext.taskRunId,
       };
-      
+
       return this.createTask(taskConfig, taskContext);
     });
   }
-
 }

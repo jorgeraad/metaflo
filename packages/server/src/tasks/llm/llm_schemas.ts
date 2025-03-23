@@ -9,7 +9,7 @@ import {
 
 // Type definitions will be defined after the schemas
 
-// Input schemas using the reference-based parameters
+// Input schemas
 export const llmTaskInputSchema = z
   .object({
     // Main query or instruction for the LLM

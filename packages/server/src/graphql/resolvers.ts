@@ -79,7 +79,6 @@ export const resolvers: Resolvers = {
         throw new Error(`Workflow with ID ${id} not found`);
       }
 
-      // Execute workflow with inputs object (reference-based format)
       try {
         // Execute the workflow with the given inputs
         const workflowRunId = await container.executionService.executeWorkflow(

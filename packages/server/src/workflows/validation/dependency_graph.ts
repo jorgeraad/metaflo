@@ -1,7 +1,4 @@
-import {
-  WorkflowConfigNew,
-  ParameterReference,
-} from "../../../../shared/types";
+import { WorkflowConfig, ParameterReference } from "../../../../shared/types";
 
 /**
  * General-purpose class for handling dependency graph operations
@@ -143,9 +140,7 @@ export class DependencyGraph {
    * Factory method to create a dependency graph from a workflow config
    * @param config The workflow configuration
    */
-  static fromWorkflowConfig(
-    config: WorkflowConfigNew
-  ): DependencyGraph {
+  static fromWorkflowConfig(config: WorkflowConfig): DependencyGraph {
     return this.fromNewWorkflowConfig(config);
   }
 
@@ -153,7 +148,7 @@ export class DependencyGraph {
    * Factory method to create a dependency graph from a reference-based workflow config
    * @param config The workflow configuration
    */
-  static fromNewWorkflowConfig(config: WorkflowConfigNew): DependencyGraph {
+  static fromNewWorkflowConfig(config: WorkflowConfig): DependencyGraph {
     const graph = new DependencyGraph();
 
     // Initialize graph with task IDs

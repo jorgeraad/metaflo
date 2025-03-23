@@ -3,7 +3,7 @@ import TaskRegistry from "../task_registry";
 import {
   TaskType,
   ParameterInput,
-  WorkflowConfigNew,
+  WorkflowConfig,
 } from "../../../../shared/types";
 import {
   valueSchema,
@@ -11,7 +11,7 @@ import {
   parameterInputSchema,
 } from "../../workflows/validation/workflow_schema";
 
-// Schema for workflow task input values using reference-based parameters
+// Schema for workflow task input values
 export const workflowTaskInputSchema = z
   .object({
     workflowConfig: parameterInputSchema,
@@ -39,7 +39,7 @@ TaskRegistry.register(TaskType.WORKFLOW, {
 
 // TypeScript types for the schemas
 export type WorkflowTaskInput = {
-  workflowConfig: WorkflowConfigNew;
+  workflowConfig: WorkflowConfig;
   inputs: Record<string, any>;
 };
 

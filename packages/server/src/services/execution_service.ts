@@ -1,11 +1,11 @@
 import { db } from "../db/database";
 import { WorkflowValidationError, WorkflowExecutionError } from "../errors";
-import { 
-  TaskStatus, 
+import {
+  TaskStatus,
   TaskType,
-  WorkflowConfigNew,
+  WorkflowConfig,
   ParameterValue,
-  TaskRun
+  TaskRun,
 } from "../../../shared/types";
 import * as crypto from "crypto";
 
@@ -27,7 +27,7 @@ import { WorkflowTask } from "../tasks/workflow/workflow_task";
 import { ExecutionContext } from "../utils/reference_resolver";
 
 /**
- * Service for executing workflows using reference-based parameters
+ * Service for executing workflows
  */
 export class ExecutionService {
   constructor(
@@ -37,7 +37,10 @@ export class ExecutionService {
   ) {
     // Register for unified task events
     this.eventBus.on(EventType.TASK_READY, this.handleTaskReady.bind(this));
-    this.eventBus.on(EventType.TASK_COMPLETED, this.handleTaskCompleted.bind(this));
+    this.eventBus.on(
+      EventType.TASK_COMPLETED,
+      this.handleTaskCompleted.bind(this)
+    );
     this.eventBus.on(EventType.TASK_FAILED, this.handleTaskFailed.bind(this));
   }
 
@@ -235,23 +238,25 @@ export class ExecutionService {
       );
 
       // Create inputs object for event
-      const inputsForEvent = Object.entries(task.inputs).map(([paramName, paramInput]) => {
-        if ("type" in paramInput && paramInput.type === 'value') {
-          return {
-            valueId: `${task.id}_${paramName}`,
-            parameterName: paramName,
-            description: `Static value for ${paramName}`,
-            value: (paramInput as ParameterValue).value
-          };
-        } else {
-          return {
-            valueId: `${task.id}_${paramName}_ref`,
-            parameterName: paramName,
-            description: `Reference parameter ${paramName}`,
-            value: undefined
-          };
+      const inputsForEvent = Object.entries(task.inputs).map(
+        ([paramName, paramInput]) => {
+          if ("type" in paramInput && paramInput.type === "value") {
+            return {
+              valueId: `${task.id}_${paramName}`,
+              parameterName: paramName,
+              description: `Static value for ${paramName}`,
+              value: (paramInput as ParameterValue).value,
+            };
+          } else {
+            return {
+              valueId: `${task.id}_${paramName}_ref`,
+              parameterName: paramName,
+              description: `Reference parameter ${paramName}`,
+              value: undefined,
+            };
+          }
         }
-      });
+      );
 
       // Emit task started event
       await this.eventBus.emit(
@@ -263,7 +268,7 @@ export class ExecutionService {
           taskType: task.getTaskType(),
           taskConfig: {
             inputs: inputsForEvent,
-            outputs: [] // We'll determine outputs after execution
+            outputs: [], // We'll determine outputs after execution
           },
         })
       );
@@ -277,9 +282,10 @@ export class ExecutionService {
       // Convert result to appropriate format for the workflow state
       // If result is already an object, use it directly
       // Otherwise, wrap in an object with a default output name
-      const normalizedResult = typeof result === 'object' && result !== null
-        ? result 
-        : { output: result };
+      const normalizedResult =
+        typeof result === "object" && result !== null
+          ? result
+          : { output: result };
 
       // Update the workflow state with the task results
       workflowState.completeTask(task.context.taskRunId, normalizedResult);
@@ -290,7 +296,9 @@ export class ExecutionService {
           taskRunId: task.context.taskRunId,
           parentTaskRunId: task.context.parentTaskRunId,
           taskType: task.getTaskType(),
-          outputs: Array.isArray(normalizedResult) ? normalizedResult : [normalizedResult],
+          outputs: Array.isArray(normalizedResult)
+            ? normalizedResult
+            : [normalizedResult],
         })
       );
 
@@ -361,12 +369,15 @@ export class ExecutionService {
 
   /**
    * Executes a workflow by ID, with the given inputs.
-   * 
+   *
    * @param id Workflow ID
    * @param inputs Workflow inputs as an object
    * @returns Workflow run ID
    */
-  async executeWorkflow(id: string, inputs: Record<string, any> = {}): Promise<string> {
+  async executeWorkflow(
+    id: string,
+    inputs: Record<string, any> = {}
+  ): Promise<string> {
     try {
       // Read the workflow from database
       const entry = await db.getWorkflow(id);
@@ -376,27 +387,27 @@ export class ExecutionService {
 
       const workflow = JSON.parse(entry.workflow);
       const workflowRunId = generateUUID();
-      
+
       // Extract the workflow config
       const workflowConfig = workflow.workflowConfig || workflow;
-      
+
       // Create task context for the root workflow task
       const taskContext: TaskContext = {
         rootTaskRunId: workflowRunId,
         taskRunId: workflowRunId,
         parentTaskRunId: undefined,
       };
-      
+
       // Create reference-based inputs for the WorkflowTask
       const taskInputs = {
         workflowConfig: {
-          type: 'value' as const,
-          value: workflowConfig
+          type: "value" as const,
+          value: workflowConfig,
         },
         inputs: {
-          type: 'value' as const,
-          value: inputs
-        }
+          type: "value" as const,
+          value: inputs,
+        },
       };
 
       // Create a WorkflowTask to execute the workflow with context
@@ -416,9 +427,9 @@ export class ExecutionService {
         taskType: TaskType.WORKFLOW,
         status: TaskStatus.PENDING,
         startedAt: new Date().toISOString(),
-        rootTaskRunId: workflowRunId
+        rootTaskRunId: workflowRunId,
       };
-      
+
       await db.createTaskRun(
         workflowRunId,
         workflowRunId, // rootTaskRunId
@@ -431,21 +442,22 @@ export class ExecutionService {
         await this.executeRootTask(rootWorkflowTask);
       } catch (error) {
         console.error(`[ExecutionService] Error executing workflow: ${error}`);
-        
+
         // Get existing task run
         const existingRun = await db.getTaskRun(workflowRunId);
         if (existingRun) {
           // Update task run status to failed
           existingRun.status = TaskStatus.FAILED;
-          existingRun.error = error instanceof Error ? error.message : String(error);
+          existingRun.error =
+            error instanceof Error ? error.message : String(error);
           existingRun.completedAt = new Date().toISOString();
-          
+
           await db.updateTaskRun(workflowRunId, existingRun);
         }
-        
+
         throw error;
       }
-      
+
       return workflowRunId;
     } catch (error) {
       throw new WorkflowExecutionError(
@@ -462,14 +474,16 @@ export class ExecutionService {
       // Create an empty execution context for the root task
       const executionContext: ExecutionContext = {
         args: {},
-        taskOutputs: new Map()
+        taskOutputs: new Map(),
       };
 
       // If there are static values in the inputs, add them to the args
       if (task.inputs) {
         for (const [paramName, paramInput] of Object.entries(task.inputs)) {
-          if ("type" in paramInput && paramInput.type === 'value') {
-            executionContext.args[paramName] = (paramInput as ParameterValue).value;
+          if ("type" in paramInput && paramInput.type === "value") {
+            executionContext.args[paramName] = (
+              paramInput as ParameterValue
+            ).value;
           }
         }
       }
@@ -483,23 +497,23 @@ export class ExecutionService {
   }
 
   /**
-   * Executes a workflow using the reference-based parameter system
+   * Executes a workflow
    * @param workflowConfig Workflow configuration
    * @param inputs Workflow input arguments
    * @returns Object containing workflow output values
    */
   async executeWorkflowWithConfig(
-    workflowConfig: WorkflowConfigNew,
+    workflowConfig: WorkflowConfig,
     inputs: Record<string, any> = {}
   ): Promise<Record<string, any>> {
     // Generate unique ID for this workflow run
     const workflowRunId = generateUUID();
-    
+
     try {
       // Validate the workflow and inputs
       this.workflowValidator.validateWorkflow(workflowConfig);
       this.workflowValidator.validateWorkflowArgs(inputs, workflowConfig);
-      
+
       // Emit workflow started event
       await this.eventBus.emit(
         EventFactory.createTaskStartedEvent({
@@ -509,104 +523,115 @@ export class ExecutionService {
           rootTaskRunId: workflowRunId,
           taskType: TaskType.WORKFLOW,
           taskConfig: {
-            inputs: [], 
-            outputs: []
-          }
+            inputs: [],
+            outputs: [],
+          },
         })
       );
-      
+
       // Create task context for workflow tasks
       const rootContext: TaskContext = {
         rootTaskRunId: workflowRunId,
         taskRunId: workflowRunId,
-        parentTaskRunId: undefined
+        parentTaskRunId: undefined,
       };
-      
+
       // Create tasks for the workflow
       const tasks = this.taskFactory.createTasks(workflowConfig, rootContext);
-      
-      // Create workflow state with the reference-based config
-      const workflowState = new WorkflowState(workflowConfig, tasks, workflowRunId);
-      
+
+      // Create workflow state
+      const workflowState = new WorkflowState(
+        workflowConfig,
+        tasks,
+        workflowRunId
+      );
+
       // Set workflow inputs
       workflowState.setInputs(inputs);
-      
+
       // Setup dependencies based on references
       workflowState.setupTaskDependencies();
-      
+
       // Execute workflow
       await this.executeWorkflowTasks(workflowState);
-      
+
       // Check for failures
       if (workflowState.hasFailedTasks()) {
         const failures = workflowState.getFailureReasons();
         const failureMessages = Array.from(failures.entries())
-          .map(entry => {
+          .map((entry) => {
             const [taskId, reason] = entry;
             return `Task ${taskId}: ${reason}`;
           })
           .join("; ");
-        
+
         throw new Error(`Workflow execution failed: ${failureMessages}`);
       }
-      
+
       // Get workflow outputs
       const outputs = workflowState.getOutputs();
-      
+
       // Emit workflow completed event
       await this.eventBus.emit(
         EventFactory.createTaskCompletedEvent({
           taskRunId: workflowRunId,
           parentTaskRunId: undefined,
           taskType: TaskType.WORKFLOW,
-          outputs: [outputs]
+          outputs: [outputs],
         })
       );
-      
+
       return outputs;
     } catch (error) {
       // Emit workflow failed event
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       await this.eventBus.emit(
         EventFactory.createTaskFailedEvent({
           taskRunId: workflowRunId,
           parentTaskRunId: workflowRunId, // Root workflow is its own parent in the event system
           taskType: TaskType.WORKFLOW,
-          error: errorMessage
+          error: errorMessage,
         })
       );
-      
+
       throw error;
     }
   }
-  
+
   /**
    * Executes all tasks in a workflow according to their dependencies
    * @param workflowState Current workflow state
    */
-  private async executeWorkflowTasks(workflowState: WorkflowState): Promise<void> {
+  private async executeWorkflowTasks(
+    workflowState: WorkflowState
+  ): Promise<void> {
     // Keep executing tasks until workflow is complete
     while (!workflowState.isComplete()) {
       // Find tasks that are ready to run
       const readyTasks = workflowState.findReadyTasks();
-      
+
       if (readyTasks.length === 0) {
         if (workflowState.hasRunningTasks()) {
           // Wait for running tasks to complete
-          await new Promise(resolve => setTimeout(resolve, 100));
+          await new Promise((resolve) => setTimeout(resolve, 100));
           continue;
         } else if (workflowState.hasPendingTasks()) {
           // No ready tasks and nothing running but still has pending tasks - deadlock
-          throw new Error("Deadlock detected: pending tasks with no ready tasks");
+          throw new Error(
+            "Deadlock detected: pending tasks with no ready tasks"
+          );
         } else {
           // No ready tasks, nothing running, and no pending tasks - we're done
           break;
         }
       }
-      
+
       // Run all ready tasks in parallel
       await Promise.all(
-        readyTasks.map((task: Task<any, any>) => this.executeTask(task, workflowState))
+        readyTasks.map((task: Task<any, any>) =>
+          this.executeTask(task, workflowState)
+        )
       );
     }
   }
