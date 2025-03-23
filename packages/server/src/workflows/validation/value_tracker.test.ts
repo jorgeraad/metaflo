@@ -1,85 +1,42 @@
 import { ValueTracker } from "./value_tracker";
 import { WorkflowValidationError } from "../../../../shared/errors";
-import { Value, ParameterMapping } from "../../../../shared/types";
+import { Value } from "../../../../shared/types";
 
 describe("ValueTracker", () => {
   describe("workflow input registration", () => {
-    it("registers config-style inputs", () => {
+    it("registers arguments as available values", () => {
       const tracker = new ValueTracker();
-      const inputs: Value[] = [
-        {
-          metadata: { id: "input1", description: "Input 1" },
-          value: { parameterName: "param1" },
-        },
-        {
-          metadata: { id: "input2", description: "Input 2" },
-          value: { parameterName: "param2" },
-        },
-      ];
+      tracker.registerWorkflowArgs({
+        input1: { description: "Input 1" },
+        input2: { description: "Input 2" },
+      });
 
-      const mappings: ParameterMapping[] = [
-        { valueId: "input1", parameterName: "param1", description: "Input 1" },
-        { valueId: "input2", parameterName: "param2", description: "Input 2" },
-      ];
-      tracker.registerWorkflowInputs(inputs, mappings);
+      expect(tracker.isValueAvailable("args.input1")).toBe(true);
+      expect(tracker.isValueAvailable("args.input2")).toBe(true);
+      expect(tracker.isValueAvailable("args.input3")).toBe(false);
 
-      expect(tracker.isValueAvailable("input1")).toBe(true);
-      expect(tracker.isValueAvailable("input2")).toBe(true);
-
-      const availableValues = Array.from(
-        tracker.getAvailableValues().keys()
-      ).sort();
-      expect(availableValues).toEqual(["input1", "input2"]);
-    });
-
-    it("registers runtime-style inputs", () => {
-      const tracker = new ValueTracker();
-      const inputs: Value[] = [
-        {
-          metadata: { id: "input1", description: "Input 1" },
-          value: "test value",
-        },
-        { metadata: { id: "input2", description: "Input 2" }, value: 42 },
-      ];
-
-      const mappings: ParameterMapping[] = [
-        { valueId: "input1", parameterName: "param1", description: "Input 1" },
-        { valueId: "input2", parameterName: "param2", description: "Input 2" },
-      ];
-      tracker.registerWorkflowInputs(inputs, mappings);
-
-      expect(tracker.isValueAvailable("input1")).toBe(true);
-      expect(tracker.isValueAvailable("input2")).toBe(true);
+      const availableValues = Array.from(tracker.getAvailableValues().keys())
+        .filter((v) => v.startsWith("args."))
+        .sort();
+      expect(availableValues).toEqual(["args.input1", "args.input2"]);
     });
   });
 
   describe("task output registration", () => {
     it("registers task outputs successfully", () => {
       const tracker = new ValueTracker();
-      const outputs = [{ valueId: "output1" }, { valueId: "output2" }];
 
-      tracker.registerTaskOutputs("task1", outputs);
+      tracker.registerTaskOutputs("task1", {
+        result: "some result",
+        status: "completed",
+      });
 
-      expect(tracker.isValueAvailable("output1")).toBe(true);
-      expect(tracker.isValueAvailable("output2")).toBe(true);
+      expect(tracker.isValueAvailable("tasks.task1.result")).toBe(true);
+      expect(tracker.isValueAvailable("tasks.task1.status")).toBe(true);
 
-      // Remove getValueProducers() checks
       const values = tracker.getAvailableValues();
-      expect(values.has("output1")).toBe(true);
-      expect(values.has("output2")).toBe(true);
-    });
-
-    it("detects duplicate value producers", () => {
-      const tracker = new ValueTracker();
-      tracker.registerTaskOutputs("task1", [{ valueId: "output1" }]);
-
-      expect(() => {
-        tracker.registerTaskOutputs("task2", [{ valueId: "output1" }]);
-      }).toThrow(WorkflowValidationError);
-
-      expect(() => {
-        tracker.registerTaskOutputs("task2", [{ valueId: "output1" }]);
-      }).toThrow(/produced by multiple sources/);
+      expect(values.has("tasks.task1.result")).toBe(true);
+      expect(values.has("tasks.task1.status")).toBe(true);
     });
   });
 
@@ -87,24 +44,32 @@ describe("ValueTracker", () => {
     it("makes values available via array", () => {
       const tracker = new ValueTracker();
 
-      tracker.makeValuesAvailable(["value1", "value2", "value3"]);
+      tracker.makeValuesAvailable([
+        "args.value1",
+        "tasks.task1.value2",
+        "tasks.task2.value3",
+      ]);
 
-      expect(tracker.isValueAvailable("value1")).toBe(true);
-      expect(tracker.isValueAvailable("value2")).toBe(true);
-      expect(tracker.isValueAvailable("value3")).toBe(true);
-      expect(tracker.isValueAvailable("value4")).toBe(false);
+      expect(tracker.isValueAvailable("args.value1")).toBe(true);
+      expect(tracker.isValueAvailable("tasks.task1.value2")).toBe(true);
+      expect(tracker.isValueAvailable("tasks.task2.value3")).toBe(true);
+      expect(tracker.isValueAvailable("tasks.task3.value4")).toBe(false);
     });
 
     it("makes values available via Set", () => {
       const tracker = new ValueTracker();
-      const valueSet = new Set(["value1", "value2", "value3"]);
+      const valueSet = new Set([
+        "args.value1",
+        "tasks.task1.value2",
+        "tasks.task2.value3",
+      ]);
 
       tracker.makeValuesAvailable(valueSet);
 
-      expect(tracker.isValueAvailable("value1")).toBe(true);
-      expect(tracker.isValueAvailable("value2")).toBe(true);
-      expect(tracker.isValueAvailable("value3")).toBe(true);
-      expect(tracker.isValueAvailable("value4")).toBe(false);
+      expect(tracker.isValueAvailable("args.value1")).toBe(true);
+      expect(tracker.isValueAvailable("tasks.task1.value2")).toBe(true);
+      expect(tracker.isValueAvailable("tasks.task2.value3")).toBe(true);
+      expect(tracker.isValueAvailable("tasks.task3.value4")).toBe(false);
     });
 
     it("handles empty arrays/sets correctly", () => {
@@ -116,353 +81,130 @@ describe("ValueTracker", () => {
       tracker.makeValuesAvailable(new Set());
       expect(tracker.getAvailableValues().size).toBe(0);
     });
+  });
 
-    it("validates required values are available", () => {
+  describe("reference validation", () => {
+    it("validates when all references are available", () => {
       const tracker = new ValueTracker();
-      tracker.makeValuesAvailable(["value1", "value2"]);
+      tracker.makeValuesAvailable(["args.input1", "tasks.task1.output1"]);
 
-      const inputs = [
-        { valueId: "value1", parameterName: "param1", description: "Value 1" },
-        { valueId: "value2", parameterName: "param2", description: "Value 2" },
-      ];
+      const inputs = {
+        param1: "$args.input1",
+        param2: "$tasks.task1.output1",
+      };
 
-      // Should not throw since all values are available
+      // Should not throw since all references are available
       expect(() => {
-        tracker.validateRequiredValuesAvailable("task1", inputs);
+        tracker.validateReferencesAvailable("task2", inputs);
       }).not.toThrow();
     });
 
-    it("detects missing required values", () => {
+    it("detects missing references", () => {
       const tracker = new ValueTracker();
-      tracker.makeValuesAvailable(["value1"]);
+      tracker.makeValuesAvailable(["args.input1"]);
 
-      const inputs = [
-        { valueId: "value1", parameterName: "param1", description: "Value 1" },
-        { valueId: "value2", parameterName: "param2", description: "Value 2" }, // Not available
-      ];
+      const inputs = {
+        param1: "$args.input1",
+        param2: "$tasks.task1.output1", // Not available
+      };
 
       expect(() => {
-        tracker.validateRequiredValuesAvailable("task1", inputs);
+        tracker.validateReferencesAvailable("task2", inputs);
       }).toThrow(WorkflowValidationError);
 
       expect(() => {
-        tracker.validateRequiredValuesAvailable("task1", inputs);
-      }).toThrow(/value2.*not available/);
-    });
-  });
-
-  describe("value production validation", () => {
-    it("validates value has producer", () => {
-      const tracker = new ValueTracker();
-      tracker.registerTaskOutputs("task1", [{ valueId: "value1" }]);
-
-      // Should not throw
-      tracker.validateValueHasProducer("value1", "Test context");
+        tracker.validateReferencesAvailable("task2", inputs);
+      }).toThrow(/not available when the task runs/);
     });
 
-    it("errors when value has no producer", () => {
+    it("ignores direct values during validation", () => {
       const tracker = new ValueTracker();
 
+      const inputs = {
+        param1: "direct string value",
+        param2: 42,
+        param3: { nested: "object" },
+        param4: [1, 2, 3],
+      };
+
+      // Should not throw for direct values
       expect(() => {
-        tracker.validateValueHasProducer("missingValue", "Test context");
-      }).toThrow(WorkflowValidationError);
-
-      expect(() => {
-        tracker.validateValueHasProducer("missingValue", "Test context");
-      }).toThrow(/Test context missingValue is not produced/);
-    });
-  });
-
-  describe("input validation", () => {
-    it("validates when inputs match mappings", () => {
-      const tracker = new ValueTracker();
-
-      const inputs: Value[] = [
-        { metadata: { id: "input1", description: "Input 1" }, value: "test" },
-        { metadata: { id: "input2", description: "Input 2" }, value: 42 },
-      ];
-
-      const mappings: ParameterMapping[] = [
-        { valueId: "input1", parameterName: "param1", description: "Param 1" },
-        { valueId: "input2", parameterName: "param2", description: "Param 2" },
-      ];
-
-      // Should not throw
-      expect(() => {
-        tracker.validateInputValuesMatchMappings(inputs, mappings);
+        tracker.validateReferencesAvailable("task1", inputs);
       }).not.toThrow();
     });
 
-    it("errors on mismatch in input count", () => {
+    it("handles mixed direct values and references", () => {
       const tracker = new ValueTracker();
+      tracker.makeValuesAvailable(["args.input1"]);
 
-      const inputs: Value[] = [
-        { metadata: { id: "input1", description: "Input 1" }, value: "test" },
-      ];
+      const validInputs = {
+        param1: "$args.input1",
+        param2: "direct string value",
+        param3: 42,
+      };
 
-      const mappings: ParameterMapping[] = [
-        { valueId: "input1", parameterName: "param1", description: "Param 1" },
-        { valueId: "input2", parameterName: "param2", description: "Param 2" },
-      ];
+      const invalidInputs = {
+        param1: "$args.input1",
+        param2: "direct string value",
+        param3: "$tasks.task1.output1", // Not available
+      };
 
+      // Should not throw for valid scenario
       expect(() => {
-        tracker.validateInputValuesMatchMappings(inputs, mappings);
-      }).toThrow(/Expected 2 inputs but got 1/);
+        tracker.validateReferencesAvailable("task2", validInputs);
+      }).not.toThrow();
+
+      // Should throw for invalid reference
+      expect(() => {
+        tracker.validateReferencesAvailable("task2", invalidInputs);
+      }).toThrow(/not available when the task runs/);
+    });
+  });
+
+  describe("reference existence validation", () => {
+    it("validates reference exists", () => {
+      const tracker = new ValueTracker();
+      tracker.registerTaskOutputs("task1", { result: "some value" });
+
+      // Should not throw
+      tracker.validateReferenceExists("tasks.task1.result", "Test context");
     });
 
-    it("errors on mismatch in input IDs", () => {
+    it("errors when reference does not exist", () => {
       const tracker = new ValueTracker();
 
-      const inputs: Value[] = [
-        { metadata: { id: "input1", description: "Input 1" }, value: "test" },
-        { metadata: { id: "wrongId", description: "Wrong ID" }, value: 42 },
-      ];
-
-      const mappings: ParameterMapping[] = [
-        { valueId: "input1", parameterName: "param1", description: "Param 1" },
-        { valueId: "input2", parameterName: "param2", description: "Param 2" },
-      ];
+      expect(() => {
+        tracker.validateReferenceExists("tasks.missing.result", "Test context");
+      }).toThrow(WorkflowValidationError);
 
       expect(() => {
-        tracker.validateInputValuesMatchMappings(inputs, mappings);
-      }).toThrow(/No value found for required input input2/);
+        tracker.validateReferenceExists("tasks.missing.result", "Test context");
+      }).toThrow(/is not produced by any workflow argument or task output/);
     });
   });
 
   describe("utility methods", () => {
     it("isValueAvailable returns correct status", () => {
       const tracker = new ValueTracker();
-      tracker.makeValuesAvailable(["value1"]);
+      tracker.makeValuesAvailable(["args.value1"]);
 
-      expect(tracker.isValueAvailable("value1")).toBe(true);
-      expect(tracker.isValueAvailable("value2")).toBe(false);
+      expect(tracker.isValueAvailable("args.value1")).toBe(true);
+      expect(tracker.isValueAvailable("args.value2")).toBe(false);
     });
 
     it("getAvailableValues returns complete list", () => {
       const tracker = new ValueTracker();
-      tracker.makeValuesAvailable(["value1", "value2", "value3"]);
+      tracker.makeValuesAvailable([
+        "args.value1",
+        "tasks.task1.value2",
+        "tasks.task2.value3",
+      ]);
 
       const available = tracker.getAvailableValues();
       expect(available.size).toBe(3);
-      expect(available.has("value1")).toBe(true);
-      expect(available.has("value2")).toBe(true);
-      expect(available.has("value3")).toBe(true);
-    });
-
-    it("getValueProducers returns correct mapping", () => {
-      const tracker = new ValueTracker();
-      const mappings: ParameterMapping[] = [
-        { valueId: "input1", parameterName: "param1", description: "Input 1" },
-      ];
-
-      tracker.registerWorkflowInputs(
-        [
-          {
-            metadata: { id: "input1", description: "Input 1" },
-            value: { parameterName: "param1" },
-          },
-        ],
-        mappings
-      );
-
-      tracker.registerTaskOutputs("task1", [
-        {
-          valueId: "output1",
-        },
-      ]);
-
-      const values = tracker.getAvailableValues();
-      expect(values.size).toBe(2);
-      expect(values.has("input1")).toBe(true);
-      expect(values.has("output1")).toBe(true);
-    });
-  });
-
-  describe("getExportedValues", () => {
-    test("should handle circular dependencies without unnecessary expansion", () => {
-      const tracker = new ValueTracker();
-
-      // Register task outputs instead of using trackTaskDefinition
-      tracker.registerTaskOutputs("task1", [{ valueId: "value1" }]);
-
-      // Simulate value dependency/use with makeValuesAvailable
-      const task2Dependencies = new Set(["value1"]);
-      tracker.validateRequiredValuesAvailable("task2", [
-        {
-          valueId: "value1",
-          parameterName: "param",
-          description: "Test parameter",
-        },
-      ]);
-
-      tracker.registerTaskOutputs("task2", [{ valueId: "value2" }]);
-
-      const task1Dependencies = new Set(["value2"]);
-      tracker.validateRequiredValuesAvailable("task1", [
-        {
-          valueId: "value2",
-          parameterName: "param",
-          description: "Test parameter",
-        },
-      ]);
-
-      // Check if value1 is available
-      expect(tracker.isValueAvailable("value1")).toBe(true);
-    });
-  });
-
-  describe("isValueAvailable", () => {
-    test("should handle direct self-referencing without stack overflow", () => {
-      const tracker = new ValueTracker();
-      tracker.registerTaskOutputs("task1", [{ valueId: "value1" }]);
-
-      // Simulate self-reference by making the value available and then requiring it
-      tracker.validateRequiredValuesAvailable("task1", [
-        {
-          valueId: "value1",
-          parameterName: "param",
-          description: "Test parameter",
-        },
-      ]);
-
-      expect(tracker.isValueAvailable("value1")).toBe(true);
-    });
-  });
-
-  describe("error handling", () => {
-    it("throws on duplicate value ID in mappings", () => {
-      const tracker = new ValueTracker();
-      const mappings: ParameterMapping[] = [
-        { valueId: "input1", parameterName: "param1", description: "Input 1" },
-        { valueId: "input1", parameterName: "param2", description: "Input 2" }, // Duplicate
-      ];
-
-      expect(() => {
-        tracker.registerWorkflowInputs(
-          [
-            {
-              metadata: { id: "input1", description: "Input 1" },
-              value: "value1",
-            },
-            {
-              metadata: { id: "input1", description: "Input 2" },
-              value: "value2",
-            },
-          ],
-          mappings
-        );
-      }).toThrow(/Duplicate value ID found: input1/);
-    });
-
-    it("throws on value ID mismatch", () => {
-      const tracker = new ValueTracker();
-      const mappings: ParameterMapping[] = [
-        { valueId: "input1", parameterName: "param1", description: "Input 1" },
-      ];
-
-      expect(() => {
-        tracker.registerWorkflowInputs(
-          [
-            {
-              metadata: { id: "wrongId", description: "Input 1" }, // Mismatched ID
-              value: "value1",
-            },
-          ],
-          mappings
-        );
-      }).toThrow(/Value ID mismatch: expected input1, got wrongId/);
-    });
-  });
-
-  describe("static values", () => {
-    it("registers static values from mappings", () => {
-      const tracker = new ValueTracker();
-      const mappings: ParameterMapping[] = [
-        {
-          valueId: "static1",
-          parameterName: "param1",
-          description: "Static 1",
-          value: "static value",
-        },
-      ];
-
-      tracker.registerStaticValues(mappings);
-
-      const values = tracker.getAvailableValues();
-      expect(values.has("static1")).toBe(true);
-      expect(values.get("static1")?.value).toBe("static value");
-    });
-
-    it("skips undefined static values", () => {
-      const tracker = new ValueTracker();
-      const mappings: ParameterMapping[] = [
-        {
-          valueId: "static1",
-          parameterName: "param1",
-          description: "Static 1",
-          value: undefined,
-        },
-      ];
-
-      tracker.registerStaticValues(mappings);
-      expect(tracker.getAvailableValues().has("static1")).toBe(false);
-    });
-  });
-
-  describe("reset and clear", () => {
-    it("clears values while keeping mappings", () => {
-      const tracker = new ValueTracker();
-      const mappings: ParameterMapping[] = [
-        { valueId: "input1", parameterName: "param1", description: "Input 1" },
-      ];
-
-      tracker.registerWorkflowInputs(
-        [
-          {
-            metadata: { id: "input1", description: "Input 1" },
-            value: "value1",
-          },
-        ],
-        mappings
-      );
-
-      tracker.clearValues();
-      expect(tracker.getAvailableValues().size).toBe(0);
-
-      // Should be able to register a new value with same ID
-      tracker.makeValuesAvailable(["input1"]);
-      expect(tracker.isValueAvailable("input1")).toBe(true);
-    });
-
-    it("resets both values and mappings", () => {
-      const tracker = new ValueTracker();
-      const mappings: ParameterMapping[] = [
-        { valueId: "input1", parameterName: "param1", description: "Input 1" },
-      ];
-
-      tracker.registerWorkflowInputs(
-        [
-          {
-            metadata: { id: "input1", description: "Input 1" },
-            value: "value1",
-          },
-        ],
-        mappings
-      );
-
-      tracker.reset();
-      expect(tracker.getAvailableValues().size).toBe(0);
-
-      // Should be able to register same mapping again since mappings were cleared
-      tracker.registerWorkflowInputs(
-        [
-          {
-            metadata: { id: "input1", description: "Input 1" },
-            value: "new value",
-          },
-        ],
-        mappings
-      );
+      expect(available.has("args.value1")).toBe(true);
+      expect(available.has("tasks.task1.value2")).toBe(true);
+      expect(available.has("tasks.task2.value3")).toBe(true);
     });
   });
 });

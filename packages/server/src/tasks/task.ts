@@ -1,13 +1,10 @@
-import {
-  TaskType,
-  TaskInputs,
-  ParameterReference,
-  ParameterValue,
-} from "../../../shared/types";
+import { TaskType, TaskInputs } from "../../../shared/types";
 import { TaskValidator } from "../workflows/validation/task_validator";
 import {
   ExecutionContext,
-  resolveReference,
+  resolveNewReference,
+  isReference,
+  handleEscapedDollarSigns,
 } from "../utils/reference_resolver";
 
 export { Value, TaskConfig } from "../../../shared/types";
@@ -122,21 +119,26 @@ export abstract class Task<
     const resolvedInputs = {} as Record<string, any>;
 
     for (const [paramName, paramInput] of Object.entries(this.inputs)) {
-      if ("type" in paramInput && paramInput.type === "value") {
-        // Static value
-        resolvedInputs[paramName] = (paramInput as ParameterValue).value;
-      } else if ("type" in paramInput && paramInput.type === "reference") {
-        // Reference to another value
-        const reference = (paramInput as ParameterReference).reference;
-        const resolvedValue = resolveReference(reference, context);
+      // Handle $ reference format (string)
+      if (typeof paramInput === "string") {
+        if (isReference(paramInput)) {
+          const resolvedValue = resolveNewReference(paramInput, context);
 
-        if (resolvedValue === undefined) {
-          throw new Error(
-            `Reference "${reference}" could not be resolved for task ${this.id}, parameter "${paramName}"`
-          );
+          if (resolvedValue === undefined) {
+            throw new Error(
+              `Reference "${paramInput}" could not be resolved for task ${this.id}, parameter "${paramName}"`
+            );
+          }
+
+          resolvedInputs[paramName] = resolvedValue;
+        } else {
+          // Non-reference string (literal value)
+          resolvedInputs[paramName] = handleEscapedDollarSigns(paramInput);
         }
-
-        resolvedInputs[paramName] = resolvedValue;
+      }
+      // If it's some other type of value (number, boolean, array, etc.), pass it as is
+      else {
+        resolvedInputs[paramName] = paramInput;
       }
     }
 

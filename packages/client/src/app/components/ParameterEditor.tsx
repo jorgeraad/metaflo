@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { Input, Select, TextArea } from './FormControls';
 import Button from './Button';
-import { createReferenceParameter, createValueParameter, isValidReference } from '../utils/workflowUtils';
+import { 
+  isReference,
+  extractReferencePath,
+} from '../utils/workflowUtils';
 import './components.css';
 
 interface ParameterEditorProps {
@@ -14,7 +17,7 @@ interface ParameterEditorProps {
 
 /**
  * Component for editing workflow parameter inputs with support for 
- * both direct values and references
+ * both direct values and references with $ prefix
  */
 const ParameterEditor: React.FC<ParameterEditorProps> = ({
   parameterName,
@@ -23,8 +26,10 @@ const ParameterEditor: React.FC<ParameterEditorProps> = ({
   onChange,
   onRemove
 }) => {
+  // Determine if the parameter is a reference or a value
+  const isReferenceType = isReference(parameter);
   const [parameterType, setParameterType] = useState<'value' | 'reference'>(
-    parameter?.type || 'value'
+    isReferenceType ? 'reference' : 'value'
   );
   
   const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -33,24 +38,29 @@ const ParameterEditor: React.FC<ParameterEditorProps> = ({
     
     // Create the appropriate parameter structure based on type
     if (newType === 'value') {
-      onChange(parameterName, createValueParameter(''));
+      onChange(parameterName, '');
     } else {
-      onChange(parameterName, createReferenceParameter(''));
+      // Use new $ reference format
+      onChange(parameterName, '$');
     }
   };
   
   const handleValueChange = (value: any) => {
-    onChange(parameterName, createValueParameter(value));
+    onChange(parameterName, value);
   };
   
   const handleReferenceChange = (reference: string) => {
-    // Validate reference format
-    const isValid = isValidReference(reference);
-    onChange(
-      parameterName, 
-      createReferenceParameter(reference)
-    );
+    // Make sure it starts with $
+    if (!reference.startsWith('$')) {
+      reference = '$' + reference;
+    }
+    
+    onChange(parameterName, reference);
   };
+  
+  // Extract reference path from parameter if it's a reference
+  const referencePath = isReferenceType ? 
+    extractReferencePath(parameter as string) : '';
   
   return (
     <div className="parameter-editor">
@@ -89,9 +99,9 @@ const ParameterEditor: React.FC<ParameterEditorProps> = ({
         {parameterType === 'value' ? (
           <TextArea
             label="Value (JSON)"
-            value={typeof parameter?.value === 'object' 
-              ? JSON.stringify(parameter.value, null, 2) 
-              : String(parameter?.value || '')}
+            value={typeof parameter === 'object' 
+              ? JSON.stringify(parameter, null, 2) 
+              : String(parameter || '')}
             onChange={(e) => {
               // Try to parse as JSON, fallback to string value
               try {
@@ -107,7 +117,7 @@ const ParameterEditor: React.FC<ParameterEditorProps> = ({
             {availableReferences.length > 0 ? (
               <Select
                 label="Reference"
-                value={parameter?.reference || ''}
+                value={referencePath}
                 options={[
                   { value: '', label: 'Select a reference' },
                   ...availableReferences.map(ref => ({ value: ref, label: ref }))
@@ -117,7 +127,7 @@ const ParameterEditor: React.FC<ParameterEditorProps> = ({
             ) : (
               <Input
                 label="Reference"
-                value={parameter?.reference || ''}
+                value={referencePath}
                 placeholder="e.g., args.inputName or tasks.taskId.output"
                 onChange={(e) => handleReferenceChange(e.target.value)}
               />
@@ -126,6 +136,8 @@ const ParameterEditor: React.FC<ParameterEditorProps> = ({
             <div className="reference-help">
               <small>
                 Format: <code>args.paramName</code> or <code>tasks.taskId.outputName</code>
+                <br />
+                Will be saved with $ prefix: <code>$args.paramName</code>
               </small>
             </div>
           </div>

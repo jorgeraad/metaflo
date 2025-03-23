@@ -41,7 +41,7 @@ describe("WorkflowTask", () => {
       fromWorkflowJsonString: jest.fn(),
       fromWorkflowJsonFile: jest.fn(),
     };
-    
+
     // Create a mock validator
     mockValidator = new WorkflowValidator();
     mockWorkflowEngine.evaluate.mockResolvedValue([
@@ -64,13 +64,18 @@ describe("WorkflowTask", () => {
       "workflow-task-1",
       {
         workflowConfig: {
-          type: 'value',
-          value: { id: "test-workflow", tasks: [] }
+          type: "value",
+          value: {
+            id: "test-workflow",
+            args: {},
+            tasks: [],
+            returns: {},
+          },
         },
         inputs: {
-          type: 'value',
-          value: []
-        }
+          type: "value",
+          value: {},
+        },
       },
       taskContext,
       mockEventBus,
@@ -94,54 +99,35 @@ describe("WorkflowTask", () => {
       "workflow-task-1",
       {
         workflowConfig: {
-          type: 'value',
+          type: "value",
           value: {
             id: "nested-workflow",
-            inputs: [
-              {
-                valueId: "nested-input-1",
-                parameterName: "input1",
-                description: "Nested input 1",
-              },
-            ],
-            outputs: [
-              {
-                valueId: "nested-output-1",
-                parameterName: "output1",
-                description: "Nested output 1",
-              },
-            ],
+            args: {
+              input1: { description: "Nested input 1" },
+            },
             tasks: [
               {
                 id: "nested-task-1",
                 type: TaskType.LLM,
-                inputs: [
-                  {
-                    valueId: "nested-input-1",
-                    parameterName: "mainQuery",
-                    description: "Nested task input",
-                  },
-                ],
-                outputs: [
-                  {
-                    valueId: "nested-output-1",
-                    parameterName: "generatedContent",
-                    description: "Nested task output",
-                  },
-                ],
+                inputs: {
+                  mainQuery: "$args.input1",
+                },
               },
             ],
-          }
+            returns: {
+              output1: {
+                description: "Nested output 1",
+                reference: "tasks.nested-task-1.generatedContent",
+              },
+            },
+          },
         },
         inputs: {
-          type: 'value',
-          value: [
-            {
-              metadata: { id: "input1", description: "Input 1" },
-              value: "input value 1",
-            },
-          ]
-        }
+          type: "value",
+          value: {
+            input1: "input value 1",
+          },
+        },
       },
       taskContext,
       mockEventBus,
@@ -153,89 +139,78 @@ describe("WorkflowTask", () => {
     const input: WorkflowTaskInput = {
       workflowConfig: {
         id: "nested-workflow",
-        inputs: [
-          {
-            valueId: "nested-input-1",
-            parameterName: "input1",
-            description: "Nested input 1",
-          },
-        ],
-        outputs: [
-          {
-            valueId: "nested-output-1",
-            parameterName: "output1",
-            description: "Nested output 1",
-          },
-        ],
+        args: {
+          input1: { description: "Nested input 1" },
+        },
         tasks: [
           {
             id: "nested-task-1",
             type: TaskType.LLM,
-            inputs: [
-              {
-                valueId: "nested-input-1",
-                parameterName: "mainQuery",
-                description: "Nested task input",
-              },
-            ],
-            outputs: [
-              {
-                valueId: "nested-output-1",
-                parameterName: "generatedContent",
-                description: "Nested task output",
-              },
-            ],
+            inputs: {
+              mainQuery: "$args.input1",
+            },
           },
         ],
-      },
-      inputs: [
-        {
-          valueId: "input1",
-          parameterName: "input1",
-          description: "Input 1",
-          value: "input value 1",
+        returns: {
+          output1: {
+            description: "Nested output 1",
+            reference: "tasks.nested-task-1.generatedContent",
+          },
         },
-      ]
+      },
+      inputs: {
+        input1: "input value 1",
+      },
     };
 
-    const result = await task.run(input);
+    // Mock execution context
+    const executionContext = {
+      args: {},
+      taskOutputs: new Map(),
+    };
 
-    expect(mockTaskFactory.fromConfig).toHaveBeenCalledWith(input.workflowConfig);
-    expect(mockWorkflowEngine.evaluate).toHaveBeenCalledWith(input.inputs);
-    expect(result).toEqual({
-      outputs: [
-        {
-          metadata: { id: "output1", description: "Output 1" },
-          value: "output value 1",
-        },
-      ],
-    });
+    // Execute the task
+    const result = await task.execute(executionContext);
+
+    // Verify that the task factory was called
+    expect(mockTaskFactory.fromConfig).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "nested-workflow",
+      })
+    );
+
+    // Verify that the workflow was executed
+    expect(mockWorkflowEngine.evaluate).toHaveBeenCalled();
+
+    // Check the result structure
+    expect(result).toHaveProperty("outputs");
+    expect(result.outputs[0]).toHaveProperty("value", "output value 1");
   });
 
-  it("should throw an error if nested workflow execution fails", async () => {
+  it("should handle workflow execution errors", async () => {
     // Create task context
     const taskContext = {
-      taskRunId: "workflow-task-1",
+      taskRunId: "error-workflow-task",
       rootTaskRunId: "root-workflow-run",
     };
 
-    // Create task with reference-based inputs
+    // Create workflow task
     const task = new WorkflowTask(
-      "workflow-task-1",
+      "error-workflow-task",
       {
         workflowConfig: {
-          type: 'value',
+          type: "value",
           value: {
-            id: "nested-workflow",
-            inputs: [],
-            outputs: [],
+            id: "error-workflow",
+            args: {},
             tasks: [],
-          }
+            returns: {},
+          },
         },
         inputs: {
-          type: 'value',
-          value: []
-        }
+          type: "value",
+          value: {},
+        },
       },
       taskContext,
       mockEventBus,
@@ -243,23 +218,20 @@ describe("WorkflowTask", () => {
       mockValidator
     );
 
-    // Make the evaluate function throw an error for this test
-    mockWorkflowEngine.evaluate.mockRejectedValueOnce(
-      new Error("Nested workflow failed")
+    // Make the workflow engine throw an error
+    mockWorkflowEngine.evaluate.mockRejectedValue(
+      new Error("Workflow execution failed")
     );
 
-    const input: WorkflowTaskInput = {
-      workflowConfig: {
-        id: "nested-workflow",
-        inputs: [],
-        outputs: [],
-        tasks: [],
-      },
-      inputs: [],
+    // Mock execution context
+    const executionContext = {
+      args: {},
+      taskOutputs: new Map(),
     };
 
-    await expect(task.run(input)).rejects.toThrow(
-      "Nested workflow execution failed: Nested workflow failed"
+    // Expect the execution to throw
+    await expect(task.execute(executionContext)).rejects.toThrow(
+      "Workflow execution failed"
     );
   });
 });

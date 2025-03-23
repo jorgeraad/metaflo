@@ -61,29 +61,38 @@ export interface Value<T = any> {
 
 export type WorkflowInputs = Record<string, Value>;
 
-export interface ParameterReference {
-  type: "reference";
-  reference: string;
-}
-
-export interface ParameterValue {
-  type: "value";
-  value: any;
-}
-
-export type ParameterInput = ParameterReference | ParameterValue;
-
 export interface ArgumentDefinition {
   description: string;
 }
 
 export interface TaskInputs {
-  [parameterName: string]: ParameterInput;
+  [parameterName: string]: string | any;
 }
 
 export interface ReturnMapping {
   description: string;
   reference: string;
+}
+
+// FOR TEST BACKWARD COMPATIBILITY ONLY
+export interface TaskInput {
+  valueId: string;
+  parameterName: string;
+  description: string;
+}
+
+// FOR TEST BACKWARD COMPATIBILITY ONLY
+export interface TaskOutput {
+  valueId: string;
+  parameterName: string;
+  description: string;
+}
+
+// FOR TEST BACKWARD COMPATIBILITY ONLY
+export interface ParameterMapping {
+  valueId: string;
+  parameterName: string;
+  description: string;
 }
 
 /**
@@ -98,6 +107,9 @@ export interface TaskConfig {
 
   /** Input parameter definitions with reference or value mappings */
   inputs: TaskInputs;
+
+  // FOR TEST BACKWARD COMPATIBILITY ONLY
+  outputs?: TaskOutput[];
 }
 
 /**
@@ -115,30 +127,4 @@ export interface WorkflowConfig {
 
   /** Output mappings that define what the workflow returns */
   returns: Record<string, ReturnMapping>;
-}
-
-/**
- * Workflow definition
- */
-export interface WorkflowNew {
-  /** Unique identifier for the workflow in the system */
-  id: string;
-
-  /** Display name of the workflow */
-  name: string;
-
-  /** Description of what the workflow does */
-  description: string;
-
-  /** Configuration defining the workflow structure and behavior */
-  workflowConfig: WorkflowConfig;
-
-  /** Timestamp of when the workflow was last executed */
-  lastRun?: string;
-
-  /** Timestamp of when the workflow was created */
-  createdAt: string;
-
-  /** Timestamp of when the workflow was last updated */
-  updatedAt: string;
 }

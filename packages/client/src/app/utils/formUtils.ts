@@ -1,6 +1,7 @@
 import { ButtonProps, FormFieldProps } from "../types";
 import { WorkflowConfig } from "../../../../shared/types";
 import { omitDeep } from "@apollo/client/utilities";
+import { isReference } from "./workflowUtils";
 
 export const formAnimations = {
   input: {
@@ -143,59 +144,26 @@ export function formatWorkflowConfig(workflowConfig: WorkflowConfig): string {
     )
   );
   const withoutTypename = omitDeep(cleanConfig, "__typename");
-  
+
   return JSON.stringify(withoutTypename, null, 2);
 }
 
 /**
- * Validates if a workflow configuration follows the reference-based parameter format.
- * Returns an array of validation errors, or an empty array if valid.
+ * Performs basic structure validation on a workflow configuration.
+ * Detailed validation is handled by the server.
  */
 export function validateWorkflowConfig(workflowConfig: any): string[] {
   const errors: string[] = [];
-  
-  // Basic structure validation
-  if (!workflowConfig.id) errors.push("Workflow config must have an 'id' field");
-  if (!workflowConfig.args) errors.push("Workflow config must have an 'args' field");
-  if (!workflowConfig.tasks) errors.push("Workflow config must have a 'tasks' field");
-  if (!workflowConfig.returns) errors.push("Workflow config must have a 'returns' field");
-  
-  // Task validation
-  if (Array.isArray(workflowConfig.tasks)) {
-    workflowConfig.tasks.forEach((task: any, index: number) => {
-      if (!task.id) errors.push(`Task at index ${index} must have an 'id' field`);
-      if (!task.type) errors.push(`Task at index ${index} must have a 'type' field`);
-      if (!task.inputs) errors.push(`Task at index ${index} must have an 'inputs' field`);
-      
-      // Check parameter format if inputs exist
-      if (task.inputs) {
-        Object.entries(task.inputs).forEach(([paramName, param]: [string, any]) => {
-          if (!param.type) {
-            errors.push(`Parameter '${paramName}' in task '${task.id || index}' must have a 'type' field`);
-          } else if (param.type === 'reference') {
-            if (!param.reference) {
-              errors.push(`Reference parameter '${paramName}' in task '${task.id || index}' must have a 'reference' field`);
-            }
-          } else if (param.type === 'value') {
-            if (!('value' in param)) {
-              errors.push(`Value parameter '${paramName}' in task '${task.id || index}' must have a 'value' field`);
-            }
-          } else {
-            errors.push(`Unknown parameter type '${param.type}' in parameter '${paramName}' of task '${task.id || index}'`);
-          }
-        });
-      }
-    });
-  }
-  
-  // Return mapping validation
-  if (workflowConfig.returns) {
-    Object.entries(workflowConfig.returns).forEach(([returnName, returnMapping]: [string, any]) => {
-      if (!returnMapping.reference) {
-        errors.push(`Return mapping '${returnName}' must have a 'reference' field`);
-      }
-    });
-  }
-  
+
+  // Only keep the basic structure validation
+  if (!workflowConfig.id)
+    errors.push("Workflow config must have an 'id' field");
+  if (!workflowConfig.args)
+    errors.push("Workflow config must have an 'args' field");
+  if (!workflowConfig.tasks)
+    errors.push("Workflow config must have a 'tasks' field");
+  if (!workflowConfig.returns)
+    errors.push("Workflow config must have a 'returns' field");
+
   return errors;
 }

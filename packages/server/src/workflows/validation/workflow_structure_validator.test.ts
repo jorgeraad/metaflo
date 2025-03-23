@@ -1,11 +1,6 @@
 import { WorkflowStructureValidator } from "./workflow_structure_validator";
 import { WorkflowValidationError } from "../../../../shared/errors";
-import {
-  WorkflowConfig,
-  Value,
-  TaskConfig,
-  TaskType,
-} from "../../../../shared/types";
+import { WorkflowConfig, TaskConfig, TaskType } from "../../../../shared/types";
 import { DependencyGraph } from "./dependency_graph";
 
 describe("WorkflowStructureValidator", () => {
@@ -14,12 +9,12 @@ describe("WorkflowStructureValidator", () => {
       const validator = new WorkflowStructureValidator();
       const config: WorkflowConfig = {
         id: "test-workflow",
-        inputs: [],
-        outputs: [],
+        args: {},
         tasks: [
-          { id: "task1", type: TaskType.LLM, inputs: [], outputs: [] },
-          { id: "task2", type: TaskType.LLM, inputs: [], outputs: [] },
+          { id: "task1", type: TaskType.LLM, inputs: {} },
+          { id: "task2", type: TaskType.LLM, inputs: {} },
         ],
+        returns: {},
       };
 
       expect(() => validator.validateUniqueTaskIds(config)).not.toThrow();
@@ -29,12 +24,12 @@ describe("WorkflowStructureValidator", () => {
       const validator = new WorkflowStructureValidator();
       const config: WorkflowConfig = {
         id: "test-workflow",
-        inputs: [],
-        outputs: [],
+        args: {},
         tasks: [
-          { id: "task1", type: TaskType.LLM, inputs: [], outputs: [] },
-          { id: "task1", type: TaskType.LLM, inputs: [], outputs: [] },
+          { id: "task1", type: TaskType.LLM, inputs: {} },
+          { id: "task1", type: TaskType.LLM, inputs: {} },
         ],
+        returns: {},
       };
 
       expect(() => validator.validateUniqueTaskIds(config)).toThrow(
@@ -43,142 +38,36 @@ describe("WorkflowStructureValidator", () => {
     });
   });
 
-  describe("validateValueProduction", () => {
-    it("passes when all required values are produced", () => {
-      const validator = new WorkflowStructureValidator();
-      const config: WorkflowConfig = {
-        id: "test-workflow",
-        inputs: [
-          { valueId: "input1", parameterName: "in1", description: "Input 1" },
-        ],
-        outputs: [
-          {
-            valueId: "output1",
-            parameterName: "out1",
-            description: "Output 1",
-          },
-        ],
-        tasks: [
-          {
-            id: "task1",
-            type: TaskType.LLM,
-            inputs: [
-              {
-                valueId: "input1",
-                parameterName: "param1",
-                description: "Param 1",
-              },
-            ],
-            outputs: [
-              {
-                valueId: "output1",
-                parameterName: "result",
-                description: "Result",
-              },
-            ],
-          },
-        ],
-      };
-
-      expect(() => validator.validateValueProduction(config)).not.toThrow();
-    });
-
-    it("throws when a required value has no producer", () => {
-      const validator = new WorkflowStructureValidator();
-      const config: WorkflowConfig = {
-        id: "test-workflow",
-        inputs: [],
-        outputs: [
-          {
-            valueId: "missing",
-            parameterName: "out1",
-            description: "Missing Output",
-          },
-        ],
-        tasks: [],
-      };
-
-      expect(() => validator.validateValueProduction(config)).toThrow(
-        WorkflowValidationError
-      );
-    });
-
-    it("accepts static values as valid inputs", () => {
-      const validator = new WorkflowStructureValidator();
-      const config: WorkflowConfig = {
-        id: "test-workflow",
-        inputs: [],
-        outputs: [
-          {
-            valueId: "output1",
-            parameterName: "out1",
-            description: "Output 1",
-          },
-        ],
-        tasks: [
-          {
-            id: "task1",
-            type: TaskType.LLM,
-            inputs: [
-              {
-                valueId: "static1",
-                parameterName: "param1",
-                description: "Static",
-                value: "Static Value",
-              },
-            ],
-            outputs: [
-              {
-                valueId: "output1",
-                parameterName: "result",
-                description: "Result",
-              },
-            ],
-          },
-        ],
-      };
-
-      expect(() => validator.validateValueProduction(config)).not.toThrow();
-    });
-  });
-
   describe("validateWorkflowStructure", () => {
     it("passes for linear task dependencies", () => {
       const validator = new WorkflowStructureValidator();
       const config: WorkflowConfig = {
         id: "test-workflow",
-        inputs: [
-          { valueId: "start", parameterName: "start", description: "Start" },
-        ],
-        outputs: [
-          { valueId: "final", parameterName: "final", description: "Final" },
-        ],
+        args: {
+          start: { description: "Start value" },
+        },
         tasks: [
           {
             id: "task1",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "start", parameterName: "in", description: "Input" },
-            ],
-            outputs: [
-              {
-                valueId: "middle",
-                parameterName: "out",
-                description: "Middle",
-              },
-            ],
+            inputs: {
+              in: "$args.start",
+            },
           },
           {
             id: "task2",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "middle", parameterName: "in", description: "Input" },
-            ],
-            outputs: [
-              { valueId: "final", parameterName: "out", description: "Output" },
-            ],
+            inputs: {
+              in: "$tasks.task1.out",
+            },
           },
         ],
+        returns: {
+          final: {
+            description: "Final output",
+            reference: "tasks.task2.out",
+          },
+        },
       };
 
       expect(() => validator.validateWorkflowStructure(config)).not.toThrow();
@@ -188,48 +77,33 @@ describe("WorkflowStructureValidator", () => {
       const validator = new WorkflowStructureValidator();
       const config: WorkflowConfig = {
         id: "test-workflow",
-        inputs: [],
-        outputs: [
-          {
-            valueId: "output1",
-            parameterName: "out1",
-            description: "Output 1",
-          },
-        ],
+        args: {},
         tasks: [
           {
             id: "task1",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "value2", parameterName: "in", description: "Input" },
-            ],
-            outputs: [
-              {
-                valueId: "value1",
-                parameterName: "out",
-                description: "Output",
-              },
-            ],
+            inputs: {
+              in: "$tasks.task2.out",
+            },
           },
           {
             id: "task2",
             type: TaskType.LLM,
-            inputs: [
-              { valueId: "value1", parameterName: "in", description: "Input" },
-            ],
-            outputs: [
-              {
-                valueId: "value2",
-                parameterName: "out",
-                description: "Output",
-              },
-            ],
+            inputs: {
+              in: "$tasks.task1.out",
+            },
           },
         ],
+        returns: {
+          output1: {
+            description: "Output 1",
+            reference: "tasks.task1.out",
+          },
+        },
       };
 
       expect(() => validator.validateWorkflowStructure(config)).toThrow(
-        /cycle/i
+        /Cyclic dependency detected/
       );
     });
 
@@ -237,9 +111,9 @@ describe("WorkflowStructureValidator", () => {
       const validator = new WorkflowStructureValidator();
       const workflow: WorkflowConfig = {
         id: "empty-workflow",
-        inputs: [],
-        outputs: [],
+        args: {},
         tasks: [],
+        returns: {},
       };
 
       // This will not throw if valid
@@ -247,62 +121,151 @@ describe("WorkflowStructureValidator", () => {
     });
   });
 
-  describe("validateTaskExecutionOrder", () => {
-    it("validates correct execution order", () => {
+  describe("validateReturnReferences", () => {
+    it("passes with valid task references", () => {
       const validator = new WorkflowStructureValidator();
-      const tasks: TaskConfig[] = [
-        {
-          id: "task1",
-          type: TaskType.LLM,
-          inputs: [],
-          outputs: [
-            { valueId: "mid", parameterName: "out", description: "Output" },
-          ],
+      const config: WorkflowConfig = {
+        id: "test-workflow",
+        args: {},
+        tasks: [
+          {
+            id: "task1",
+            type: TaskType.LLM,
+            inputs: {},
+          },
+        ],
+        returns: {
+          output1: {
+            description: "Valid output",
+            reference: "tasks.task1.result",
+          },
         },
-        {
-          id: "task2",
-          type: TaskType.LLM,
-          inputs: [
-            { valueId: "mid", parameterName: "in", description: "Input" },
-          ],
-          outputs: [
-            { valueId: "final", parameterName: "out", description: "Output" },
-          ],
-        },
-      ];
+      };
 
-      const inputs: Value[] = [
-        { metadata: { id: "start", description: "Start" }, value: "initial" },
-      ];
+      expect(() => validator.validateReturnReferences(config)).not.toThrow();
+    });
+
+    it("throws with invalid task references", () => {
+      const validator = new WorkflowStructureValidator();
+      const config: WorkflowConfig = {
+        id: "test-workflow",
+        args: {},
+        tasks: [],
+        returns: {
+          output1: {
+            description: "Invalid output",
+            reference: "tasks.nonexistent.result",
+          },
+        },
+      };
+
+      expect(() => validator.validateReturnReferences(config)).toThrow(
+        WorkflowValidationError
+      );
+    });
+
+    it("throws with direct value references", () => {
+      const validator = new WorkflowStructureValidator();
+      const config: WorkflowConfig = {
+        id: "test-workflow",
+        args: {},
+        tasks: [],
+        returns: {
+          output1: {
+            description: "Invalid reference type",
+            reference: "not a reference",
+          },
+        },
+      };
+
+      expect(() => validator.validateReturnReferences(config)).toThrow(
+        WorkflowValidationError
+      );
+    });
+  });
+
+  describe("validateExecutionOrder", () => {
+    it("should validate tasks that can execute in parallel", () => {
+      const validator = new WorkflowStructureValidator();
+
+      const config: WorkflowConfig = {
+        id: "test-workflow",
+        args: {
+          input: { description: "Input value" },
+        },
+        tasks: [
+          {
+            id: "task1",
+            type: TaskType.LLM,
+            inputs: {
+              param: "$args.input",
+            },
+          },
+          {
+            id: "task2",
+            type: TaskType.LLM,
+            inputs: {
+              param: "$args.input",
+            },
+          },
+          {
+            id: "task3",
+            type: TaskType.LLM,
+            inputs: {
+              param1: "$tasks.task1.output",
+              param2: "$tasks.task2.output",
+            },
+          },
+        ],
+        returns: {
+          output: {
+            description: "Final output",
+            reference: "tasks.task3.output",
+          },
+        },
+      };
+
+      const args = { input: "test input" };
 
       expect(() =>
-        validator.validateTaskExecutionOrder(tasks, inputs)
+        validator.validateExecutionOrder(config, args)
       ).not.toThrow();
     });
 
-    it("throws when tasks cannot be executed due to missing values", () => {
+    it("should detect invalid execution order", () => {
       const validator = new WorkflowStructureValidator();
-      const tasks: TaskConfig[] = [
-        {
-          id: "task1",
-          type: TaskType.LLM,
-          inputs: [
-            {
-              valueId: "missing",
-              parameterName: "in",
-              description: "Missing Input",
+
+      const config: WorkflowConfig = {
+        id: "test-workflow",
+        args: {},
+        tasks: [
+          {
+            id: "task1",
+            type: TaskType.LLM,
+            inputs: {
+              param: "$tasks.task2.output",
             },
-          ],
-          outputs: [
-            { valueId: "output1", parameterName: "out", description: "Output" },
-          ],
+          },
+          {
+            id: "task2",
+            type: TaskType.LLM,
+            inputs: {
+              param: "$tasks.task1.output",
+            },
+          },
+        ],
+        returns: {
+          output: {
+            description: "Output",
+            reference: "tasks.task1.output",
+          },
         },
-      ];
+      };
 
-      const inputs: Value[] = [];
+      const args = {};
 
-      expect(() => validator.validateTaskExecutionOrder(tasks, inputs)).toThrow(
-        /Unable to execute all tasks/
+      expect(() => validator.validateExecutionOrder(config, args)).toThrow(
+        WorkflowValidationError
       );
     });
   });

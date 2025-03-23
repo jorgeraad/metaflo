@@ -114,11 +114,6 @@ export const resolvers: Resolvers = {
         return [];
       }
     },
-    // Add isWorkflowRun resolver to identify workflow-level task runs
-    isWorkflowRun: (parent) => {
-      // A task is a workflow run if it's its own root
-      return parent.id === parent.rootTaskRunId;
-    },
     // For backward compatibility with client code expecting WorkflowRun
     tasks: async (parent: GraphQLTaskRun) => {
       try {

@@ -1,11 +1,17 @@
 import {
   WorkflowConfig,
-  ParameterReference,
   TaskConfig,
+  TaskInputs,
 } from "../../../../shared/types";
 import { WorkflowValidationError } from "../../../../shared/errors";
 import { DependencyGraph } from "./dependency_graph";
 import { ValueTracker } from "./value_tracker";
+import {
+  extractReferencePath,
+  isReference,
+  parseReference,
+} from "../../utils/reference_resolver";
+import { taskSchemaMap } from "./task_schemas";
 
 /**
  * Class responsible for validating the structural integrity of workflows
@@ -28,44 +34,37 @@ export class WorkflowStructureValidator {
    * Validate workflow structure including dependency cycles
    */
   validateWorkflowStructure(config: WorkflowConfig): void {
-    this.validateReferenceBasedWorkflowStructure(config);
-  }
+    // Build dependency graph
+    const dependencies: Record<string, Set<string>> = {};
 
-  /**
-   * Validate the structure of a reference-based workflow
-   */
-  validateReferenceBasedWorkflowStructure(config: WorkflowConfig): void {
-    // Create dependency graph
-    const graph = DependencyGraph.fromNewWorkflowConfig(config);
+    for (const task of config.tasks) {
+      dependencies[task.id] = new Set<string>();
 
-    // Check for cycles in the dependency graph
-    const nodes = graph.getNodes();
-    const remainingNodes = new Set(nodes);
+      for (const input of Object.values(task.inputs)) {
+        // Handle $ reference format
+        if (typeof input === "string" && isReference(input)) {
+          const refPath = extractReferencePath(input);
+          const { scope, path } = parseReference(refPath);
 
-    // While there are still nodes to process
-    while (remainingNodes.size > 0) {
-      // Find nodes with all dependencies satisfied
-      const readyNodes = graph.getReadyNodes(remainingNodes);
-
-      // If no nodes are ready but we still have nodes, we have a cycle
-      if (readyNodes.length === 0 && remainingNodes.size > 0) {
-        const cycle = graph.findCycle(remainingNodes);
-        if (cycle.length > 0) {
-          // Format cycle for error message
-          const cyclePath = cycle.join(" → ");
-          throw new WorkflowValidationError(
-            `Cycle detected in task dependencies: ${cyclePath}`
-          );
-        } else {
-          throw new WorkflowValidationError(
-            "Unable to resolve task dependencies due to a cycle"
-          );
+          if (scope === "tasks") {
+            const taskId = path[0];
+            dependencies[task.id].add(taskId);
+          }
         }
       }
+    }
 
-      // Remove ready nodes from remaining nodes
-      for (const nodeId of readyNodes) {
-        remainingNodes.delete(nodeId);
+    // Check for cycles
+    const visited = new Set<string>();
+    const recStack = new Set<string>();
+
+    for (const taskId of Object.keys(dependencies)) {
+      if (this.isCyclic(taskId, dependencies, visited, recStack)) {
+        throw new WorkflowValidationError(
+          `Cyclic dependency detected in workflow: task ${Array.from(
+            recStack
+          ).join(" → ")} → ${taskId}`
+        );
       }
     }
 
@@ -74,83 +73,115 @@ export class WorkflowStructureValidator {
   }
 
   /**
-   * Validate return references in a reference-based workflow
+   * Validate that all workflow return references point to valid tasks or args
    */
-  private validateReturnReferences(config: WorkflowConfig): void {
-    // Build a set of valid references (args and task outputs)
-    const validReferences = new Set<string>();
+  validateReturnReferences(config: WorkflowConfig): void {
+    const taskIds = new Set(config.tasks.map((task) => task.id));
+    const argNames = new Set(Object.keys(config.args));
 
-    // Add args references
-    for (const argName of Object.keys(config.args)) {
-      validReferences.add(`args.${argName}`);
-    }
-
-    // Add task output references (we can only approximate this without knowing all output fields)
-    for (const task of config.tasks) {
-      // Assume common output fields based on task type
-      // In a real implementation, this would be more precise
-      if (task.type === "LLM") {
-        validReferences.add(`tasks.${task.id}.generatedContent`);
-        validReferences.add(`tasks.${task.id}.metadata`);
-      } else if (task.type === "SEARCH") {
-        validReferences.add(`tasks.${task.id}.results`);
-        validReferences.add(`tasks.${task.id}.metadata`);
-      } else if (task.type === "LOOP") {
-        validReferences.add(`tasks.${task.id}.iterations`);
-        validReferences.add(`tasks.${task.id}.result`);
-      } else if (task.type === "WORKFLOW") {
-        validReferences.add(`tasks.${task.id}.output`);
-      }
-
-      // Fallback - every task has a generic output
-      validReferences.add(`tasks.${task.id}.output`);
-    }
-
-    // Check that all return references are valid
     for (const [returnName, returnDef] of Object.entries(config.returns)) {
-      const { reference } = returnDef;
-
-      // For simplicity, we'll just check if the reference starts with a valid prefix
-      // In a more robust implementation, we'd check the exact reference
-      let isValid = false;
-
-      if (reference.startsWith("args.")) {
-        const argName = reference.substring(5);
-        isValid = argName in config.args;
-      } else if (reference.startsWith("tasks.")) {
-        // For tasks, we'll just check if the task exists and assume the output is valid
+      const reference = returnDef.reference;
+      if (reference.startsWith("tasks.")) {
         const parts = reference.substring(6).split(".");
-        if (parts.length === 2) {
-          const [taskId] = parts;
-          isValid = config.tasks.some((task) => task.id === taskId);
+        if (parts.length < 2) {
+          throw new WorkflowValidationError(
+            `Invalid task reference in return "${returnName}": ${reference}`
+          );
         }
-      }
-
-      if (!isValid) {
+        const taskId = parts[0];
+        if (!taskIds.has(taskId)) {
+          throw new WorkflowValidationError(
+            `Return "${returnName}" references undefined task: ${taskId}`
+          );
+        }
+      } else if (reference.startsWith("args.")) {
+        const argName = reference.substring(5);
+        if (!argNames.has(argName)) {
+          throw new WorkflowValidationError(
+            `Return "${returnName}" references undefined argument: ${argName}`
+          );
+        }
+      } else {
         throw new WorkflowValidationError(
-          `Workflow return "${returnName}" refers to an invalid reference: ${reference}`
+          `Invalid reference format in return "${returnName}": ${reference}`
         );
       }
     }
   }
 
   /**
-   * Validate execution order for a workflow at runtime
-   *
-   * @param config The workflow configuration
-   * @param args The workflow arguments provided at runtime
+   * Validate execution order with concrete arguments
+   * Verifies that all task dependencies are satisfied by the execution order
    */
   validateExecutionOrder(
     config: WorkflowConfig,
     args: Record<string, any>
   ): void {
+    if (!config.tasks || config.tasks.length === 0) {
+      return; // No tasks to validate
+    }
+
     const valueTracker = new ValueTracker();
+
+    // Create task schema map for the value tracker
+    const taskTypeSchemas = new Map();
+
+    // Hardcoded output mappings for known task types
+    // This ensures consistent output field registration even if schema inspection fails
+    const knownTaskOutputs: Record<string, Record<string, boolean>> = {
+      LLM: {
+        generatedContent: true,
+        metadata: true,
+      },
+      SEARCH: {
+        searchResults: true,
+        metadata: true,
+      },
+      LOOP: {
+        results: true,
+        metadata: true,
+      },
+      WORKFLOW: {
+        result: true,
+        metadata: true,
+      },
+    };
+
+    for (const [taskType, schemas] of Object.entries(taskSchemaMap)) {
+      // Extract output schema information for each task type
+      const outputs: Record<string, boolean> = {
+        ...(knownTaskOutputs[taskType] || {}),
+      };
+
+      // Also try to get outputs from schema for any additional fields
+      if (schemas.outputSchema) {
+        try {
+          // Try to access schema shape for Zod schemas
+          const schemaShape = (schemas.outputSchema as any)._def?.shape;
+          if (schemaShape) {
+            for (const outputName of Object.keys(schemaShape)) {
+              outputs[outputName] = true;
+            }
+          }
+        } catch (e) {
+          // Fallback if shape access fails - we already have hardcoded outputs
+          console.warn(
+            `Could not extract schema shape for task type ${taskType}`
+          );
+        }
+      }
+
+      taskTypeSchemas.set(taskType, { outputs });
+    }
+
+    // Register the task schemas with the value tracker
+    valueTracker.registerTaskSchemas(taskTypeSchemas);
 
     // Register workflow arguments
     valueTracker.registerWorkflowArgs(args);
 
     // Create a dependency graph
-    const graph = DependencyGraph.fromNewWorkflowConfig(config);
+    const graph = DependencyGraph.fromWorkflowConfig(config);
 
     // Create map of tasks by ID for quick lookup
     const tasksById = new Map(config.tasks.map((task) => [task.id, task]));
@@ -163,60 +194,38 @@ export class WorkflowStructureValidator {
       // Find tasks that have all dependencies satisfied
       const readyTasks = graph.getReadyNodes(remainingTasks);
 
-      // If no tasks are ready but we still have tasks to process, we have a dependency issue
       if (readyTasks.length === 0 && remainingTasks.size > 0) {
-        // Find and report a specific cycle
-        const cycle = graph.findCycle(remainingTasks);
-        if (cycle.length > 0) {
-          // Format the cycle for a readable error message
-          const cyclePath = cycle.join(" → ");
-          throw new WorkflowValidationError(
-            `Cycle detected in task dependencies: ${cyclePath}`
-          );
-        } else {
-          // Fallback if we somehow can't identify a specific cycle
-          throw new WorkflowValidationError(
-            "Unable to resolve task dependencies due to a cycle"
-          );
-        }
+        throw new WorkflowValidationError(
+          `Circular dependency or missing dependencies detected between: ${Array.from(
+            remainingTasks
+          ).join(", ")}`
+        );
       }
 
       // Process each ready task
       for (const taskId of readyTasks) {
-        const task = tasksById.get(taskId);
-        if (!task) continue;
+        const task = tasksById.get(taskId)!;
 
-        // Verify all references in this task's inputs are available
-        valueTracker.validateReferencesAvailable(taskId, task.inputs);
-
-        // Simulate task completion by registering mock outputs
-        // In a real validator, we'd have more specific outputs based on task type
-        const mockOutputs: Record<string, any> = {
-          output: `Sample output from ${taskId}`,
-        };
-
-        // Add more specific mock outputs based on task type
-        if (task.type === "LLM") {
-          mockOutputs.generatedContent = `Generated content from ${taskId}`;
-          mockOutputs.metadata = { tokens: 100 };
-        } else if (task.type === "SEARCH") {
-          mockOutputs.results = [
-            `Result 1 from ${taskId}`,
-            `Result 2 from ${taskId}`,
-          ];
-          mockOutputs.metadata = { totalResults: 2 };
-        } else if (task.type === "LOOP") {
-          mockOutputs.iterations = 3;
-          mockOutputs.result = [
-            `Item 1 from ${taskId}`,
-            `Item 2 from ${taskId}`,
-          ];
+        // Validate that all references are available
+        try {
+          valueTracker.validateReferencesAvailable(taskId, task.inputs);
+        } catch (error) {
+          throw new WorkflowValidationError(
+            `Execution order validation failed: ${
+              error instanceof Error ? error.message : String(error)
+            }`
+          );
         }
 
-        // Register the outputs for downstream tasks
-        valueTracker.registerTaskOutputs(taskId, mockOutputs);
+        // Register expected outputs for this task based on its type
+        valueTracker.registerExpectedTaskOutputs(taskId, task.type);
 
-        // Mark this task as processed
+        // For backward compatibility, still register a dummy output
+        valueTracker.registerTaskOutputs(taskId, {
+          output: `mocked_output_for_${taskId}`,
+        });
+
+        // Remove task from remaining tasks
         remainingTasks.delete(taskId);
       }
     }
@@ -229,5 +238,30 @@ export class WorkflowStructureValidator {
         `Workflow return "${returnName}"`
       );
     }
+  }
+
+  private isCyclic(
+    taskId: string,
+    dependencies: Record<string, Set<string>>,
+    visited: Set<string>,
+    recStack: Set<string>
+  ): boolean {
+    if (!visited.has(taskId)) {
+      visited.add(taskId);
+      recStack.add(taskId);
+
+      for (const neighbor of dependencies[taskId]) {
+        if (
+          !visited.has(neighbor) &&
+          this.isCyclic(neighbor, dependencies, visited, recStack)
+        ) {
+          return true;
+        } else if (recStack.has(neighbor)) {
+          return true;
+        }
+      }
+    }
+    recStack.delete(taskId);
+    return false;
   }
 }

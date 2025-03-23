@@ -1,4 +1,37 @@
-import { ParameterReference, ParameterValue, ParameterInput } from "../../../shared/types";
+import { TaskInputs } from "../../../shared/types";
+
+/**
+ * Checks if a value is a reference (starts with $)
+ * @param value Value to check
+ * @returns True if the value is a reference string
+ */
+export function isReference(value: any): boolean {
+  return typeof value === "string" && value.startsWith("$");
+}
+
+/**
+ * Extracts the reference path from a reference string
+ * @param reference Reference string starting with $
+ * @returns The path without the $ prefix
+ */
+export function extractReferencePath(reference: string): string {
+  if (!isReference(reference)) {
+    throw new Error(`Not a valid reference: ${reference}`);
+  }
+  return reference.substring(1);
+}
+
+/**
+ * Handles escaped dollar signs in strings
+ * @param value String value that might contain escaped $ signs
+ * @returns String with escaped $ signs converted to regular $ signs
+ */
+export function handleEscapedDollarSigns(value: any): any {
+  if (typeof value === "string") {
+    return value.replace(/\\\$/g, "$");
+  }
+  return value;
+}
 
 /**
  * Parses a reference string into scope and path components
@@ -21,7 +54,8 @@ export function parseReference(reference: string): {
  */
 export function resolvePath(obj: any, path: string[]): any {
   return path.reduce(
-    (current, part) => current && typeof current === "object" ? current[part] : undefined,
+    (current, part) =>
+      current && typeof current === "object" ? current[part] : undefined,
     obj
   );
 }
@@ -43,11 +77,29 @@ export interface ExecutionContext {
    * Workflow input arguments
    */
   args: Record<string, any>;
-  
+
   /**
    * Task outputs mapped by task ID
    */
   taskOutputs: Map<string, Record<string, any>>;
+}
+
+/**
+ * Resolves a reference in the new $ format
+ * @param reference Reference string with $ prefix (e.g., "$args.query" or "$tasks.search.results")
+ * @param context Execution context containing args and task outputs
+ * @returns Resolved value or undefined if reference cannot be resolved
+ */
+export function resolveNewReference(
+  reference: string,
+  context: ExecutionContext
+): any {
+  if (!isReference(reference)) {
+    return handleEscapedDollarSigns(reference);
+  }
+
+  const path = extractReferencePath(reference);
+  return resolveReference(path, context);
 }
 
 /**
@@ -70,26 +122,8 @@ export function resolveReference(
     if (!taskOutput) return undefined;
     return resolvePath(taskOutput, outputPath);
   }
-  
+
   return undefined;
-}
-
-/**
- * Determines if a parameter is a reference or a value
- * @param param Parameter to check
- * @returns True if the parameter is a reference
- */
-export function isParameterReference(param: ParameterInput): param is ParameterReference {
-  return param.type === 'reference';
-}
-
-/**
- * Determines if a parameter is a static value
- * @param param Parameter to check
- * @returns True if the parameter is a static value
- */
-export function isParameterValue(param: ParameterInput): param is ParameterValue {
-  return param.type === 'value';
 }
 
 /**
@@ -97,17 +131,41 @@ export function isParameterValue(param: ParameterInput): param is ParameterValue
  * @param inputs Task input parameters
  * @returns Set of task IDs referenced
  */
-export function extractTaskDependencies(inputs: Record<string, ParameterInput>): Set<string> {
+export function extractTaskDependencies(
+  inputs: Record<string, any>
+): Set<string> {
   const dependencies = new Set<string>();
-  
-  for (const input of Object.values(inputs)) {
-    if (isParameterReference(input)) {
-      const { scope, path } = parseReference(input.reference);
-      if (scope === 'tasks') {
-        dependencies.add(path[0]); // First part after 'tasks.' is the task ID
+
+  // Helper function to recursively extract references
+  const extractReferences = (value: any) => {
+    // Handle string references
+    if (typeof value === "string" && isReference(value)) {
+      const path = extractReferencePath(value);
+      const { scope, path: pathParts } = parseReference(path);
+      if (scope === "tasks") {
+        dependencies.add(pathParts[0]); // First part after 'tasks.' is the task ID
       }
+      return;
     }
+
+    // Handle arrays
+    if (Array.isArray(value)) {
+      value.forEach((item) => extractReferences(item));
+      return;
+    }
+
+    // Handle objects (recursively)
+    if (typeof value === "object" && value !== null) {
+      Object.values(value).forEach((item) => extractReferences(item));
+      return;
+    }
+  };
+
+  // Process all inputs
+  for (const [_, value] of Object.entries(inputs)) {
+    extractReferences(value);
   }
-  
+
+  console.log(`Extracted dependencies: ${Array.from(dependencies).join(", ")}`);
   return dependencies;
 }

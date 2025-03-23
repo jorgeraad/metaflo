@@ -3,9 +3,6 @@ import {
   TaskType,
   Value,
   ValueMetadata,
-  ParameterReference,
-  ParameterValue,
-  ParameterInput,
   TaskInputs,
   ReturnMapping,
   ArgumentDefinition,
@@ -28,22 +25,6 @@ const valueSchema = z
   })
   .strict() as z.ZodType<Value>;
 
-// Parameter types
-export const parameterReferenceSchema = z.object({
-  type: z.literal("reference"),
-  reference: z.string(),
-}) as z.ZodType<ParameterReference>;
-
-export const parameterValueSchema = z.object({
-  type: z.literal("value"),
-  value: z.any(),
-}) as z.ZodType<ParameterValue>;
-
-export const parameterInputSchema = z.union([
-  parameterReferenceSchema,
-  parameterValueSchema,
-]) as z.ZodType<ParameterInput>;
-
 // Reference-based workflow schemas
 export const argumentDefinitionSchema = z.object({
   description: z.string(),
@@ -57,7 +38,7 @@ export const returnMappingSchema = z.object({
 // TaskInputs is a record of parameter name to parameter input
 export const taskInputsSchema = z.record(
   z.string(),
-  parameterInputSchema
+  z.union([z.string(), z.any()])
 ) as z.ZodType<TaskInputs>;
 
 // Task config for reference-based workflows

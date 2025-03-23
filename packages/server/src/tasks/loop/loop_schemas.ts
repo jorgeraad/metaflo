@@ -1,10 +1,8 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
 import { TaskType } from "../../../../shared/types";
-import {
-  parameterInputSchema,
-  valueMetadataSchema,
-} from "../../workflows/validation/workflow_schema";
+import { valueMetadataSchema } from "../../workflows/validation/workflow_schema";
+import { taskInputSchema } from "../../workflows/validation/reference_schema";
 
 // Configure Zod to include received values in error messages
 z.setErrorMap((issue, ctx) => {
@@ -14,22 +12,22 @@ z.setErrorMap((issue, ctx) => {
   };
 });
 
-// Input schemas using the reference-based parameters
+// Input schemas
 export const loopTaskInputSchema = z.object({
   // Items to iterate over (optional)
-  items: parameterInputSchema.optional(),
+  items: taskInputSchema.optional(),
 
   // Initial state for the loop
-  initialState: parameterInputSchema.optional(),
+  initialState: taskInputSchema.optional(),
 
   // Condition for continuing the loop (optional)
-  condition: parameterInputSchema.optional(),
+  condition: taskInputSchema.optional(),
 
   // Maximum number of iterations
-  maxIterations: parameterInputSchema.optional(),
+  maxIterations: taskInputSchema.optional(),
 
   // Function or task to run on each iteration
-  iteratee: parameterInputSchema,
+  iteratee: taskInputSchema,
 });
 
 // Runtime input schema for resolved values

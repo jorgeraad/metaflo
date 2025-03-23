@@ -1,11 +1,10 @@
 import { z } from "zod";
-import {
-  Value,
-  TaskType,
-  ParameterInput,
-  ParameterValue,
-} from "../../../../shared/types";
+import { Value, TaskType } from "../../../../shared/types";
 import TaskRegistry from "../../tasks/task_registry";
+import {
+  isReference,
+  extractReferencePath,
+} from "../../utils/reference_resolver";
 
 /**
  * Helper function to extract the runtime value schema from a parameter schema
@@ -80,20 +79,27 @@ export class TaskValidator {
     }
   }
 
-  validateParameterInputs(inputs: Record<string, ParameterInput>): void {
+  validateParameterInputs(inputs: Record<string, string | any>): void {
     for (const [paramName, param] of Object.entries(inputs)) {
-      // Only validate value parameters (static values)
-      if (param.type === "value") {
-        const paramValue = (param as ParameterValue).value;
-        const value: Value = {
-          metadata: {
-            id: paramName,
-            description: `Parameter ${paramName}`,
-          },
-          value: paramValue,
-        };
-        this.validateSingleInput(paramName, value);
+      // Handle $ reference format (strings)
+      if (typeof param === "string") {
+        if (isReference(param)) {
+          // Reference validation happens elsewhere
+          continue;
+        }
+        // Simple string value - no validation needed at this point
+        continue;
       }
+
+      // For direct non-string values, create a Value wrapper for validation
+      const value: Value = {
+        metadata: {
+          id: paramName,
+          description: `Parameter ${paramName}`,
+        },
+        value: param,
+      };
+      this.validateSingleInput(paramName, value);
     }
   }
 

@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import Card from './Card';
 import Button from './Button';
 import { Input, Select } from './FormControls';
 import './TaskConfig.css';
-import { createValueParameter } from '../utils/workflowUtils';
 
 // Task types available in the system
 const TASK_TYPES = [
@@ -23,11 +22,10 @@ interface TaskConfigProps {
 
 /**
  * Component for configuring a task within a workflow
- * with support for reference-based parameters
+ * with support for reference-based parameters using $ prefix
  */
 const TaskConfig: React.FC<TaskConfigProps> = ({
   taskConfig,
-  availableReferences = [],
   onChange,
   onRemove
 }) => {
@@ -50,8 +48,6 @@ const TaskConfig: React.FC<TaskConfigProps> = ({
     );
   }
   
-  const [newParamName, setNewParamName] = useState('');
-  
   const handleTaskIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onChange({
       ...taskConfig,
@@ -64,46 +60,6 @@ const TaskConfig: React.FC<TaskConfigProps> = ({
       ...taskConfig,
       type: e.target.value
     });
-  };
-  
-  const handleParameterChange = (name: string, value: any, oldName?: string) => {
-    const updatedInputs = { ...taskConfig.inputs };
-    
-    // If name changed, remove old parameter and add with new name
-    if (oldName && oldName !== name) {
-      delete updatedInputs[oldName];
-    }
-    
-    updatedInputs[name] = value;
-    
-    onChange({
-      ...taskConfig,
-      inputs: updatedInputs
-    });
-  };
-  
-  const handleRemoveParameter = (name: string) => {
-    const updatedInputs = { ...taskConfig.inputs };
-    delete updatedInputs[name];
-    
-    onChange({
-      ...taskConfig,
-      inputs: updatedInputs
-    });
-  };
-  
-  const handleAddParameter = () => {
-    if (!newParamName.trim()) return;
-    
-    onChange({
-      ...taskConfig,
-      inputs: {
-        ...taskConfig.inputs,
-        [newParamName]: createValueParameter('')
-      }
-    });
-    
-    setNewParamName('');
   };
   
   return (
@@ -147,6 +103,9 @@ const TaskConfig: React.FC<TaskConfigProps> = ({
           <div className="visual-editor-placeholder">
             <p>Parameter visual editing is coming soon!</p>
             <p>Currently, use the JSON editor for parameters.</p>
+            <p className="text-info">
+              Note: References now use the $ prefix format (e.g., $args.inputName, $tasks.taskId.output)
+            </p>
           </div>
         </div>
       </Card>

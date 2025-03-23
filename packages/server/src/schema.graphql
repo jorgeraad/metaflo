@@ -9,7 +9,7 @@ type Query {
   ): [TaskRun!]!
   workflowRun(workflowId: ID!, runId: ID!): TaskRun
   taskRun(id: ID!): TaskRun
-  
+
   # User related queries
   me: User
   user(id: ID!): User
@@ -20,7 +20,7 @@ type Mutation {
   updateWorkflow(id: ID!, input: UpdateWorkflowInput!): Workflow!
   deleteWorkflow(id: ID!): Boolean!
   runWorkflow(id: ID!, inputs: JSON!): String!
-  
+
   # User related mutations
   updateUser(input: UpdateUserInput!): User!
 }
@@ -48,7 +48,6 @@ type TaskRun {
   rootTaskRunId: ID!
   # For UI convenience - computed fields
   children: [TaskRun!]
-  isWorkflowRun: Boolean
   # For compatibility with client code
   tasks: [TaskRun!]
   workflowId: ID
@@ -114,14 +113,14 @@ type ReturnMapping {
 type TaskConfig {
   id: String!
   type: String!
-  inputs: JSON!  # Map of parameter names to ParameterInput (JSON for simplicity)
+  inputs: JSON! # Map of parameter names to ParameterInput (JSON for simplicity)
 }
 
 type WorkflowConfig {
   id: String!
-  args: JSON!  # Map of argument names to ArgumentDefinition
+  args: JSON! # Map of argument names to ArgumentDefinition
   tasks: [TaskConfig!]!
-  returns: JSON!  # Map of return names to ReturnMapping
+  returns: JSON! # Map of return names to ReturnMapping
 }
 
 type Workflow {
@@ -150,14 +149,14 @@ input ReturnMappingInput {
 input TaskConfigInput {
   id: String!
   type: String!
-  inputs: JSON!  # Map of parameter names to ParameterInput
+  inputs: JSON! # Map of parameter names to ParameterInput
 }
 
 input WorkflowConfigInput {
   id: String
-  args: JSON!  # Map of argument names to ArgumentDefinition
+  args: JSON! # Map of argument names to ArgumentDefinition
   tasks: [TaskConfigInput!]!
-  returns: JSON!  # Map of return names to ReturnMapping
+  returns: JSON! # Map of return names to ReturnMapping
 }
 
 input CreateWorkflowInput {

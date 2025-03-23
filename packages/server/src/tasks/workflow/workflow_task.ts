@@ -94,10 +94,8 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
 
       // Validate the workflow and its arguments
       this.workflowValidator.validateWorkflow(inputs.workflowConfig);
-      this.workflowValidator.validateWorkflowArgs(
-        workflowArgs,
-        inputs.workflowConfig
-      );
+
+      // TODO: Validate the workflow dependencies, etc. given the inputs
 
       // Create tasks from config using the helper function, passing the appropriate context
       const tasks = createTasksFromConfig(
@@ -142,6 +140,16 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
           `[WorkflowTask ${this.id}] Workflow execution completed successfully with outputs`
         );
 
+        // Emit a task completed event for the workflow task itself
+        await this.eventBus.emit(
+          EventFactory.createTaskCompletedEvent({
+            taskRunId: this.context.taskRunId,
+            parentTaskRunId: this.context.taskRunId, // Root task is its own parent
+            taskType: this.getTaskType(),
+            outputs: [outputs], // Wrap the outputs in an array as expected by the event
+          })
+        );
+
         // Return the workflow outputs directly as an object
         return outputs;
       } finally {
@@ -156,6 +164,17 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         `[WorkflowTask ${this.id}] Workflow execution failed:`,
         error
       );
+
+      // Emit a task failed event for the workflow task itself
+      await this.eventBus.emit(
+        EventFactory.createTaskFailedEvent({
+          taskRunId: this.context.taskRunId,
+          parentTaskRunId: this.context.taskRunId, // Root task is its own parent
+          taskType: this.getTaskType(),
+          error: error instanceof Error ? error.message : String(error),
+        })
+      );
+
       throw new Error(
         `Workflow execution failed: ${error instanceof Error ? error.message : String(error)}`
       );

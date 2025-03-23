@@ -1,21 +1,14 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
-import {
-  TaskType,
-  ParameterInput,
-  WorkflowConfig,
-} from "../../../../shared/types";
-import {
-  valueSchema,
-  workflowConfigSchema,
-  parameterInputSchema,
-} from "../../workflows/validation/workflow_schema";
+import { TaskType, WorkflowConfig } from "../../../../shared/types";
+import { workflowConfigSchema } from "../../workflows/validation/workflow_schema";
+import { taskInputSchema } from "../../workflows/validation/reference_schema";
 
 // Schema for workflow task input values
 export const workflowTaskInputSchema = z
   .object({
-    workflowConfig: parameterInputSchema,
-    inputs: parameterInputSchema,
+    workflowConfig: taskInputSchema,
+    inputs: taskInputSchema,
   })
   .strict();
 

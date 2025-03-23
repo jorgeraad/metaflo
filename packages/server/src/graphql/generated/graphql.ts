@@ -35,17 +35,11 @@ export type CreateWorkflowInput = {
 
 export type Mutation = {
   __typename?: 'Mutation';
-  convertToLegacyFormat: Workflow;
   createWorkflow: Workflow;
   deleteWorkflow: Scalars['Boolean']['output'];
   runWorkflow: Scalars['String']['output'];
   updateUser: User;
   updateWorkflow: Workflow;
-};
-
-
-export type MutationConvertToLegacyFormatArgs = {
-  id: Scalars['ID']['input'];
 };
 
 
@@ -76,11 +70,6 @@ export type MutationUpdateWorkflowArgs = {
 };
 
 export type ParameterInput = ParameterReference | ParameterValue;
-
-export type ParameterInputUnion = {
-  parameterReference?: InputMaybe<ParameterReferenceInput>;
-  parameterValue?: InputMaybe<ParameterValueInput>;
-};
 
 export type ParameterReference = {
   __typename?: 'ParameterReference';
@@ -174,7 +163,6 @@ export type TaskRun = {
   completedAt?: Maybe<Scalars['String']['output']>;
   error?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
-  isWorkflowRun?: Maybe<Scalars['Boolean']['output']>;
   output?: Maybe<Scalars['JSON']['output']>;
   parentTaskRunId?: Maybe<Scalars['ID']['output']>;
   rootTaskRunId: Scalars['ID']['output'];
@@ -338,7 +326,6 @@ export type ResolversTypes = ResolversObject<{
   JSON: ResolverTypeWrapper<Scalars['JSON']['output']>;
   Mutation: ResolverTypeWrapper<{}>;
   ParameterInput: ResolverTypeWrapper<ResolversUnionTypes<ResolversTypes>['ParameterInput']>;
-  ParameterInputUnion: ParameterInputUnion;
   ParameterReference: ResolverTypeWrapper<ParameterReference>;
   ParameterReferenceInput: ParameterReferenceInput;
   ParameterValue: ResolverTypeWrapper<ParameterValue>;
@@ -370,7 +357,6 @@ export type ResolversParentTypes = ResolversObject<{
   JSON: Scalars['JSON']['output'];
   Mutation: {};
   ParameterInput: ResolversUnionTypes<ResolversParentTypes>['ParameterInput'];
-  ParameterInputUnion: ParameterInputUnion;
   ParameterReference: ParameterReference;
   ParameterReferenceInput: ParameterReferenceInput;
   ParameterValue: ParameterValue;
@@ -401,7 +387,6 @@ export interface JsonScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes
 }
 
 export type MutationResolvers<ContextType = Context, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = ResolversObject<{
-  convertToLegacyFormat?: Resolver<ResolversTypes['Workflow'], ParentType, ContextType, RequireFields<MutationConvertToLegacyFormatArgs, 'id'>>;
   createWorkflow?: Resolver<ResolversTypes['Workflow'], ParentType, ContextType, RequireFields<MutationCreateWorkflowArgs, 'input'>>;
   deleteWorkflow?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteWorkflowArgs, 'id'>>;
   runWorkflow?: Resolver<ResolversTypes['String'], ParentType, ContextType, RequireFields<MutationRunWorkflowArgs, 'id' | 'inputs'>>;
@@ -453,7 +438,6 @@ export type TaskRunResolvers<ContextType = Context, ParentType extends Resolvers
   completedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   error?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
-  isWorkflowRun?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
   output?: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
   parentTaskRunId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
   rootTaskRunId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;

@@ -35,17 +35,11 @@ export type CreateWorkflowInput = {
 
 export type Mutation = {
   __typename?: 'Mutation';
-  convertToLegacyFormat: Workflow;
   createWorkflow: Workflow;
   deleteWorkflow: Scalars['Boolean']['output'];
   runWorkflow: Scalars['String']['output'];
   updateUser: User;
   updateWorkflow: Workflow;
-};
-
-
-export type MutationConvertToLegacyFormatArgs = {
-  id: Scalars['ID']['input'];
 };
 
 
@@ -76,11 +70,6 @@ export type MutationUpdateWorkflowArgs = {
 };
 
 export type ParameterInput = ParameterReference | ParameterValue;
-
-export type ParameterInputUnion = {
-  parameterReference?: InputMaybe<ParameterReferenceInput>;
-  parameterValue?: InputMaybe<ParameterValueInput>;
-};
 
 export type ParameterReference = {
   __typename?: 'ParameterReference';
@@ -174,7 +163,6 @@ export type TaskRun = {
   completedAt?: Maybe<Scalars['String']['output']>;
   error?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
-  isWorkflowRun?: Maybe<Scalars['Boolean']['output']>;
   output?: Maybe<Scalars['JSON']['output']>;
   parentTaskRunId?: Maybe<Scalars['ID']['output']>;
   rootTaskRunId: Scalars['ID']['output'];
@@ -274,7 +262,7 @@ export type GetWorkflowRunsQueryVariables = Exact<{
 }>;
 
 
-export type GetWorkflowRunsQuery = { __typename?: 'Query', workflowRuns: Array<{ __typename?: 'TaskRun', id: string, taskId: string, taskType: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null, isWorkflowRun?: boolean | null }> };
+export type GetWorkflowRunsQuery = { __typename?: 'Query', workflowRuns: Array<{ __typename?: 'TaskRun', id: string, taskId: string, taskType: string, status: TaskStatus, startedAt?: string | null, completedAt?: string | null }> };
 
 export type GetWorkflowRunQueryVariables = Exact<{
   workflowId: Scalars['ID']['input'];
@@ -428,7 +416,6 @@ export const GetWorkflowRunsDocument = gql`
     status
     startedAt
     completedAt
-    isWorkflowRun
   }
 }
     `;

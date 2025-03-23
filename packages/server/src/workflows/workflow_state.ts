@@ -83,47 +83,99 @@ export class WorkflowState {
     this.taskDependencies.clear();
     this.readyTasks.clear();
 
+    // Create a map from task ID to task run ID for easier lookups
+    const taskIdToRunId = new Map<string, string>();
+    for (const [taskRunId, task] of this.pendingTasks.entries()) {
+      taskIdToRunId.set(task.id, taskRunId);
+    }
+
+    // Log task ID mapping for debugging
+    console.log(
+      `Task ID to Run ID mapping: ${JSON.stringify(Array.from(taskIdToRunId.entries()))}`
+    );
+
     // Analyze each task's input references to build dependency graph
-    for (const [taskId, task] of this.pendingTasks.entries()) {
-      const dependencies = extractTaskDependencies(task.inputs);
-      this.taskDependencies.set(taskId, dependencies);
+    for (const [taskRunId, task] of this.pendingTasks.entries()) {
+      console.log(
+        `Analyzing dependencies for task ${task.id} (run ID: ${taskRunId})`
+      );
+      const dependencyTaskIds = extractTaskDependencies(task.inputs);
+      console.log(
+        `Raw dependencies for task ${task.id}: ${Array.from(dependencyTaskIds).join(", ")}`
+      );
+
+      // Convert task IDs to task run IDs for tracking
+      const dependencyRunIds = new Set<string>();
+      for (const depTaskId of dependencyTaskIds) {
+        const depRunId = taskIdToRunId.get(depTaskId);
+        if (depRunId) {
+          dependencyRunIds.add(depRunId);
+        } else {
+          console.warn(
+            `Warning: Dependency task ID ${depTaskId} has no corresponding run ID`
+          );
+        }
+      }
+
+      this.taskDependencies.set(taskRunId, dependencyRunIds);
+      console.log(
+        `Mapped dependencies for task ${task.id}: ${Array.from(dependencyRunIds).join(", ")}`
+      );
     }
 
     // Find initially ready tasks (those with only args dependencies or no dependencies)
     this.updateReadyTasks();
+
+    // Log ready tasks for debugging
+    const readyTaskInfo = Array.from(this.readyTasks).map((runId) => {
+      const task = this.pendingTasks.get(runId);
+      return task ? `${task.id} (${runId})` : runId;
+    });
+    console.log(`Initially ready tasks: ${readyTaskInfo.join(", ")}`);
   }
 
   /**
    * Updates the set of ready tasks based on current task states and dependencies
    */
   private updateReadyTasks(): void {
-    for (const [taskId, task] of this.pendingTasks.entries()) {
-      if (!this.runningTasks.has(taskId) && this.isTaskReady(taskId)) {
-        this.readyTasks.add(taskId);
+    // Clear the ready tasks set
+    this.readyTasks.clear();
+
+    for (const [taskRunId, task] of this.pendingTasks.entries()) {
+      if (!this.runningTasks.has(taskRunId) && this.isTaskReady(taskRunId)) {
+        this.readyTasks.add(taskRunId);
+        console.log(`Task marked as ready: ${task.id} (${taskRunId})`);
+      } else {
+        console.log(`Task not ready: ${task.id} (${taskRunId})`);
       }
     }
   }
 
   /**
    * Checks if a task is ready to run (all dependencies satisfied)
-   * @param taskId ID of the task to check
+   * @param taskRunId ID of the task to check
    * @returns True if the task is ready to run
    */
-  private isTaskReady(taskId: string): boolean {
-    const dependencies = this.taskDependencies.get(taskId) || new Set();
+  private isTaskReady(taskRunId: string): boolean {
+    const dependencies = this.taskDependencies.get(taskRunId) || new Set();
 
-    for (const depTaskId of dependencies) {
-      // Find the full task run ID for this task ID
-      const fullTaskId = Array.from(this.pendingTasks.keys()).find(
-        (id) => this.pendingTasks.get(id)?.id === depTaskId
-      );
+    if (dependencies.size === 0) {
+      console.log(`Task ${taskRunId} has no dependencies, marking as ready`);
+      return true;
+    }
 
-      // If any dependency is not completed, task is not ready
-      if (fullTaskId && !this.completedTasks.has(fullTaskId)) {
+    // Check if all dependencies are completed
+    for (const depRunId of dependencies) {
+      if (!this.completedTasks.has(depRunId)) {
+        const depTask = this.pendingTasks.get(depRunId);
+        console.log(
+          `Task ${taskRunId} is blocked by incomplete dependency: ${depTask?.id || depRunId}`
+        );
         return false;
       }
     }
 
+    console.log(`All dependencies satisfied for task ${taskRunId}`);
     return true;
   }
 
@@ -154,19 +206,32 @@ export class WorkflowState {
       throw new Error(`Task ${taskId} not found`);
     }
 
-    // Use outputs directly
-    const outputRecord = outputs;
+    console.log(
+      `Completing task ${task.id} (${taskId}) with outputs: ${JSON.stringify(Object.keys(outputs))}`
+    );
 
     // Store task outputs for reference resolution
-    this.taskOutputs.set(task.id, outputRecord);
+    this.taskOutputs.set(task.id, outputs);
+    console.log(`Stored outputs for task ID ${task.id}`);
 
     // Update task state
     this.completedTasks.add(taskId);
     this.runningTasks.delete(taskId);
     this.pendingTasks.delete(taskId);
 
+    console.log(`Task state updated: ${task.id} (${taskId}) is now completed`);
+
     // Update ready tasks based on completed dependencies
     this.updateReadyTasks();
+
+    // Log the updated ready tasks
+    const readyTaskInfo = Array.from(this.readyTasks).map((runId) => {
+      const t = this.pendingTasks.get(runId);
+      return t ? `${t.id} (${runId})` : runId;
+    });
+    console.log(
+      `Ready tasks after completion: ${readyTaskInfo.join(", ") || "none"}`
+    );
   }
 
   /**

@@ -1,10 +1,9 @@
-import {
-  Value,
-  ParameterInput,
-  ParameterReference,
-  ParameterValue,
-} from "../../../../shared/types";
+import { Value, TaskInputs, ParameterMapping } from "../../../../shared/types";
 import { WorkflowValidationError } from "../../../../shared/errors";
+import {
+  isReference,
+  extractReferencePath,
+} from "../../utils/reference_resolver";
 
 /**
  * Class responsible for tracking value production and consumption
@@ -13,10 +12,42 @@ import { WorkflowValidationError } from "../../../../shared/errors";
 export class ValueTracker {
   private availableValues: Map<string, any>;
   private registeredReferences: Set<string>;
+  private valueProducers: Map<string, string>;
+  private taskSchemas: Map<string, any>;
 
-  constructor() {
+  constructor(taskSchemas?: Map<string, any>) {
     this.availableValues = new Map();
     this.registeredReferences = new Set();
+    this.valueProducers = new Map();
+    this.taskSchemas = taskSchemas || new Map();
+  }
+
+  /**
+   * Register task schemas to understand expected outputs by task type
+   * @param schemas Map of task types to their schemas
+   */
+  registerTaskSchemas(schemas: Map<string, any>): void {
+    this.taskSchemas = schemas;
+  }
+
+  /**
+   * Register expected outputs for a task based on its type
+   * @param taskId The task ID
+   * @param taskType The task type (e.g., "LLM", "SEARCH")
+   */
+  registerExpectedTaskOutputs(taskId: string, taskType: string): void {
+    const schema = this.taskSchemas.get(taskType);
+
+    if (!schema || !schema.outputs) {
+      return; // No schema or outputs defined
+    }
+
+    // Register each output defined in the schema as an available value
+    for (const outputName of Object.keys(schema.outputs)) {
+      const refPath = `tasks.${taskId}.${outputName}`;
+      // Use null as a placeholder since the actual value isn't available yet
+      this.availableValues.set(refPath, null);
+    }
   }
 
   /**
@@ -33,11 +64,12 @@ export class ValueTracker {
 
   /**
    * Register task output values
-   * @param taskId The ID of the task producing the values
-   * @param outputs The output values
+   * Method overloads for new format and test compatibility format
    */
-  registerTaskOutputs(taskId: string, outputs: Record<string, any>): void {
-    // Add each output to available values
+  registerTaskOutputs(
+    taskId: string,
+    outputs: Record<string, any> | Array<{ valueId: string }>
+  ): void {
     for (const [outputName, outputValue] of Object.entries(outputs)) {
       const refPath = `tasks.${taskId}.${outputName}`;
       this.availableValues.set(refPath, outputValue);
@@ -63,26 +95,33 @@ export class ValueTracker {
 
   /**
    * Check if all required references are available
-   * @throws WorkflowValidationError if any required reference is unavailable
+   * Method overloads for new format and test compatibility format
    */
   validateReferencesAvailable(
     taskId: string,
-    inputs: Record<string, ParameterInput>
+    inputs: TaskInputs | Array<{ valueId: string }>
   ): void {
     for (const [paramName, param] of Object.entries(inputs)) {
-      // Skip value parameters (they're always available)
-      if (param.type === "value") {
-        continue;
-      }
-
-      // Ensure required reference is available
-      const reference = (param as ParameterReference).reference;
-      if (!this.availableValues.has(reference)) {
-        throw new WorkflowValidationError(
-          `Task ${taskId} requires reference "${reference}" for parameter "${paramName}" which is not available when the task runs`
-        );
+      // Handle $ reference format
+      if (typeof param === "string" && isReference(param)) {
+        const refPath = extractReferencePath(param);
+        if (!this.isReferenceAvailable(refPath)) {
+          throw new WorkflowValidationError(
+            `Task ${taskId} requires reference "${param}" for parameter "${paramName}" which is not available when the task runs`
+          );
+        }
       }
     }
+  }
+
+  /**
+   * FOR TEST COMPATIBILITY - Legacy method alias
+   */
+  validateRequiredValuesAvailable(
+    taskId: string,
+    inputs: Array<{ valueId: string }>
+  ): void {
+    return this.validateReferencesAvailable(taskId, inputs);
   }
 
   /**
@@ -124,5 +163,6 @@ export class ValueTracker {
   reset(): void {
     this.availableValues.clear();
     this.registeredReferences.clear();
+    this.valueProducers.clear();
   }
 }

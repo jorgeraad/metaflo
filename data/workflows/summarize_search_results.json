@@ -18,7 +18,9 @@
       "type": "LLM",
       "inputs": {
         "mainQuery": "Please provide a concise summary of the following search results, highlighting the key points and common themes:",
-        "contextSearchResults": "$tasks.search-execution.searchResults"
+        "context": {
+          "searchResults": "$tasks.search-execution.searchResults"
+        }
       }
     }
   ],

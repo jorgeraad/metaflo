@@ -1,7 +1,7 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
 import { TaskType } from "../../../../shared/types";
-import { parameterInputSchema } from "../../workflows/validation/workflow_schema";
+import { taskInputSchema } from "../../workflows/validation/reference_schema";
 
 // Search result data structure
 export const searchResultValueSchema = z.array(
@@ -16,10 +16,10 @@ export const searchResultValueSchema = z.array(
 // Input schemas
 export const searchTaskInputSchema = z.object({
   // Required query parameter
-  searchQuery: parameterInputSchema,
+  searchQuery: taskInputSchema,
 
   // Optional limit parameter
-  limit: parameterInputSchema.optional(),
+  limit: taskInputSchema.optional(),
 });
 
 // Runtime input schema for resolved values

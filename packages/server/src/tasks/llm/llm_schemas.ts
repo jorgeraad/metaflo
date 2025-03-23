@@ -1,11 +1,7 @@
 import { z } from "zod";
 import TaskRegistry from "../task_registry";
 import { TaskType } from "../../../../shared/types";
-import {
-  parameterInputSchema,
-  parameterReferenceSchema,
-  parameterValueSchema,
-} from "../../workflows/validation/workflow_schema";
+import { taskInputSchema } from "../../workflows/validation/reference_schema";
 
 // Type definitions will be defined after the schemas
 
@@ -13,13 +9,13 @@ import {
 export const llmTaskInputSchema = z
   .object({
     // Main query or instruction for the LLM
-    mainQuery: parameterInputSchema.optional(),
+    mainQuery: taskInputSchema.optional(),
 
     // Content to process
-    content: parameterInputSchema.optional(),
+    content: taskInputSchema.optional(),
 
     // Optional model parameters
-    options: parameterInputSchema.optional(),
+    options: taskInputSchema.optional(),
   })
   .refine(
     (data) => data.mainQuery !== undefined || data.content !== undefined,

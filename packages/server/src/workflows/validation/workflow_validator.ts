@@ -1,13 +1,16 @@
 import {
   WorkflowConfig,
-  ParameterInput,
-  ParameterReference,
   TaskConfig,
   ReturnMapping,
 } from "../../../../shared/types";
 import { WorkflowValidationError } from "../../../../shared/errors";
 import { WorkflowStructureValidator } from "./workflow_structure_validator";
 import { workflowConfigSchema } from "./workflow_schema";
+import {
+  isReference,
+  extractReferencePath,
+  parseReference,
+} from "../../utils/reference_resolver";
 /**
  * Class responsible for validating workflow configurations.
  * This validator is shared between client and server to ensure consistent validation.
@@ -22,11 +25,8 @@ export class WorkflowValidator {
   /**
    * Validate a workflow configuration.
    * Throws WorkflowValidationError if the configuration is invalid.
-   *
-   * This method validates reference-based workflow formats only.
    */
   validateWorkflow(config: unknown) {
-    // Handle reference-based workflow validation
     this.validateReferenceWorkflowConfig(config as WorkflowConfig);
   }
 
@@ -74,13 +74,13 @@ export class WorkflowValidator {
         }
       } else if (ref.startsWith("tasks.")) {
         const parts = ref.substring(6).split(".");
-        if (parts.length !== 2) {
+        if (parts.length < 2) {
           throw new WorkflowValidationError(
             `${context}: Invalid task reference format "${ref}". Expected format: "tasks.taskId.outputName"`
           );
         }
 
-        const [taskId, outputName] = parts;
+        const [taskId] = parts;
         if (!taskIds.has(taskId)) {
           throw new WorkflowValidationError(
             `${context}: Reference to undefined task "${taskId}"`
@@ -100,30 +100,25 @@ export class WorkflowValidator {
     // Check all task input references
     for (const task of tasks) {
       for (const [paramName, param] of Object.entries(task.inputs)) {
-        if ("type" in param && param.type === "reference") {
+        // Handle $ reference format
+        if (typeof param === "string" && isReference(param)) {
+          const refPath = extractReferencePath(param);
           validateReferenceString(
-            (param as ParameterReference).reference,
+            refPath,
             `Task "${task.id}" input "${paramName}"`
           );
         }
       }
     }
-
-    // Check all return references
-    for (const [returnName, returnDef] of Object.entries(config.returns)) {
-      validateReferenceString(
-        (returnDef as ReturnMapping).reference,
-        `Workflow return "${returnName}"`
-      );
-    }
   }
 
   /**
-   * Validate the task dependency graph for a workflow
+   * Validate dependency graph for a workflow
    */
   private validateDependencyGraph(config: WorkflowConfig): void {
-    // Use the structure validator to validate the workflow structure
-    this.structureValidator.validateReferenceBasedWorkflowStructure(config);
+    // Validate structure (cycles, dependencies)
+    this.structureValidator.validateUniqueTaskIds(config);
+    this.structureValidator.validateWorkflowStructure(config);
   }
 
   /**
@@ -140,38 +135,16 @@ export class WorkflowValidator {
         );
       }
 
-      // Check that all parameters have proper type discriminators
+      // Check that all parameters have proper format
       for (const [paramName, param] of Object.entries(task.inputs)) {
-        if (!param || typeof param !== "object") {
-          throw new WorkflowValidationError(
-            `Task "${task.id}" parameter "${paramName}" must be an object`
-          );
+        // String values are already validated in validateReferences if they're references
+        if (typeof param === "string") {
+          continue;
         }
 
-        if (!("type" in param)) {
+        if (param === null) {
           throw new WorkflowValidationError(
-            `Task "${task.id}" parameter "${paramName}" is missing the 'type' property`
-          );
-        }
-
-        if ((param as ParameterInput).type === "reference") {
-          if (!("reference" in param)) {
-            throw new WorkflowValidationError(
-              `Task "${task.id}" parameter "${paramName}" is a reference but missing the 'reference' property`
-            );
-          }
-        } else if ((param as ParameterInput).type === "value") {
-          if (!("value" in param)) {
-            throw new WorkflowValidationError(
-              `Task "${task.id}" parameter "${paramName}" is a value but missing the 'value' property`
-            );
-          }
-
-          // Validate the value based on task type and parameter name
-          // This is where we'd add task-specific validation in the future
-        } else {
-          throw new WorkflowValidationError(
-            `Task "${task.id}" parameter "${paramName}" has invalid type: ${(param as any).type}`
+            `Task "${task.id}" parameter "${paramName}" cannot be null`
           );
         }
       }
@@ -179,30 +152,24 @@ export class WorkflowValidator {
   }
 
   /**
-   * Validate workflow inputs for a workflow
-   * @param workflowArgs The workflow arguments provided at runtime
-   * @param config The workflow configuration
+   * Validate a workflow instance with concrete arguments
    */
-  validateWorkflowArgs(
-    workflowArgs: Record<string, any>,
-    config: WorkflowConfig
+  validateWorkflowInstance(
+    config: WorkflowConfig,
+    args: Record<string, any>
   ): void {
-    // Check for required arguments
-    for (const [argName, argDef] of Object.entries(config.args)) {
-      if (!(argName in workflowArgs)) {
-        throw new WorkflowValidationError(
-          `Missing required workflow argument: ${argName}`
-        );
-      }
+    // Validate that all required args are provided
+    const missingArgs = Object.keys(config.args).filter(
+      (argName) => !(argName in args)
+    );
+
+    if (missingArgs.length > 0) {
+      throw new WorkflowValidationError(
+        `Missing required arguments: ${missingArgs.join(", ")}`
+      );
     }
 
-    // Check for extra arguments
-    for (const argName of Object.keys(workflowArgs)) {
-      if (!(argName in config.args)) {
-        throw new WorkflowValidationError(
-          `Unknown workflow argument: ${argName}`
-        );
-      }
-    }
+    // Validate execution order with concrete arguments
+    this.structureValidator.validateExecutionOrder(config, args);
   }
 }

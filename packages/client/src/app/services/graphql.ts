@@ -55,7 +55,6 @@ export const GET_WORKFLOW_RUNS = gql`
       status
       startedAt
       completedAt
-      isWorkflowRun
     }
   }
 `;

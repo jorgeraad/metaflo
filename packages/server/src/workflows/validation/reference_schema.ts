@@ -1,66 +1,52 @@
 import { z } from "zod";
-import { 
-  ParameterReference, 
-  ParameterValue, 
-  ParameterInput,
+import {
   ArgumentDefinition,
   TaskInputs,
-  ReturnMapping
+  ReturnMapping,
 } from "../../../../shared/types";
+import { isReference } from "../../utils/reference_resolver";
 
 /**
- * Schema for parameter references
+ * Schema for string-based task inputs (could be a direct value or a reference)
  */
-export const referenceSchema = z.object({
-  type: z.literal('reference'),
-  reference: z
-    .string()
-    .regex(/^(args|tasks)\.[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)*$/, {
-      message: "Reference must be in format 'args.name' or 'tasks.taskId.outputName'"
-    }),
-}).strict();
-
-/**
- * Schema for parameter values
- */
-export const parameterValueSchema = z.object({
-  type: z.literal('value'),
-  value: z.any().optional().refine(val => val !== undefined, {
-    message: "Value must be defined"
-  }),
-}).strict();
-
-/**
- * Schema for parameter inputs (union of reference and value)
- */
-export const parameterInputSchema = z.union([
-  referenceSchema,
-  parameterValueSchema,
-]);
+export const taskInputSchema = z.preprocess(
+  (val) => {
+    // Validate that the input is a string or a literal value
+    return val;
+  },
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.array(z.any()),
+    z.record(z.any()),
+  ])
+);
 
 /**
  * Schema for workflow argument definitions
  */
-export const argDefinitionSchema = z.object({
-  description: z.string(),
-}).strict();
+export const argDefinitionSchema = z
+  .object({
+    description: z.string(),
+  })
+  .strict();
 
 /**
  * Schema for task inputs (map of parameter name to input)
  */
-export const taskInputsSchema = z.record(
-  z.string(),
-  parameterInputSchema
-);
+export const taskInputsSchema = z.record(z.string(), taskInputSchema);
 
 /**
  * Schema for workflow return mappings
  */
-export const returnMappingSchema = z.object({
-  description: z.string(),
-  reference: z
-    .string()
-    .regex(/^tasks\.[a-zA-Z0-9_]+\.[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)*$/, {
-      message: "Return reference must be in format 'tasks.taskId.outputName'"
+export const returnMappingSchema = z
+  .object({
+    description: z.string(),
+    reference: z.string().refine((val) => isReference(val), {
+      message:
+        "Return reference must start with $ (e.g., $tasks.taskId.outputName)",
     }),
-}).strict();
+  })
+  .strict();
