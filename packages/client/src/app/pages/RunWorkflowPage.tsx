@@ -10,7 +10,6 @@ import LoadingState from '../components/LoadingState';
 import { TextArea } from '../components/FormControls';
 import { GET_WORKFLOW } from '../services/graphql';
 import { workflowService } from '../services/workflowService';
-import { ParameterMapping } from '../../../../shared/types';
 import './RunWorkflowPage.css';
 
 type RunWorkflowParams = {
@@ -28,27 +27,27 @@ const RunWorkflowPage = ({ params }: { params: RunWorkflowParams }) => {
         variables: { id: workflowId }
     });
 
-    const handleInputChange = (valueId: string, description: string, value: string) => {
+    const handleInputChange = (argName: string, value: string) => {
         setError(null); // Clear any existing errors
         setRawInputs(prev => ({
             ...prev,
-            [valueId]: value
+            [argName]: value
         }));
     };
 
     const parseInputValues = () => {
         const parsedValues: Record<string, any> = {};
 
-        Object.entries(rawInputs).forEach(([valueId, value]) => {
+        Object.entries(rawInputs).forEach(([argName, value]) => {
             try {
                 const trimmedValue = value.trim();
                 if (trimmedValue.startsWith('{') || trimmedValue.startsWith('[')) {
-                    parsedValues[valueId] = JSON.parse(trimmedValue);
+                    parsedValues[argName] = JSON.parse(trimmedValue);
                 } else {
-                    parsedValues[valueId] = trimmedValue;
+                    parsedValues[argName] = trimmedValue;
                 }
             } catch (e) {
-                parsedValues[valueId] = value;
+                parsedValues[argName] = value;
             }
         });
 
@@ -59,19 +58,13 @@ const RunWorkflowPage = ({ params }: { params: RunWorkflowParams }) => {
         setError(null);
         setIsRunning(true);
         try {
-            const parsedValues = parseInputValues();
-            const workflowInputs = workflow.workflowConfig.inputs
-                .filter((input: ParameterMapping) => parsedValues[input.valueId] !== undefined)
-                .map((input: ParameterMapping) => ({
-                    metadata: {
-                        id: input.valueId,
-                        description: input.description
-                    },
-                    value: parsedValues[input.valueId]
-                }));
-
-            const workflowRunId = await workflowService.runWorkflow(workflowId, workflowInputs);
-            // Redirect to run details page using the returned task run ID
+            // Parse the input values
+            const parsedInputs = parseInputValues();
+            
+            // Run the workflow with direct argument values (no longer using Value objects)
+            const workflowRunId = await workflowService.runWorkflow(workflowId, parsedInputs);
+            
+            // Redirect to run details page
             router.push(`/workflows/${workflowId}/runs/${workflowRunId}`);
         } catch (err: any) {
             const errorMessage = err.message || 'An unexpected error occurred';
@@ -91,7 +84,7 @@ const RunWorkflowPage = ({ params }: { params: RunWorkflowParams }) => {
     if (!data?.workflow) return <div>Workflow not found</div>;
 
     const { workflow } = data;
-    const { inputs = [] } = workflow.workflowConfig;
+    const workflowArgs = workflow.workflowConfig.args || {};
 
     return (
         <PageLayout
@@ -123,23 +116,23 @@ const RunWorkflowPage = ({ params }: { params: RunWorkflowParams }) => {
                         {error}
                     </div>
                 )}
-                {inputs.length === 0 ? (
+                {Object.keys(workflowArgs).length === 0 ? (
                     <p>This workflow has no input parameters</p>
                 ) : (
                     <div className="input-parameters">
-                        {inputs.map((input: ParameterMapping) => (
-                            <div key={input.valueId} className="parameter-input">
+                        {Object.entries(workflowArgs).map(([argName, argDef]: [string, any]) => (
+                            <div key={argName} className="parameter-input">
                                 <TextArea
-                                    label={input.parameterName}
-                                    value={rawInputs[input.valueId] || ''}
-                                    onChange={(e) => handleInputChange(input.valueId, input.description, e.target.value)}
+                                    label={argName}
+                                    value={rawInputs[argName] || ''}
+                                    onChange={(e) => handleInputChange(argName, e.target.value)}
                                     placeholder="Enter value (JSON format if required)"
                                     rows={4}
                                     disabled={isRunning}
                                 />
-                                {input.description && (
+                                {argDef.description && (
                                     <span className="parameter-description">
-                                        {input.description}
+                                        {argDef.description}
                                     </span>
                                 )}
                             </div>

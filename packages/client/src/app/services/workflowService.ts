@@ -1,5 +1,5 @@
 import { ApolloClient, InMemoryCache } from "@apollo/client";
-import { Workflow, TaskRun, Value } from "../types";
+import { Workflow, TaskRun } from "../types";
 import {
   GET_WORKFLOWS,
   GET_WORKFLOW,
@@ -80,7 +80,7 @@ export const workflowService = {
     return data.workflowRun;
   },
 
-  async runWorkflow(workflowId: string, inputs?: Value[]): Promise<string> {
+  async runWorkflow(workflowId: string, inputs: Record<string, any> = {}): Promise<string> {
     const { data } = await client.mutate({
       mutation: RUN_WORKFLOW,
       variables: { id: workflowId, inputs },

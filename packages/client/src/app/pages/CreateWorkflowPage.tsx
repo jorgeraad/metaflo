@@ -11,9 +11,10 @@ const CreateWorkflowPage = () => {
     const router = useRouter();
     const [editorMode, setEditorMode] = useState<'visual' | 'json'>('json');
     const [jsonConfig, setJsonConfig] = useState(JSON.stringify({
-        inputs: [],
-        outputs: [],
-        tasks: []
+        id: `workflow_${Date.now()}`,
+        args: {},
+        tasks: [],
+        returns: {}
     }, null, 2));
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
@@ -26,17 +27,40 @@ const CreateWorkflowPage = () => {
         }
 
         try {
+            // Parse JSON if in JSON editor mode
+            let workflowConfig;
+            if (editorMode === 'json') {
+                try {
+                    workflowConfig = JSON.parse(jsonConfig);
+                } catch (err) {
+                    alert('Invalid JSON configuration. Please check your syntax.');
+                    return;
+                }
+            } else {
+                // Default empty workflow in reference-based format
+                workflowConfig = {
+                    id: `workflow_${Date.now()}`,
+                    args: {},
+                    tasks: [],
+                    returns: {}
+                };
+            }
+            
+            // Validate the workflow configuration format
+            const { validateWorkflowConfig } = await import('../utils/formUtils');
+            const validationErrors = validateWorkflowConfig(workflowConfig);
+            
+            if (validationErrors.length > 0) {
+                alert(`Workflow configuration has errors:\n${validationErrors.join('\n')}`);
+                return;
+            }
+            
             setSaving(true);
-            const baseJson = editorMode === 'json' ? JSON.parse(jsonConfig) : {
-                inputs: [],
-                outputs: [],
-                tasks: []
-            };
 
             const workflow = await workflowService.create({
                 name,
                 description,
-                workflowConfig: baseJson,
+                workflowConfig: workflowConfig,
             });
 
             router.push(`/workflows/${workflow.id}`);
