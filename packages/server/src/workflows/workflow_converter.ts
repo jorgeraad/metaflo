@@ -1,6 +1,5 @@
 import { 
   TaskType, 
-  ParameterMapping, 
   TaskConfig, 
   WorkflowConfig,
   ParameterReference,
@@ -111,7 +110,9 @@ export function convertLegacyWorkflow(
 
 /**
  * Converts a new reference-based workflow configuration back to the legacy format
- * (useful for backward compatibility during the migration period)
+ * 
+ * @deprecated This function is only maintained for backward compatibility during migration
+ * and will be removed when the migration to reference-based parameters is complete.
  * 
  * @param newWorkflow - The new workflow configuration using reference-based parameters
  * @returns A legacy workflow configuration using global value IDs

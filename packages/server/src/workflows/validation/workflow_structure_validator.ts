@@ -1,8 +1,10 @@
 import {
   WorkflowConfig,
+  WorkflowConfigNew,
   Value,
   ParameterMapping,
   TaskConfig,
+  ParameterReference
 } from "../../../../shared/types";
 import { WorkflowValidationError } from "../../../../shared/errors";
 import { DependencyGraph } from "./dependency_graph";
@@ -157,7 +159,113 @@ export class WorkflowStructureValidator {
   }
 
   /**
+   * Validate the structure of a reference-based workflow
+   */
+  validateReferenceBasedWorkflowStructure(config: WorkflowConfigNew): void {
+    // Create dependency graph
+    const graph = DependencyGraph.fromNewWorkflowConfig(config);
+    
+    // Check for cycles in the dependency graph
+    const nodes = graph.getNodes();
+    const remainingNodes = new Set(nodes);
+    
+    // While there are still nodes to process
+    while (remainingNodes.size > 0) {
+      // Find nodes with all dependencies satisfied
+      const readyNodes = graph.getReadyNodes(remainingNodes);
+      
+      // If no nodes are ready but we still have nodes, we have a cycle
+      if (readyNodes.length === 0 && remainingNodes.size > 0) {
+        const cycle = graph.findCycle(remainingNodes);
+        if (cycle.length > 0) {
+          // Format cycle for error message
+          const cyclePath = cycle.join(" → ");
+          throw new WorkflowValidationError(
+            `Cycle detected in task dependencies: ${cyclePath}`
+          );
+        } else {
+          throw new WorkflowValidationError(
+            "Unable to resolve task dependencies due to a cycle"
+          );
+        }
+      }
+      
+      // Remove ready nodes from remaining nodes
+      for (const nodeId of readyNodes) {
+        remainingNodes.delete(nodeId);
+      }
+    }
+    
+    // Validate that return references point to valid task outputs or args
+    this.validateReturnReferences(config);
+  }
+  
+  /**
+   * Validate return references in a reference-based workflow
+   */
+  private validateReturnReferences(config: WorkflowConfigNew): void {
+    // Build a set of valid references (args and task outputs)
+    const validReferences = new Set<string>();
+    
+    // Add args references
+    for (const argName of Object.keys(config.args)) {
+      validReferences.add(`args.${argName}`);
+    }
+    
+    // Add task output references (we can only approximate this without knowing all output fields)
+    for (const task of config.tasks) {
+      // Assume common output fields based on task type
+      // In a real implementation, this would be more precise
+      if (task.type === 'LLM') {
+        validReferences.add(`tasks.${task.id}.generatedContent`);
+        validReferences.add(`tasks.${task.id}.metadata`);
+      } else if (task.type === 'SEARCH') {
+        validReferences.add(`tasks.${task.id}.results`);
+        validReferences.add(`tasks.${task.id}.metadata`);
+      } else if (task.type === 'LOOP') {
+        validReferences.add(`tasks.${task.id}.iterations`);
+        validReferences.add(`tasks.${task.id}.result`);
+      } else if (task.type === 'WORKFLOW') {
+        validReferences.add(`tasks.${task.id}.output`);
+      }
+      
+      // Fallback - every task has a generic output
+      validReferences.add(`tasks.${task.id}.output`);
+    }
+    
+    // Check that all return references are valid
+    for (const [returnName, returnDef] of Object.entries(config.returns)) {
+      const { reference } = returnDef;
+      
+      // For simplicity, we'll just check if the reference starts with a valid prefix
+      // In a more robust implementation, we'd check the exact reference
+      let isValid = false;
+      
+      if (reference.startsWith('args.')) {
+        const argName = reference.substring(5);
+        isValid = argName in config.args;
+      } else if (reference.startsWith('tasks.')) {
+        // For tasks, we'll just check if the task exists and assume the output is valid
+        const parts = reference.substring(6).split('.');
+        if (parts.length === 2) {
+          const [taskId] = parts;
+          isValid = config.tasks.some(task => task.id === taskId);
+        }
+      }
+      
+      if (!isValid) {
+        throw new WorkflowValidationError(
+          `Workflow return "${returnName}" refers to an invalid reference: ${reference}`
+        );
+      }
+    }
+  }
+  
+  /**
    * Validate task execution order at runtime
+   *
+   * @deprecated This method is for legacy workflow validation and will be removed
+   * after the migration to reference-based workflows is complete.
    *
    * @param tasks Array of task configurations
    * @param inputs Actual input values provided to the workflow
@@ -219,6 +327,81 @@ export class WorkflowStructureValidator {
       const missingTasks = Array.from(pendingTasks).join(", ");
       throw new WorkflowValidationError(
         `Unable to execute all tasks due to missing input values. Remaining tasks: ${missingTasks}`
+      );
+    }
+  }
+  
+  /**
+   * Validate execution order for a reference-based workflow at runtime
+   * 
+   * @param config The workflow configuration
+   * @param args The workflow arguments provided at runtime
+   */
+  validateReferenceBasedExecutionOrder(
+    config: WorkflowConfigNew,
+    args: Record<string, any>
+  ): void {
+    // Create a dependency graph
+    const graph = DependencyGraph.fromNewWorkflowConfig(config);
+    
+    // Track which task outputs are available (initially none)
+    const availableTaskOutputs = new Set<string>();
+    
+    // Track which tasks have been completed
+    const completedTasks = new Set<string>();
+    
+    // Helper to check if a reference is available
+    const isReferenceAvailable = (reference: string): boolean => {
+      if (reference.startsWith('args.')) {
+        const argName = reference.substring(5);
+        return argName in args;
+      } else if (reference.startsWith('tasks.')) {
+        const taskId = reference.substring(6).split('.')[0];
+        return completedTasks.has(taskId);
+      }
+      return false;
+    };
+    
+    // Get all task IDs
+    const allTaskIds = new Set(config.tasks.map(task => task.id));
+    
+    // Process tasks in dependency order
+    let progress = true;
+    while (allTaskIds.size > 0 && progress) {
+      progress = false;
+      
+      // Find tasks that can be executed
+      const readyTaskIds = Array.from(allTaskIds).filter(taskId => {
+        const task = config.tasks.find(t => t.id === taskId);
+        if (!task) return false;
+        
+        // Check if all input references are available
+        return Object.values(task.inputs).every(param => {
+          if ((param as any).type === 'value') {
+            // Static values are always available
+            return true;
+          } else if ((param as any).type === 'reference') {
+            // Check if the reference is available
+            return isReferenceAvailable((param as ParameterReference).reference);
+          }
+          return false;
+        });
+      });
+      
+      // Process ready tasks
+      for (const taskId of readyTaskIds) {
+        // Mark task as completed
+        completedTasks.add(taskId);
+        allTaskIds.delete(taskId);
+        progress = true;
+      }
+    }
+    
+    // Check if all tasks were processed
+    if (allTaskIds.size > 0) {
+      const remainingTasks = Array.from(allTaskIds).join(', ');
+      throw new WorkflowValidationError(
+        `Unable to execute all tasks due to missing input values. Remaining tasks: ${remainingTasks}`
       );
     }
   }

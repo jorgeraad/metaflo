@@ -5,7 +5,10 @@ import {
   ValueMetadata, 
   ParameterReference, 
   ParameterValue,
-  ParameterInput
+  ParameterInput,
+  TaskInputs,
+  ReturnMapping,
+  ArgumentDefinition
 } from "../../../../shared/types";
 
 // Value type schemas that match the TypeScript interfaces exactly
@@ -75,9 +78,45 @@ export const parameterInputSchema = z.union([
   parameterValueSchema
 ]) as z.ZodType<ParameterInput>;
 
+// New reference-based workflow schemas
+export const argumentDefinitionSchema = z.object({
+  description: z.string()
+}) as z.ZodType<ArgumentDefinition>;
+
+export const returnMappingSchema = z.object({
+  description: z.string(),
+  reference: z.string()
+}) as z.ZodType<ReturnMapping>;
+
+// TaskInputs is a record of parameter name to parameter input
+export const taskInputsSchema = z.record(
+  z.string(),
+  parameterInputSchema
+) as z.ZodType<TaskInputs>;
+
+// Task config for reference-based workflows
+export const taskConfigNewSchema = z.object({
+  id: z.string(),
+  type: z.nativeEnum(TaskType),
+  inputs: taskInputsSchema
+});
+
+// Workflow config for reference-based workflows
+export const workflowConfigNewSchema = z.object({
+  id: z.string(),
+  args: z.record(z.string(), argumentDefinitionSchema),
+  tasks: z.array(taskConfigNewSchema),
+  returns: z.record(z.string(), returnMappingSchema)
+});
+
 export { 
   parameterMappingSchema, 
   taskSchema, 
   valueSchema, 
-  valueMetadataSchema
+  valueMetadataSchema,
+  argumentDefinitionSchema,
+  returnMappingSchema,
+  taskInputsSchema,
+  taskConfigNewSchema,
+  workflowConfigNewSchema
 };

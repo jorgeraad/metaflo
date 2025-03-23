@@ -1,6 +1,5 @@
 // Common domain types shared between client and server
 import {
-  ParameterMapping,
   Task as TaskConfig,
   Workflow as WorkflowConfigZod,
 } from "../server/src/workflows/validation/workflow_schema";
@@ -20,7 +19,7 @@ export enum TaskStatus {
 }
 
 // Re-export Zod-generated types
-export type { ParameterMapping, TaskConfig };
+export type { TaskConfig };
 
 // Define WorkflowConfig using Zod-generated type
 export type WorkflowConfig = WorkflowConfigZod;

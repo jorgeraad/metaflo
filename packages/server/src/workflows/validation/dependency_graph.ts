@@ -1,4 +1,4 @@
-import { WorkflowConfig } from "../../../../shared/types";
+import { WorkflowConfig, WorkflowConfigNew, ParameterReference } from "../../../../shared/types";
 
 /**
  * General-purpose class for handling dependency graph operations
@@ -142,14 +142,21 @@ export class DependencyGraph {
    * @param skipStaticValues Whether to skip static values in dependency calculation
    */
   static fromWorkflowConfig(
-    config: WorkflowConfig,
+    config: WorkflowConfig | WorkflowConfigNew,
     skipStaticValues: boolean = true
   ): DependencyGraph {
+    // Check if this is a new workflow config
+    if ('args' in config && 'returns' in config && !('inputs' in config)) {
+      return this.fromNewWorkflowConfig(config as WorkflowConfigNew);
+    }
+    
+    // Legacy workflow config handling
     const graph = new DependencyGraph();
     const valueProducers = new Map<string, string>();
+    const legacyConfig = config as WorkflowConfig;
 
     // Initialize graph with task IDs
-    for (const task of config.tasks) {
+    for (const task of legacyConfig.tasks) {
       graph.addNode(task.id);
 
       // Map which values each task produces
@@ -159,7 +166,7 @@ export class DependencyGraph {
     }
 
     // For each task, find its dependencies based on required input values
-    for (const task of config.tasks) {
+    for (const task of legacyConfig.tasks) {
       const requiredValues = task.inputs
         .filter(
           (mapping) =>
@@ -177,6 +184,47 @@ export class DependencyGraph {
       }
     }
 
+    return graph;
+  }
+  
+  /**
+   * Factory method to create a dependency graph from a new reference-based workflow config
+   * @param config The new workflow configuration
+   */
+  static fromNewWorkflowConfig(config: WorkflowConfigNew): DependencyGraph {
+    const graph = new DependencyGraph();
+    
+    // Initialize graph with task IDs
+    for (const task of config.tasks) {
+      graph.addNode(task.id);
+    }
+    
+    // Helper to extract task ID from a reference
+    const getTaskIdFromReference = (ref: string): string | null => {
+      if (ref.startsWith('tasks.')) {
+        const parts = ref.substring(6).split('.');
+        if (parts.length === 2) {
+          return parts[0];
+        }
+      }
+      return null; // Not a task reference
+    };
+    
+    // For each task, find its dependencies based on references
+    for (const task of config.tasks) {
+      for (const param of Object.values(task.inputs)) {
+        // Check for reference parameters
+        if ('type' in param && param.type === 'reference') {
+          const reference = (param as ParameterReference).reference;
+          const dependencyTaskId = getTaskIdFromReference(reference);
+          
+          if (dependencyTaskId && dependencyTaskId !== task.id) {
+            graph.addDependency(task.id, dependencyTaskId);
+          }
+        }
+      }
+    }
+    
     return graph;
   }
 }
