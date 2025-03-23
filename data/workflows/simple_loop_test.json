@@ -10,48 +10,33 @@
       "id": "counter-loop",
       "type": "LOOP",
       "inputs": {
-        "workflow": {
-          "type": "value",
-          "value": {
-            "id": "counter",
-            "args": {
-              "currentNumber": {
-                "description": "Current iteration number"
+        "workflowConfig": {
+          "id": "counter",
+          "args": {
+            "currentNumber": {
+              "description": "Current iteration number"
+            }
+          },
+          "tasks": [
+            {
+              "id": "count",
+              "type": "LLM",
+              "inputs": {
+                "mainQuery": "Return the following text: 'Counted to: {number}', replacing {number} with the current iteration number.",
+                "number": "$args.currentNumber"
               }
-            },
-            "tasks": [
-              {
-                "id": "count",
-                "type": "LLM",
-                "inputs": {
-                  "mainQuery": {
-                    "type": "value",
-                    "value": "Return the following text: 'Counted to: {number}', replacing {number} with the current iteration number."
-                  },
-                  "number": {
-                    "type": "reference",
-                    "reference": "args.currentNumber"
-                  }
-                }
-              }
-            ],
-            "returns": {
-              "result": {
-                "description": "Result of counting operation",
-                "reference": "tasks.count.generatedContent"
-              }
+            }
+          ],
+          "returns": {
+            "result": {
+              "description": "Result of counting operation",
+              "reference": "tasks.count.generatedContent"
             }
           }
         },
-        "maxIterations": {
-          "type": "reference",
-          "reference": "args.count"
-        },
+        "maxIterations": "$args.count",
         "condition": {
-          "type": "value",
-          "value": {
-            "condition": true
-          }
+          "condition": true
         }
       }
     }

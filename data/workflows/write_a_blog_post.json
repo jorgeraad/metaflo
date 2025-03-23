@@ -19,136 +19,61 @@
       "id": "outline-generation",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Based on the provided code changes and web pages visited, create a detailed outline for a technical blog post that addresses this topic. The outline should:\n1. Focus on the technical implementation details and decisions specifically related to the user's request\n2. Include sections for background/context, implementation approach, challenges faced, and lessons learned\n3. Structure the content to flow from high-level concepts to specific technical details\n4. Identify areas where code examples would be beneficial\n5. Consider the target audience of technical developers\n\nFormat the outline with clear hierarchical sections using numbers and bullets."
-        },
-        "userQuery": {
-          "type": "reference",
-          "reference": "args.userQuery"
-        },
-        "contextCodeChanges": {
-          "type": "reference",
-          "reference": "args.codeChanges"
-        },
-        "contextWebPages": {
-          "type": "reference",
-          "reference": "args.webPages"
-        },
-        "contextRepoFiles": {
-          "type": "reference",
-          "reference": "args.repoFiles"
-        }
+        "mainQuery": "Based on the provided code changes and web pages visited, create a detailed outline for a technical blog post that addresses this topic. The outline should:\n1. Focus on the technical implementation details and decisions specifically related to the user's request\n2. Include sections for background/context, implementation approach, challenges faced, and lessons learned\n3. Structure the content to flow from high-level concepts to specific technical details\n4. Identify areas where code examples would be beneficial\n5. Consider the target audience of technical developers\n\nFormat the outline with clear hierarchical sections using numbers and bullets.",
+        "userQuery": "$args.userQuery",
+        "contextCodeChanges": "$args.codeChanges",
+        "contextWebPages": "$args.webPages",
+        "contextRepoFiles": "$args.repoFiles"
       }
     },
     {
       "id": "search-query-generation",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Based on the provided code changes and web pages, generate a single, focused search query that will help enhance the blog post about this specific topic. Focus on:\n1. Technical concepts and frameworks mentioned in the code\n2. Best practices and patterns related to the implementation\n3. Common challenges and solutions\n4. Documentation and reference materials\n\nIMPORTANT: Your response must be in this exact format:\n{\n  \"search-query\": {\n    \"description\": \"Generated search query\",\n    \"value\": \"YOUR SEARCH QUERY HERE\"\n  }\n}"
-        },
-        "userQuery": {
-          "type": "reference",
-          "reference": "args.userQuery"
-        },
-        "contextCodeChanges": {
-          "type": "reference",
-          "reference": "args.codeChanges"
-        },
-        "contextWebPages": {
-          "type": "reference",
-          "reference": "args.webPages"
-        },
-        "contextRepoFiles": {
-          "type": "reference",
-          "reference": "args.repoFiles"
-        }
+        "mainQuery": "Based on the provided code changes and web pages, generate a single, focused search query that will help enhance the blog post about this specific topic. Focus on:\n1. Technical concepts and frameworks mentioned in the code\n2. Best practices and patterns related to the implementation\n3. Common challenges and solutions\n4. Documentation and reference materials\n\nIMPORTANT: Your response must be in this exact format:\n{\n  \"search-query\": {\n    \"description\": \"Generated search query\",\n    \"value\": \"YOUR SEARCH QUERY HERE\"\n  }\n}",
+        "userQuery": "$args.userQuery",
+        "contextCodeChanges": "$args.codeChanges",
+        "contextWebPages": "$args.webPages",
+        "contextRepoFiles": "$args.repoFiles"
       }
     },
     {
       "id": "search-execution",
       "type": "SEARCH",
       "inputs": {
-        "searchQuery": {
-          "type": "reference",
-          "reference": "tasks.search-query-generation.generatedContent"
-        }
+        "searchQuery": "$tasks.search-query-generation.generatedContent"
       }
     },
     {
       "id": "draft-generation",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Write a technical blog post draft that follows the provided outline and incorporates insights from the search results. The draft should:\n1. Begin with a clear introduction that sets context and explains the specific technical problem being solved\n2. Include relevant code snippets from the provided changes that specifically relate to the user's topic\n3. Discuss technical decisions and trade-offs made during implementation\n4. Reference specific findings from the search results to support technical points\n5. Maintain a technical tone while being accessible to other developers\n6. Conclude with key takeaways and potential future improvements\n\nFocus on technical accuracy and providing actionable insights related to the specific topic requested."
-        },
-        "userQuery": {
-          "type": "reference",
-          "reference": "args.userQuery"
-        },
-        "contextCodeChanges": {
-          "type": "reference",
-          "reference": "args.codeChanges"
-        },
-        "contextOutline": {
-          "type": "reference",
-          "reference": "tasks.outline-generation.generatedContent"
-        },
-        "contextSearchResults": {
-          "type": "reference",
-          "reference": "tasks.search-execution.searchResults"
-        },
-        "contextRepoFiles": {
-          "type": "reference",
-          "reference": "args.repoFiles"
-        }
+        "mainQuery": "Write a technical blog post draft that follows the provided outline and incorporates insights from the search results. The draft should:\n1. Begin with a clear introduction that sets context and explains the specific technical problem being solved\n2. Include relevant code snippets from the provided changes that specifically relate to the user's topic\n3. Discuss technical decisions and trade-offs made during implementation\n4. Reference specific findings from the search results to support technical points\n5. Maintain a technical tone while being accessible to other developers\n6. Conclude with key takeaways and potential future improvements\n\nFocus on technical accuracy and providing actionable insights related to the specific topic requested.",
+        "userQuery": "$args.userQuery",
+        "contextCodeChanges": "$args.codeChanges",
+        "contextOutline": "$tasks.outline-generation.generatedContent",
+        "contextSearchResults": "$tasks.search-execution.searchResults",
+        "contextRepoFiles": "$args.repoFiles"
       }
     },
     {
       "id": "post-refinement",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Refine the draft blog post to enhance its technical quality and readability, ensuring it stays focused on the specific topic. Focus on:\n1. Technical accuracy and precision in explanations of the requested topic\n2. Proper use of technical terminology relevant to the subject\n3. Logical flow between sections\n4. Clear connections between concepts\n5. Effective integration of code examples that demonstrate the specific implementation\n6. Consistency in technical depth throughout the post\n\nAdditionally:\n- Ensure all technical claims are supported by the search results or code\n- Verify that code examples are properly contextualized for the specific topic\n- Check that technical concepts build upon each other naturally\n- Maintain the appropriate technical depth for the target audience"
-        },
-        "userQuery": {
-          "type": "reference",
-          "reference": "args.userQuery"
-        },
-        "contextDraftPost": {
-          "type": "reference",
-          "reference": "tasks.draft-generation.generatedContent"
-        },
-        "contextSearchResults": {
-          "type": "reference",
-          "reference": "tasks.search-execution.searchResults"
-        },
-        "contextRepoFiles": {
-          "type": "reference",
-          "reference": "args.repoFiles"
-        }
+        "mainQuery": "Refine the draft blog post to enhance its technical quality and readability, ensuring it stays focused on the specific topic. Focus on:\n1. Technical accuracy and precision in explanations of the requested topic\n2. Proper use of technical terminology relevant to the subject\n3. Logical flow between sections\n4. Clear connections between concepts\n5. Effective integration of code examples that demonstrate the specific implementation\n6. Consistency in technical depth throughout the post\n\nAdditionally:\n- Ensure all technical claims are supported by the search results or code\n- Verify that code examples are properly contextualized for the specific topic\n- Check that technical concepts build upon each other naturally\n- Maintain the appropriate technical depth for the target audience",
+        "userQuery": "$args.userQuery",
+        "contextDraftPost": "$tasks.draft-generation.generatedContent",
+        "contextSearchResults": "$tasks.search-execution.searchResults",
+        "contextRepoFiles": "$args.repoFiles"
       }
     },
     {
       "id": "markdown-conversion",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Convert the refined blog post to properly formatted markdown, ensuring:\n1. Correct heading hierarchy (h1 for title that reflects the specific topic, h2 for major sections, h3 for subsections)\n2. Proper code block formatting with language-specific syntax highlighting\n3. Appropriate use of markdown features for:\n   - Technical term emphasis\n   - Code snippets (inline and block)\n   - Lists and nested lists\n   - Links to references\n   - Block quotes for important notes\n4. Consistent formatting throughout the document\n5. Clear visual hierarchy that enhances readability"
-        },
-        "userQuery": {
-          "type": "reference",
-          "reference": "args.userQuery"
-        },
-        "contextBlogPost": {
-          "type": "reference",
-          "reference": "tasks.post-refinement.generatedContent"
-        }
+        "mainQuery": "Convert the refined blog post to properly formatted markdown, ensuring:\n1. Correct heading hierarchy (h1 for title that reflects the specific topic, h2 for major sections, h3 for subsections)\n2. Proper code block formatting with language-specific syntax highlighting\n3. Appropriate use of markdown features for:\n   - Technical term emphasis\n   - Code snippets (inline and block)\n   - Lists and nested lists\n   - Links to references\n   - Block quotes for important notes\n4. Consistent formatting throughout the document\n5. Clear visual hierarchy that enhances readability",
+        "userQuery": "$args.userQuery",
+        "contextBlogPost": "$tasks.post-refinement.generatedContent"
       }
     }
   ],

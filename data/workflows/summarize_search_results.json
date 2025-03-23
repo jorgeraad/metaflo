@@ -10,24 +10,15 @@
       "id": "search-execution",
       "type": "SEARCH",
       "inputs": {
-        "searchQuery": {
-          "type": "reference",
-          "reference": "args.searchQuery"
-        }
+        "searchQuery": "$args.searchQuery"
       }
     },
     {
       "id": "summary-generation",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Please provide a concise summary of the following search results, highlighting the key points and common themes:"
-        },
-        "contextSearchResults": {
-          "type": "reference",
-          "reference": "tasks.search-execution.searchResults"
-        }
+        "mainQuery": "Please provide a concise summary of the following search results, highlighting the key points and common themes:",
+        "contextSearchResults": "$tasks.search-execution.searchResults"
       }
     }
   ],

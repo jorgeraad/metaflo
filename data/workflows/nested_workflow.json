@@ -10,47 +10,34 @@
       "id": "uppercase-workflow",
       "type": "WORKFLOW",
       "inputs": {
-        "workflow": {
-          "type": "value",
-          "value": {
-            "id": "uppercase-text",
-            "args": {
-              "text": {
-                "description": "Text to convert to uppercase"
-              }
-            },
-            "tasks": [
-              {
-                "id": "uppercase-task",
-                "type": "LLM",
-                "inputs": {
-                  "mainQuery": {
-                    "type": "value",
-                    "value": "Convert the following text to uppercase:"
-                  },
-                  "userInput": {
-                    "type": "reference",
-                    "reference": "args.text"
-                  }
+        "workflowConfig": {
+          "id": "uppercase-text",
+          "args": {
+            "text": {
+              "description": "Text to convert to uppercase"
+            }
+          },
+          "tasks": [
+            {
+              "id": "uppercase-task",
+              "type": "LLM",
+              "inputs": {
+                "mainQuery": "Convert the following text to uppercase:",
+                "content": {
+                  "userInput": "$args.text"
                 }
               }
-            ],
-            "returns": {
-              "result": {
-                "description": "Text converted to uppercase",
-                "reference": "tasks.uppercase-task.generatedContent"
-              }
+            }
+          ],
+          "returns": {
+            "result": {
+              "description": "Text converted to uppercase",
+              "reference": "tasks.uppercase-task.generatedContent"
             }
           }
         },
-        "args": {
-          "type": "value",
-          "value": {
-            "text": {
-              "type": "reference",
-              "reference": "args.text"
-            }
-          }
+        "inputs": {
+          "text": "$args.text"
         }
       }
     },
@@ -58,14 +45,8 @@
       "id": "add-timestamp",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Add the current timestamp to the end of this text in the format [YYYY-MM-DD HH:mm:ss]:"
-        },
-        "userInput": {
-          "type": "reference",
-          "reference": "tasks.uppercase-workflow.result"
-        }
+        "mainQuery": "Add the current timestamp to the end of this text in the format [YYYY-MM-DD HH:mm:ss]:",
+        "userInput": "$tasks.uppercase-workflow.result"
       }
     }
   ],

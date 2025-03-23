@@ -13,78 +13,42 @@
       "id": "code-analysis",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Analyze the provided source code to identify:\n1. API endpoints and their structures\n2. Request/response schemas\n3. Authentication methods\n4. Query parameters and path variables\n5. Data types and relationships\n\nCreate a structured representation of the API surface."
-        },
-        "contextCode": {
-          "type": "reference",
-          "reference": "args.sourceFiles"
-        },
-        "apiType": {
-          "type": "reference",
-          "reference": "args.apiType"
-        }
+        "mainQuery": "Analyze the provided source code to identify:\n1. API endpoints and their structures\n2. Request/response schemas\n3. Authentication methods\n4. Query parameters and path variables\n5. Data types and relationships\n\nCreate a structured representation of the API surface.",
+        "contextCode": "$args.sourceFiles",
+        "apiType": "$args.apiType"
       }
     },
     {
       "id": "examples-generation",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Generate clear example requests and responses for each API endpoint that:\n1. Demonstrate typical usage patterns\n2. Include common parameter combinations\n3. Show both success and error scenarios\n4. Use realistic data values\n5. Cover authentication requirements\n\nFormat examples in a way that's easy to copy and use."
-        },
-        "contextStructure": {
-          "type": "reference",
-          "reference": "tasks.code-analysis.generatedContent"
-        }
+        "mainQuery": "Generate clear example requests and responses for each API endpoint that:\n1. Demonstrate typical usage patterns\n2. Include common parameter combinations\n3. Show both success and error scenarios\n4. Use realistic data values\n5. Cover authentication requirements\n\nFormat examples in a way that's easy to copy and use.",
+        "contextStructure": "$tasks.code-analysis.generatedContent"
       }
     },
     {
       "id": "best-practices-search",
       "type": "SEARCH",
       "inputs": {
-        "searchQuery": {
-          "type": "value",
-          "value": "API documentation best practices standards OpenAPI Swagger"
-        }
+        "searchQuery": "API documentation best practices standards OpenAPI Swagger"
       }
     },
     {
       "id": "docs-generation",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Generate comprehensive API documentation that:\n1. Follows industry best practices\n2. Includes clear endpoint descriptions\n3. Details all parameters and responses\n4. Incorporates the generated examples\n5. Explains authentication and error handling\n6. Provides usage guidelines\n\nEnsure the documentation is both thorough and practical."
-        },
-        "contextStructure": {
-          "type": "reference",
-          "reference": "tasks.code-analysis.generatedContent"
-        },
-        "contextExamples": {
-          "type": "reference",
-          "reference": "tasks.examples-generation.generatedContent"
-        },
-        "contextBestPractices": {
-          "type": "reference",
-          "reference": "tasks.best-practices-search.searchResults"
-        }
+        "mainQuery": "Generate comprehensive API documentation that:\n1. Follows industry best practices\n2. Includes clear endpoint descriptions\n3. Details all parameters and responses\n4. Incorporates the generated examples\n5. Explains authentication and error handling\n6. Provides usage guidelines\n\nEnsure the documentation is both thorough and practical.",
+        "contextStructure": "$tasks.code-analysis.generatedContent",
+        "contextExamples": "$tasks.examples-generation.generatedContent",
+        "contextBestPractices": "$tasks.best-practices-search.searchResults"
       }
     },
     {
       "id": "markdown-formatting",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Format the API documentation in markdown with:\n1. Clear hierarchical structure\n2. Proper code block formatting\n3. Tables for parameter descriptions\n4. Collapsible sections for examples\n5. Table of contents\n6. Consistent styling\n\nEnsure the documentation is easy to navigate and maintain."
-        },
-        "contextDocs": {
-          "type": "reference",
-          "reference": "tasks.docs-generation.generatedContent"
-        }
+        "mainQuery": "Format the API documentation in markdown with:\n1. Clear hierarchical structure\n2. Proper code block formatting\n3. Tables for parameter descriptions\n4. Collapsible sections for examples\n5. Table of contents\n6. Consistent styling\n\nEnsure the documentation is easy to navigate and maintain.",
+        "contextDocs": "$tasks.docs-generation.generatedContent"
       }
     }
   ],

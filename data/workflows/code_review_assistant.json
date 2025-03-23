@@ -13,64 +13,34 @@
       "id": "static-analysis",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Analyze the provided code changes for:\n1. Code style and consistency\n2. Potential bugs or issues\n3. Performance implications\n4. Security concerns\n5. Maintainability considerations\n\nProvide a structured analysis focusing on technical aspects and best practices."
-        },
-        "contextCode": {
-          "type": "reference",
-          "reference": "args.codeChanges"
-        },
-        "contextRepo": {
-          "type": "reference",
-          "reference": "args.repoFiles"
-        }
+        "mainQuery": "Analyze the provided code changes for:\n1. Code style and consistency\n2. Potential bugs or issues\n3. Performance implications\n4. Security concerns\n5. Maintainability considerations\n\nProvide a structured analysis focusing on technical aspects and best practices.",
+        "contextCode": "$args.codeChanges",
+        "contextRepo": "$args.repoFiles"
       }
     },
     {
       "id": "best-practices-search",
       "type": "SEARCH",
       "inputs": {
-        "searchQuery": {
-          "type": "value",
-          "value": "best practices coding patterns software design principles"
-        }
+        "searchQuery": "best practices coding patterns software design principles"
       }
     },
     {
       "id": "review-generation",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Generate constructive code review comments that:\n1. Highlight specific areas for improvement\n2. Suggest concrete solutions\n3. Reference relevant best practices\n4. Acknowledge positive aspects\n5. Prioritize feedback by importance\n\nFormat the review in a clear, professional manner with specific code references."
-        },
-        "contextAnalysis": {
-          "type": "reference",
-          "reference": "tasks.static-analysis.generatedContent"
-        },
-        "contextBestPractices": {
-          "type": "reference",
-          "reference": "tasks.best-practices-search.searchResults"
-        },
-        "contextCode": {
-          "type": "reference",
-          "reference": "args.codeChanges"
-        }
+        "mainQuery": "Generate constructive code review comments that:\n1. Highlight specific areas for improvement\n2. Suggest concrete solutions\n3. Reference relevant best practices\n4. Acknowledge positive aspects\n5. Prioritize feedback by importance\n\nFormat the review in a clear, professional manner with specific code references.",
+        "contextAnalysis": "$tasks.static-analysis.generatedContent",
+        "contextBestPractices": "$tasks.best-practices-search.searchResults",
+        "contextCode": "$args.codeChanges"
       }
     },
     {
       "id": "markdown-formatting",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Format the code review as markdown with:\n1. Clear section headings\n2. Properly formatted code blocks\n3. Bulleted lists for suggestions\n4. Appropriate emphasis for key points\n5. Organized by priority\n\nEnsure the format is consistent and professional."
-        },
-        "contextReview": {
-          "type": "reference",
-          "reference": "tasks.review-generation.generatedContent"
-        }
+        "mainQuery": "Format the code review as markdown with:\n1. Clear section headings\n2. Properly formatted code blocks\n3. Bulleted lists for suggestions\n4. Appropriate emphasis for key points\n5. Organized by priority\n\nEnsure the format is consistent and professional.",
+        "contextReview": "$tasks.review-generation.generatedContent"
       }
     }
   ],

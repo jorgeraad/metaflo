@@ -14,88 +14,64 @@
       "id": "loop",
       "type": "LOOP",
       "inputs": {
-        "workflow": {
-          "type": "value",
-          "value": {
-            "id": "refine-draft",
-            "args": {
-              "draft": {
-                "description": "Draft to refine"
-              },
-              "previousDrafts": {
-                "description": "Previous iterations of drafts"
-              },
-              "lastDraft": {
-                "description": "Previous iteration draft"
-              },
-              "specificDraft": {
-                "description": "First iteration draft"
-              },
-              "nestedExample": {
-                "description": "Example of accessing a nested loop output"
-              },
-              "relativeRef": {
-                "description": "Reference relative to current iteration"
-              },
-              "compareVersions": {
-                "description": "Compare the current draft with the original draft"
-              },
-              "improvementHistory": {
-                "description": "History of all improvement summaries"
-              },
-              "recentImprovements": {
-                "description": "Last three improvement summaries"
-              }
+        "workflowConfig": {
+          "id": "refine-draft",
+          "args": {
+            "draft": {
+              "description": "Draft to refine"
             },
-            "tasks": [
-              {
-                "id": "refine",
-                "type": "LLM",
-                "inputs": {
-                  "mainQuery": {
-                    "type": "value",
-                    "value": "Please refine the provided draft by addressing the following aspects:\n1. Clarity and readability\n2. Structure and organization\n3. Grammar and punctuation\n4. Tone and style\n5. Consistency and coherence\n\nEnsure that the refined draft is well-structured, coherent, and engaging."
-                  },
-                  "contextDraft": {
-                    "type": "reference",
-                    "reference": "args.draft"
-                  },
-                  "contextPreviousDrafts": {
-                    "type": "reference",
-                    "reference": "args.previousDrafts"
-                  },
-                  "currentIteration": {
-                    "type": "reference", 
-                    "reference": "args.loop.$current.$metadata.index"
-                  }
-                }
+            "previousDrafts": {
+              "description": "Previous iterations of drafts"
+            },
+            "lastDraft": {
+              "description": "Previous iteration draft"
+            },
+            "specificDraft": {
+              "description": "First iteration draft"
+            },
+            "nestedExample": {
+              "description": "Example of accessing a nested loop output"
+            },
+            "relativeRef": {
+              "description": "Reference relative to current iteration"
+            },
+            "compareVersions": {
+              "description": "Compare the current draft with the original draft"
+            },
+            "improvementHistory": {
+              "description": "History of all improvement summaries"
+            },
+            "recentImprovements": {
+              "description": "Last three improvement summaries"
+            }
+          },
+          "tasks": [
+            {
+              "id": "refine",
+              "type": "LLM",
+              "inputs": {
+                "mainQuery": "Please refine the provided draft by addressing the following aspects:\n1. Clarity and readability\n2. Structure and organization\n3. Grammar and punctuation\n4. Tone and style\n5. Consistency and coherence\n\nEnsure that the refined draft is well-structured, coherent, and engaging.",
+                "contextDraft": "$args.draft",
+                "contextPreviousDrafts": "$args.previousDrafts",
+                "currentIteration": "$args.loop.$current.$metadata.index"
               }
-            ],
-            "returns": {
-              "refinedDraft": {
-                "description": "Refined draft",
-                "reference": "tasks.refine.generatedContent"
-              },
-              "improvementSummary": {
-                "description": "Summary of improvements made",
-                "reference": "tasks.refine.improvementSummary"
-              }
+            }
+          ],
+          "returns": {
+            "refinedDraft": {
+              "description": "Refined draft",
+              "reference": "tasks.refine.generatedContent"
+            },
+            "improvementSummary": {
+              "description": "Summary of improvements made",
+              "reference": "tasks.refine.improvementSummary"
             }
           }
         },
-        "initialInput": {
-          "type": "reference",
-          "reference": "args.initialDraft"
-        },
-        "maxIterations": {
-          "type": "reference",
-          "reference": "args.maxIterations"
-        },
+        "initialInput": "$args.initialDraft",
+        "maxIterations": "$args.maxIterations",
         "condition": {
-          "type": "value",
-          "value": {
-            "condition": true
-          }
+          "condition": true
         }
       }
     }

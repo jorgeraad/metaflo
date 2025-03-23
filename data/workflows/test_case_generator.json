@@ -13,78 +13,42 @@
       "id": "code-analysis",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Analyze the source code to identify:\n1. Public interfaces and methods\n2. Input parameters and return types\n3. Edge cases and boundary conditions\n4. State dependencies\n5. Error scenarios\n6. Integration points\n\nCreate a structured outline of test scenarios needed."
-        },
-        "contextCode": {
-          "type": "reference",
-          "reference": "args.sourceCode"
-        }
+        "mainQuery": "Analyze the source code to identify:\n1. Public interfaces and methods\n2. Input parameters and return types\n3. Edge cases and boundary conditions\n4. State dependencies\n5. Error scenarios\n6. Integration points\n\nCreate a structured outline of test scenarios needed.",
+        "contextCode": "$args.sourceCode"
       }
     },
     {
       "id": "testing-patterns-search",
       "type": "SEARCH",
       "inputs": {
-        "searchQuery": {
-          "type": "value",
-          "value": "software testing patterns best practices unit integration testing"
-        }
+        "searchQuery": "software testing patterns best practices unit integration testing"
       }
     },
     {
       "id": "test-data-generation",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Generate test data that:\n1. Covers typical use cases\n2. Tests edge cases and boundaries\n3. Includes invalid inputs\n4. Represents realistic data scenarios\n5. Tests error conditions\n\nEnsure data is appropriate for the identified test scenarios."
-        },
-        "contextScenarios": {
-          "type": "reference",
-          "reference": "tasks.code-analysis.generatedContent"
-        }
+        "mainQuery": "Generate test data that:\n1. Covers typical use cases\n2. Tests edge cases and boundaries\n3. Includes invalid inputs\n4. Represents realistic data scenarios\n5. Tests error conditions\n\nEnsure data is appropriate for the identified test scenarios.",
+        "contextScenarios": "$tasks.code-analysis.generatedContent"
       }
     },
     {
       "id": "test-code-generation",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Generate test cases that:\n1. Follow testing best practices\n2. Use appropriate assertions\n3. Include setup and teardown\n4. Mock external dependencies\n5. Are well-organized and maintainable\n6. Include clear descriptions\n\nUse the specified testing framework and patterns."
-        },
-        "testFramework": {
-          "type": "reference",
-          "reference": "args.testFramework"
-        },
-        "contextScenarios": {
-          "type": "reference",
-          "reference": "tasks.code-analysis.generatedContent"
-        },
-        "contextTestData": {
-          "type": "reference",
-          "reference": "tasks.test-data-generation.generatedContent"
-        },
-        "contextBestPractices": {
-          "type": "reference",
-          "reference": "tasks.testing-patterns-search.searchResults"
-        }
+        "mainQuery": "Generate test cases that:\n1. Follow testing best practices\n2. Use appropriate assertions\n3. Include setup and teardown\n4. Mock external dependencies\n5. Are well-organized and maintainable\n6. Include clear descriptions\n\nUse the specified testing framework and patterns.",
+        "testFramework": "$args.testFramework",
+        "contextScenarios": "$tasks.code-analysis.generatedContent",
+        "contextTestData": "$tasks.test-data-generation.generatedContent",
+        "contextBestPractices": "$tasks.testing-patterns-search.searchResults"
       }
     },
     {
       "id": "code-formatting",
       "type": "LLM",
       "inputs": {
-        "mainQuery": {
-          "type": "value",
-          "value": "Format the test code to:\n1. Follow project style guidelines\n2. Use consistent naming conventions\n3. Include proper comments and documentation\n4. Organize tests logically\n5. Maintain readability\n\nEnsure the code is production-quality and maintainable."
-        },
-        "contextTests": {
-          "type": "reference",
-          "reference": "tasks.test-code-generation.generatedContent"
-        }
+        "mainQuery": "Format the test code to:\n1. Follow project style guidelines\n2. Use consistent naming conventions\n3. Include proper comments and documentation\n4. Organize tests logically\n5. Maintain readability\n\nEnsure the code is production-quality and maintainable.",
+        "contextTests": "$tasks.test-code-generation.generatedContent"
       }
     }
   ],
