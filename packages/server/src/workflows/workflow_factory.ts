@@ -1,4 +1,4 @@
-import { TaskType, TaskInputs, TaskConfig, TaskConfigNew, WorkflowConfigNew } from "../../../shared/types";
+import { TaskType, TaskInputs, TaskConfigNew, WorkflowConfigNew } from "../../../shared/types";
 import { Task, TaskContext } from "../tasks/task";
 import { LlmTask } from "../tasks/llm/llm_task";
 import { SearchTask } from "../tasks/search/search_task";
@@ -7,7 +7,6 @@ import { WorkflowTask } from "../tasks/workflow/workflow_task";
 import { EventBus } from "../events";
 import { ExecutionService } from "../services/execution_service";
 import { WorkflowValidator } from "./validation/workflow_validator";
-import { convertLegacyWorkflow } from "./workflow_converter";
 import { AiClient, AiModelType } from "../lib/ai_clients/ai_client";
 import { createAiClient } from "../lib/ai_client_factory";
 import { SearchClient } from "../lib/search_client";
@@ -40,13 +39,10 @@ export class TaskFactory {
 
   /**
    * Create a task instance based on its configuration
-   * This supports both legacy (parameter mappings) and new (reference-based) format
    */
-  createTask(config: TaskConfig | TaskConfigNew, context: TaskContext): Task<any, any> {
-    // Convert legacy inputs to reference-based format if needed
-    const inputs: TaskInputs = 'inputs' in config && Array.isArray(config.inputs) 
-      ? this.convertLegacyInputsToTaskInputs(config.inputs)
-      : config.inputs as TaskInputs;
+  createTask(config: TaskConfigNew, context: TaskContext): Task<any, any> {
+    // Get task inputs directly (reference-based format only)
+    const inputs = config.inputs as TaskInputs;
     
     // Make sure we have a valid task type
     const taskType = config.type;
@@ -101,41 +97,4 @@ export class TaskFactory {
     });
   }
 
-  /**
-   * Converts legacy parameter mappings to reference-based format
-   * @deprecated This method is duplicative of convertLegacyInputsToTaskInputs and
-   * will be removed when the migration to reference-based parameters is complete.
-   */
-  private convertLegacyInputsToReferenceBased(config: TaskConfig): TaskInputs {
-    return this.convertLegacyInputsToTaskInputs(config.inputs);
-  }
-  
-  /**
-   * Converts legacy parameter mappings to the new TaskInputs format
-   * @deprecated This method is for backward compatibility during migration
-   * and will be removed when the migration to reference-based parameters is complete.
-   * @param inputs Legacy parameter mappings array
-   * @returns TaskInputs object with reference-based parameters
-   */
-  convertLegacyInputsToTaskInputs(inputs: any[]): TaskInputs {
-    const taskInputs: TaskInputs = {};
-    
-    for (const input of inputs) {
-      if (input.value !== undefined) {
-        // Static value
-        taskInputs[input.parameterName] = {
-          type: 'value',
-          value: input.value
-        };
-      } else if (input.valueId) {
-        // Reference to another value (simplified conversion for now)
-        taskInputs[input.parameterName] = {
-          type: 'reference',
-          reference: `args.${input.valueId}`
-        };
-      }
-    }
-    
-    return taskInputs;
-  }
 }

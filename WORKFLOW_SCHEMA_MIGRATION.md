@@ -109,9 +109,28 @@ This document outlines the migration plan from the current value-based parameter
 
 ## Next Steps
 
-1. Complete the GraphQL schema updates to support the new workflow format
-2. Update the client-side components to work with reference-based parameters
-3. Create a migration utility for existing workflows in the database
-4. Remove deprecated methods and legacy parameter support after full migration
+1. Update test files to use the new reference-based parameter format
+2. Complete the GraphQL schema updates to support the new workflow format
+3. Update the client-side components to work with reference-based parameters
+4. Create a migration utility for existing workflows in the database
 5. Add comprehensive tests for reference resolution and validation
 6. Update documentation to reflect the new parameter system
+7. Complete integration testing with actual workflows
+
+## Recent Improvements (Phase 9)
+
+1. **Fixed TypeScript Errors in Core Files**
+   - Updated database API calls to match expected signatures
+   - Fixed event emission with proper parent task run IDs
+   - Enhanced parameter extraction in WorkflowTask
+   - Updated schemas to use reference-based types consistently
+
+2. **Removed Legacy Code**
+   - Completely removed workflow_converter.ts and related files
+   - Removed all legacy parameter format support
+   - Updated all components to use the new reference-based system exclusively
+
+3. **Enhanced Type Safety**
+   - Added proper type checking for parameter inputs
+   - Improved discriminated union handling
+   - Updated method signatures to use consistent parameter types

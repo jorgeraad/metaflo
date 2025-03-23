@@ -9,6 +9,7 @@ type Query {
   ): [TaskRun!]!
   workflowRun(workflowId: ID!, runId: ID!): TaskRun
   taskRun(id: ID!): TaskRun
+  
   # User related queries
   me: User
   user(id: ID!): User
@@ -18,7 +19,8 @@ type Mutation {
   createWorkflow(input: CreateWorkflowInput!): Workflow!
   updateWorkflow(id: ID!, input: UpdateWorkflowInput!): Workflow!
   deleteWorkflow(id: ID!): Boolean!
-  runWorkflow(id: ID!, inputs: [WorkflowValueInput!]): String!
+  runWorkflow(id: ID!, inputs: JSON!): String!
+  
   # User related mutations
   updateUser(input: UpdateUserInput!): User!
 }
@@ -32,41 +34,7 @@ type User {
   updatedAt: String!
 }
 
-type ParameterMapping {
-  valueId: String!
-  parameterName: String!
-  description: String!
-  value: JSON
-}
-
-type WorkflowJsonTask {
-  id: String!
-  type: String!
-  inputs: [ParameterMapping!]!
-  outputs: [ParameterMapping!]!
-}
-
-type WorkflowJson {
-  inputs: [ParameterMapping!]!
-  outputs: [ParameterMapping!]!
-  tasks: [WorkflowJsonTask!]!
-}
-
-type Workflow {
-  id: ID!
-  name: String!
-  description: String!
-  workflowConfig: WorkflowJson!
-  lastRun: String
-  createdAt: String!
-  updatedAt: String!
-  # Owner of the workflow
-  owner: User
-  # Collaborators on the workflow
-  collaborators: [User!]
-}
-
-# Consolidated TaskRun type that replaces both TaskRun and WorkflowRun
+# Consolidated TaskRun type
 type TaskRun {
   id: ID!
   taskId: ID!
@@ -81,12 +49,12 @@ type TaskRun {
   # For UI convenience - computed fields
   children: [TaskRun!]
   isWorkflowRun: Boolean
-  # For backward compatibility with client code
+  # For compatibility with client code
   tasks: [TaskRun!]
   workflowId: ID
 }
 
-# Legacy WorkflowRun type for backward compatibility
+# WorkflowRun type for backward compatibility
 type WorkflowRun {
   id: ID!
   taskId: ID!
@@ -109,46 +77,99 @@ enum TaskStatus {
 
 scalar JSON
 
-input ParameterMappingInput {
-  valueId: String!
-  parameterName: String!
-  description: String!
-  value: JSON
+# Parameter types
+type ParameterReference {
+  type: String!
+  reference: String!
 }
 
-input WorkflowJsonTaskInput {
+type ParameterValue {
+  type: String!
+  value: JSON!
+}
+
+# Union type for parameters
+union ParameterInput = ParameterReference | ParameterValue
+
+# Input parameter types
+input ParameterReferenceInput {
+  type: String!
+  reference: String!
+}
+
+input ParameterValueInput {
+  type: String!
+  value: JSON!
+}
+
+type ArgumentDefinition {
+  description: String!
+}
+
+type ReturnMapping {
+  description: String!
+  reference: String!
+}
+
+type TaskConfig {
   id: String!
   type: String!
-  inputs: [ParameterMappingInput!]!
-  outputs: [ParameterMappingInput!]!
+  inputs: JSON!  # Map of parameter names to ParameterInput (JSON for simplicity)
 }
 
-input WorkflowJsonInput {
-  inputs: [ParameterMappingInput!]!
-  outputs: [ParameterMappingInput!]!
-  tasks: [WorkflowJsonTaskInput!]!
+type WorkflowConfig {
+  id: String!
+  args: JSON!  # Map of argument names to ArgumentDefinition
+  tasks: [TaskConfig!]!
+  returns: JSON!  # Map of return names to ReturnMapping
+}
+
+type Workflow {
+  id: ID!
+  name: String!
+  description: String!
+  workflowConfig: WorkflowConfig!
+  lastRun: String
+  createdAt: String!
+  updatedAt: String!
+  # Owner of the workflow
+  owner: User
+  # Collaborators on the workflow
+  collaborators: [User!]
+}
+
+input ArgumentDefinitionInput {
+  description: String!
+}
+
+input ReturnMappingInput {
+  description: String!
+  reference: String!
+}
+
+input TaskConfigInput {
+  id: String!
+  type: String!
+  inputs: JSON!  # Map of parameter names to ParameterInput
+}
+
+input WorkflowConfigInput {
+  id: String
+  args: JSON!  # Map of argument names to ArgumentDefinition
+  tasks: [TaskConfigInput!]!
+  returns: JSON!  # Map of return names to ReturnMapping
 }
 
 input CreateWorkflowInput {
   name: String!
   description: String!
-  workflowConfig: WorkflowJsonInput!
+  workflowConfig: WorkflowConfigInput!
 }
 
 input UpdateWorkflowInput {
   name: String
   description: String
-  workflowConfig: WorkflowJsonInput
-}
-
-input WorkflowValueMetadataInput {
-  id: String!
-  description: String!
-}
-
-input WorkflowValueInput {
-  metadata: WorkflowValueMetadataInput!
-  value: JSON!
+  workflowConfig: WorkflowConfigInput
 }
 
 # Input for updating user profile

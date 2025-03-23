@@ -1,15 +1,10 @@
-import {
-  Task,
-  TaskContext,
-} from "../task";
+import { Task, TaskContext } from "../task";
 import { WorkflowTaskInput, WorkflowTaskOutput } from "./workflow_schemas";
-import { 
-  TaskType, 
-  TaskInputs, 
-  ParameterValue, 
-  ParameterReference,
+import {
+  TaskType,
+  TaskInputs,
   TaskConfig,
-  WorkflowConfigNew
+  WorkflowConfigNew,
 } from "../../../../shared/types";
 import * as crypto from "crypto";
 import {
@@ -28,7 +23,10 @@ import { ExecutionContext } from "../../utils/reference_resolver";
 type TaskFactoryLike = {
   createTask(config: TaskConfig, context: TaskContext): Task<any, any>;
   // For compatibility with the new reference-based system
-  createTasks?(config: WorkflowConfigNew, context: TaskContext): Task<any, any>[];
+  createTasks?(
+    config: WorkflowConfigNew,
+    context: TaskContext
+  ): Task<any, any>[];
 };
 
 // Helper function to create tasks from a factory and config
@@ -90,34 +88,35 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
       if (!inputs.workflowConfig) {
         throw new Error("Missing required workflow configuration");
       }
-      const workflowConfig = inputs.workflowConfig;
+      
+      // Extract the actual workflow config from the parameter input
+      let workflowConfig: WorkflowConfigNew;
+      if (inputs.workflowConfig.type === 'value') {
+        workflowConfig = inputs.workflowConfig.value;
+      } else {
+        throw new Error("Workflow configuration must be a value parameter, not a reference");
+      }
 
       // Get the inputs for the workflow
       if (!inputs.inputs) {
         throw new Error("Missing required workflow inputs");
       }
 
-      // Convert to appropriate format
-      const workflowInputs = Array.isArray(inputs.inputs) 
-        ? inputs.inputs.map(input => ({
-            metadata: {
-              id: input.valueId || input.parameterName,
-              description: input.description || 'Workflow input',
-            },
-            value: input.value,
-          }))
-        : []; // Empty array as fallback
+      // Extract the actual workflow inputs from the parameter input
+      let workflowArgs: Record<string, any> = {};
+      if (inputs.inputs.type === 'value') {
+        workflowArgs = inputs.inputs.value || {};
+      } else {
+        throw new Error("Workflow inputs must be a value parameter, not a reference");
+      }
 
       console.log(
-        `[WorkflowTask ${this.id}] Executing workflow with ${workflowInputs.length} inputs`
+        `[WorkflowTask ${this.id}] Executing workflow with arguments`
       );
 
+      // Validate the workflow and its arguments
       this.workflowValidator.validateWorkflow(workflowConfig);
-      this.workflowValidator.validateWorkflowInputs(
-        workflowInputs,
-        workflowConfig.inputs,
-        workflowConfig.tasks
-      );
+      this.workflowValidator.validateWorkflowArgs(workflowArgs, workflowConfig);
 
       // Create tasks from config using the helper function, passing the appropriate context
       const tasks = createTasksFromConfig(
@@ -135,7 +134,7 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
       );
 
       // Set inputs and setup task dependencies
-      workflowState.setInputs(workflowInputs);
+      workflowState.setInputs(workflowArgs);
       workflowState.setupTaskDependencies();
 
       // Store the workflow state in active workflows
@@ -328,7 +327,9 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
       );
 
       // We no longer have direct access to pendingTasks, just check if we have pending tasks
-      const hasPendingTasks = workflowState ? workflowState.hasPendingTasks() : false;
+      const hasPendingTasks = workflowState
+        ? workflowState.hasPendingTasks()
+        : false;
 
       this.rejectFn(
         new Error(

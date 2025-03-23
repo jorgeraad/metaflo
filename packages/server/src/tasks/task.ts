@@ -172,16 +172,7 @@ export abstract class Task<
   validateStaticInputs(): void {
     if (!this.validator) return;
     
-    // Extract static values from inputs
-    const staticInputs = Object.entries(this.inputs)
-      .filter(([_, input]) => "type" in input && input.type === 'value')
-      .map(([paramName, input]) => ({
-        parameterName: paramName,
-        valueId: `${this.id}_${paramName}`,
-        description: `Static value for ${paramName}`,
-        value: (input as ParameterValue).value
-      }));
-    
-    this.validator.validateStaticInputs(staticInputs);
+    // Validate all inputs using the new parameter-based validator
+    this.validator.validateParameterInputs(this.inputs);
   }
 }

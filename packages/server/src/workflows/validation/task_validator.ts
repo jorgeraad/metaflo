@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Value, ParameterMapping, TaskType } from "../../../../shared/types";
+import { Value, TaskType, ParameterInput, ParameterValue } from "../../../../shared/types";
 import TaskRegistry from "../../tasks/task_registry";
 
 export class TaskValidator {
@@ -45,18 +45,19 @@ export class TaskValidator {
     }
   }
 
-  validateStaticInputs(inputParameterMappings: ParameterMapping[]): void {
-    for (const mapping of inputParameterMappings) {
-      // Only validate mappings that have static values
-      if ("value" in mapping && mapping.value !== undefined) {
+  validateParameterInputs(inputs: Record<string, ParameterInput>): void {
+    for (const [paramName, param] of Object.entries(inputs)) {
+      // Only validate value parameters (static values)
+      if (param.type === 'value') {
+        const paramValue = (param as ParameterValue).value;
         const value: Value = {
           metadata: {
-            id: mapping.valueId,
-            description: mapping.description,
+            id: paramName,
+            description: `Parameter ${paramName}`,
           },
-          value: mapping.value,
+          value: paramValue,
         };
-        this.validateSingleInput(mapping.parameterName, value);
+        this.validateSingleInput(paramName, value);
       }
     }
   }

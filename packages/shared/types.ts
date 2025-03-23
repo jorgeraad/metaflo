@@ -1,9 +1,4 @@
 // Common domain types shared between client and server
-import {
-  Task as TaskConfig,
-  Workflow as WorkflowConfigZod,
-} from "../server/src/workflows/validation/workflow_schema";
-
 export enum TaskType {
   LLM = "LLM",
   SEARCH = "SEARCH",
@@ -18,11 +13,10 @@ export enum TaskStatus {
   FAILED = "FAILED",
 }
 
-// Re-export Zod-generated types
-export type { TaskConfig };
-
-// Define WorkflowConfig using Zod-generated type
-export type WorkflowConfig = WorkflowConfigZod;
+// We're now using the direct interface definitions instead of Zod-generated types
+// These types are defined directly in this file
+export type TaskConfig = TaskConfigNew;
+export type WorkflowConfig = WorkflowConfigNew;
 
 export interface Workflow {
   id: string;
@@ -84,6 +78,7 @@ export interface ParameterValue {
 }
 
 export type ParameterInput = ParameterReference | ParameterValue;
+
 
 export interface ArgumentDefinition {
   description: string;

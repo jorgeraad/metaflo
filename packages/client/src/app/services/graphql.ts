@@ -20,34 +20,14 @@ export const GET_WORKFLOW = gql`
       name
       description
       workflowConfig {
-        inputs {
-          valueId
-          parameterName
-          description
-          value
-        }
-        outputs {
-          valueId
-          parameterName
-          description
-          value
-        }
+        id
+        args
         tasks {
           id
           type
-          inputs {
-            valueId
-            parameterName
-            description
-            value
-          }
-          outputs {
-            valueId
-            parameterName
-            description
-            value
-          }
+          inputs
         }
+        returns
       }
       lastRun
       createdAt
@@ -120,34 +100,14 @@ export const CREATE_WORKFLOW = gql`
       name
       description
       workflowConfig {
-        inputs {
-          valueId
-          parameterName
-          description
-          value
-        }
-        outputs {
-          valueId
-          parameterName
-          description
-          value
-        }
+        id
+        args
         tasks {
           id
           type
-          inputs {
-            valueId
-            parameterName
-            description
-            value
-          }
-          outputs {
-            valueId
-            parameterName
-            description
-            value
-          }
+          inputs
         }
+        returns
       }
     }
   }
@@ -160,34 +120,14 @@ export const UPDATE_WORKFLOW = gql`
       name
       description
       workflowConfig {
-        inputs {
-          valueId
-          parameterName
-          description
-          value
-        }
-        outputs {
-          valueId
-          parameterName
-          description
-          value
-        }
+        id
+        args
         tasks {
           id
           type
-          inputs {
-            valueId
-            parameterName
-            description
-            value
-          }
-          outputs {
-            valueId
-            parameterName
-            description
-            value
-          }
+          inputs
         }
+        returns
       }
     }
   }
@@ -200,7 +140,7 @@ export const DELETE_WORKFLOW = gql`
 `;
 
 export const RUN_WORKFLOW = gql`
-  mutation RunWorkflow($id: ID!, $inputs: [WorkflowValueInput!]!) {
+  mutation RunWorkflow($id: ID!, $inputs: JSON!) {
     runWorkflow(id: $id, inputs: $inputs)
   }
 `;
