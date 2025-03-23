@@ -1,14 +1,14 @@
-import { 
-  Value, 
-  TaskType, 
-  ParameterInput,
+import {
+  TaskType,
   TaskInputs,
   ParameterReference,
-  ParameterValue
+  ParameterValue,
 } from "../../../shared/types";
-import { TaskInput, TaskOutput } from "../workflows/validation/task_schemas";
 import { TaskValidator } from "../workflows/validation/task_validator";
-import { ExecutionContext, resolveReference } from "../utils/reference_resolver";
+import {
+  ExecutionContext,
+  resolveReference,
+} from "../utils/reference_resolver";
 
 export { Value, TaskConfig, TaskConfigNew } from "../../../shared/types";
 
@@ -32,31 +32,31 @@ export interface TaskInterface<TInputs = any, TOutputs = any> {
    * Unique identifier for the task
    */
   id: string;
-  
+
   /**
    * Input parameter mappings
    */
   inputs: TaskInputs;
-  
+
   /**
    * Execution context information
    */
   context: TaskContext;
-  
+
   /**
    * Executes the task using the execution context for reference resolution
    * @param context Execution context containing args and task outputs
    * @returns Promise resolving to task outputs
    */
   execute(context: ExecutionContext): Promise<Record<string, any>>;
-  
+
   /**
    * Runs the task with resolved inputs
    * @param inputs Object containing resolved input values
    * @returns Promise resolving to task outputs
    */
   run(inputs: Record<string, any>): Promise<Record<string, any>>;
-  
+
   /**
    * Gets the task type
    * @returns Task type enum value
@@ -70,10 +70,11 @@ export interface TaskInterface<TInputs = any, TOutputs = any> {
 export abstract class Task<
   TInputs extends Record<string, any> = Record<string, any>,
   TOutputs extends Record<string, any> = Record<string, any>,
-> implements TaskInterface {
+> implements TaskInterface
+{
   // For task validation
   protected validator?: TaskValidator;
-  
+
   // Task execution context
   context: TaskContext;
 
@@ -119,24 +120,26 @@ export abstract class Task<
    */
   async resolveInputs(context: ExecutionContext): Promise<Record<string, any>> {
     const resolvedInputs = {} as Record<string, any>;
-    
+
     for (const [paramName, paramInput] of Object.entries(this.inputs)) {
-      if ("type" in paramInput && paramInput.type === 'value') {
+      if ("type" in paramInput && paramInput.type === "value") {
         // Static value
         resolvedInputs[paramName] = (paramInput as ParameterValue).value;
-      } else if ("type" in paramInput && paramInput.type === 'reference') {
+      } else if ("type" in paramInput && paramInput.type === "reference") {
         // Reference to another value
         const reference = (paramInput as ParameterReference).reference;
         const resolvedValue = resolveReference(reference, context);
-        
+
         if (resolvedValue === undefined) {
-          throw new Error(`Reference "${reference}" could not be resolved for task ${this.id}, parameter "${paramName}"`);
+          throw new Error(
+            `Reference "${reference}" could not be resolved for task ${this.id}, parameter "${paramName}"`
+          );
         }
-        
+
         resolvedInputs[paramName] = resolvedValue;
       }
     }
-    
+
     return resolvedInputs;
   }
 
@@ -150,12 +153,17 @@ export abstract class Task<
       // Resolve input references
       const taskInputs = await this.resolveInputs(context);
 
+      // Validate resolved inputs using the registered schema
+      if (this.validator) {
+        this.validator.validateResolvedInputs(taskInputs);
+      }
+
       // Execute task and validate outputs
       const result = await this.run(taskInputs as TInputs);
-      
+
       if (this.validator) {
         // Validation can be optional as some tasks may not need it
-        //this.validator.validateOutput(result);
+        this.validator.validateOutput(result);
       }
 
       return result;
@@ -171,7 +179,7 @@ export abstract class Task<
    */
   validateStaticInputs(): void {
     if (!this.validator) return;
-    
+
     // Validate all inputs using the new parameter-based validator
     this.validator.validateParameterInputs(this.inputs);
   }

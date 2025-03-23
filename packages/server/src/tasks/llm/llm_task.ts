@@ -1,6 +1,10 @@
 import { TaskType, TaskInputs } from "../../../../shared/types";
 import { Task, TaskContext } from "../task";
-import { AiClient, LlmMessage, AiModelType } from "../../lib/ai_clients/ai_client";
+import {
+  AiClient,
+  LlmMessage,
+  AiModelType,
+} from "../../lib/ai_clients/ai_client";
 import { createAiClient } from "../../lib/ai_client_factory";
 
 /**
@@ -8,7 +12,7 @@ import { createAiClient } from "../../lib/ai_client_factory";
  */
 export class LlmTask extends Task<Record<string, any>, Record<string, any>> {
   private aiClient: AiClient;
-  
+
   /**
    * Creates a new LLM task instance
    * @param id Unique identifier for the task
@@ -27,7 +31,7 @@ export class LlmTask extends Task<Record<string, any>, Record<string, any>> {
     super(id, inputs, context);
     this.aiClient = aiClient || createAiClient(model);
   }
-  
+
   /**
    * Gets the task type
    * @returns LLM task type
@@ -35,7 +39,7 @@ export class LlmTask extends Task<Record<string, any>, Record<string, any>> {
   getTaskType(): TaskType {
     return TaskType.LLM;
   }
-  
+
   /**
    * Runs the LLM task with resolved inputs
    * @param inputs Object containing resolved input values
@@ -45,32 +49,32 @@ export class LlmTask extends Task<Record<string, any>, Record<string, any>> {
     // Prepare prompt from inputs
     const mainQuery = inputs.mainQuery || "";
     const content = inputs.content || "";
-    
+
     // Create full prompt
     const prompt = this.createPromptText(mainQuery, content);
-    
+
     // Optional parameters
     const options = inputs.options || {};
-    
+
     // Create LLM message
     const message: LlmMessage = {
       content: prompt,
-      role: "user"
+      role: "user",
     };
-    
+
     // Get AI completion
     const responseContent = await this.aiClient.getCompletion(message);
-    
+
     // Return standardized output format
     return {
       generatedContent: responseContent,
       metadata: {
         model: this.aiClient.model,
-        prompt
-      }
+        prompt,
+      },
     };
   }
-  
+
   /**
    * Creates a formatted prompt text from inputs
    * @param mainQuery Main query or instruction
@@ -81,20 +85,21 @@ export class LlmTask extends Task<Record<string, any>, Record<string, any>> {
     if (!mainQuery && !content) {
       throw new Error("Either mainQuery or content must be provided");
     }
-    
+
     if (!content) {
       return mainQuery;
     }
-    
+
     if (!mainQuery) {
-      return typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+      return typeof content === "string"
+        ? content
+        : JSON.stringify(content, null, 2);
     }
-    
+
     // If content is an object, stringify it nicely
-    const contentStr = typeof content === 'string' 
-      ? content 
-      : JSON.stringify(content, null, 2);
-    
+    const contentStr =
+      typeof content === "string" ? content : JSON.stringify(content, null, 2);
+
     return `${mainQuery}\n\n${contentStr}`;
   }
 }

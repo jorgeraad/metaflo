@@ -17,7 +17,6 @@ import {
 } from "../../events";
 import { WorkflowState } from "../../workflows/workflow_state";
 import { WorkflowValidator } from "../../workflows/validation/workflow_validator";
-import { ExecutionContext } from "../../utils/reference_resolver";
 
 // Type for the task factory to avoid circular dependency
 type TaskFactoryLike = {
@@ -88,47 +87,32 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
       if (!inputs.workflowConfig) {
         throw new Error("Missing required workflow configuration");
       }
-      
-      // Extract the actual workflow config from the parameter input
-      let workflowConfig: WorkflowConfigNew;
-      if (inputs.workflowConfig.type === 'value') {
-        workflowConfig = inputs.workflowConfig.value;
-      } else {
-        throw new Error("Workflow configuration must be a value parameter, not a reference");
-      }
 
-      // Get the inputs for the workflow
-      if (!inputs.inputs) {
-        throw new Error("Missing required workflow inputs");
-      }
-
-      // Extract the actual workflow inputs from the parameter input
-      let workflowArgs: Record<string, any> = {};
-      if (inputs.inputs.type === 'value') {
-        workflowArgs = inputs.inputs.value || {};
-      } else {
-        throw new Error("Workflow inputs must be a value parameter, not a reference");
-      }
+      // Get the workflow inputs - already resolved by execute()
+      const workflowArgs = inputs.inputs || {};
 
       console.log(
         `[WorkflowTask ${this.id}] Executing workflow with arguments`
       );
 
       // Validate the workflow and its arguments
-      this.workflowValidator.validateWorkflow(workflowConfig);
-      this.workflowValidator.validateWorkflowArgs(workflowArgs, workflowConfig);
+      this.workflowValidator.validateWorkflow(inputs.workflowConfig);
+      this.workflowValidator.validateWorkflowArgs(
+        workflowArgs,
+        inputs.workflowConfig
+      );
 
       // Create tasks from config using the helper function, passing the appropriate context
       const tasks = createTasksFromConfig(
         this.taskFactory,
-        workflowConfig.tasks,
+        inputs.workflowConfig.tasks,
         this.context.taskRunId, // set the parent task run id to the current task run id
         this.context.rootTaskRunId
       );
 
       // Create and initialize workflow state
       const workflowState = new WorkflowState(
-        workflowConfig,
+        inputs.workflowConfig,
         tasks,
         this.context.taskRunId
       );

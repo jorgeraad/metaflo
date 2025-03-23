@@ -16,6 +16,11 @@ import { SearchClient } from "../lib/search_client";
 import { EventBus } from "../events";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
 
+// Import all task schemas to ensure they are registered
+import "./workflow/workflow_schemas";
+import "./search/search_schemas";
+import "./llm/llm_schemas";
+
 /**
  * Factory for creating task instances with support for reference-based parameters
  */
