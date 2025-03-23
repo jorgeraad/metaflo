@@ -7,6 +7,8 @@ import {
   parameterValueSchema 
 } from "../../workflows/validation/workflow_schema";
 
+// Type definitions will be defined after the schemas
+
 // Input schemas using the reference-based parameters
 export const llmTaskInputSchema = z
   .object({
@@ -41,3 +43,7 @@ TaskRegistry.register(TaskType.LLM, {
   inputSchema: llmTaskInputSchema,
   outputSchema: llmTaskOutputSchema,
 });
+
+// Export type definitions after schemas are defined
+export type LlmTaskInput = z.infer<typeof llmTaskInputSchema>;
+export type LlmTaskOutput = z.infer<typeof llmTaskOutputSchema>;

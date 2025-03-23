@@ -44,3 +44,7 @@ TaskRegistry.register(TaskType.SEARCH, {
   inputSchema: searchTaskInputSchema,
   outputSchema: searchTaskOutputSchema,
 });
+
+// Export type definitions after schemas are defined
+export type SearchTaskInput = z.infer<typeof searchTaskInputSchema>;
+export type SearchTaskOutput = z.infer<typeof searchTaskOutputSchema>;

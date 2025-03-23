@@ -145,8 +145,9 @@ export function validateStaticTaskInput(
     if (shape && shape[parameterName]) {
       shape[parameterName].parse(value);
     } else {
-      // If no specific schema for this parameter, use the whole schema
-      inputSchema.partial().parse(partialInput);
+      // If no specific schema for this parameter, try a simpler approach
+      // This is a fallback that might not validate as strictly
+      inputSchema.parse(partialInput);
     }
   } catch (error) {
     throw new Error(

@@ -2,7 +2,6 @@ import { TaskType, TaskInputs } from "../../../../shared/types";
 import { Task, TaskContext } from "../task";
 import { AiClient, LlmMessage, AiModelType } from "../../lib/ai_clients/ai_client";
 import { createAiClient } from "../../lib/ai_client_factory";
-import { ExecutionContext } from "../../utils/reference_resolver";
 
 /**
  * Task for executing Large Language Model requests with reference-based parameters
@@ -15,6 +14,7 @@ export class LlmTask extends Task<Record<string, any>, Record<string, any>> {
    * @param id Unique identifier for the task
    * @param inputs Input parameter mappings
    * @param context Execution context information
+   * @param model AI model type to use
    * @param aiClient Optional AI client instance (for testing)
    */
   constructor(
@@ -48,6 +48,9 @@ export class LlmTask extends Task<Record<string, any>, Record<string, any>> {
     
     // Create full prompt
     const prompt = this.createPromptText(mainQuery, content);
+    
+    // Optional parameters
+    const options = inputs.options || {};
     
     // Create LLM message
     const message: LlmMessage = {

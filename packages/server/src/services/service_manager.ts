@@ -2,7 +2,7 @@ import { EventBus, EventType } from "../events";
 import { TaskRunPersistenceService } from "./task_run_persistence_service";
 import { db } from "../db/database";
 import { ExecutionService } from "./execution_service";
-import { TaskFactory } from "../workflows/workflow_factory";
+import { TaskFactory } from "../tasks/task_factory";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
 import { TaskRun } from "../../../shared/types";
 /**

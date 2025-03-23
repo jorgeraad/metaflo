@@ -11,6 +11,7 @@ describe('WorkflowConverter', () => {
     it('should convert a simple workflow with direct parameter references', () => {
       // Arrange
       const legacyWorkflow: WorkflowConfig = {
+        id: 'workflow-query', // Add id to match the test expectation
         inputs: [
           { valueId: 'query', parameterName: 'query', description: 'Search query input', value: undefined },
           { valueId: 'limit', parameterName: 'limit', description: 'Max results', value: 5 }
@@ -59,6 +60,7 @@ describe('WorkflowConverter', () => {
     it('should convert a workflow with static values', () => {
       // Arrange
       const legacyWorkflow: WorkflowConfig = {
+        id: 'content-processor', // Add id to workflow
         inputs: [
           { valueId: 'content', parameterName: 'content', description: 'Content to process', value: undefined }
         ],
@@ -93,6 +95,7 @@ describe('WorkflowConverter', () => {
     it('should convert a workflow with task dependencies', () => {
       // Arrange
       const legacyWorkflow: WorkflowConfig = {
+        id: 'research-summarizer', // Add id to workflow
         inputs: [
           { valueId: 'topic', parameterName: 'topic', description: 'Topic to research', value: undefined }
         ],
@@ -198,6 +201,7 @@ describe('WorkflowConverter', () => {
     it('should maintain semantic equivalence after bidirectional conversion', () => {
       // Arrange
       const originalWorkflow: WorkflowConfig = {
+        id: 'document-analyzer', // Add id to workflow
         inputs: [
           { valueId: 'document', parameterName: 'document', description: 'Document to analyze', value: undefined }
         ],

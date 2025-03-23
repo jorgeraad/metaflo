@@ -61,3 +61,7 @@ TaskRegistry.register(TaskType.LOOP, {
   inputSchema: loopTaskInputSchema,
   outputSchema: loopTaskOutputSchema,
 });
+
+// Export type definitions after schemas are defined
+export type LoopTaskInput = z.infer<typeof loopTaskInputSchema>;
+export type LoopTaskOutput = z.infer<typeof loopTaskOutputSchema>;

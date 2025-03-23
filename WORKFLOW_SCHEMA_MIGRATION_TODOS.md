@@ -107,6 +107,7 @@ This document breaks down the migration into small, incremental tasks that can b
   }
   ```
 - [✓] Add function to resolve references using execution context
+
   ```typescript
   export function resolveReference(
     reference: string,
@@ -126,11 +127,13 @@ This document breaks down the migration into small, incremental tasks that can b
     return undefined;
   }
   ```
+
 - [✓] Write unit tests for reference resolution with various scenarios
 
 ### 2.2. Create Simplified WorkflowState Class [✓]
 
 - [✓] Create new implementation of `WorkflowState` class (don't modify existing yet)
+
   ```typescript
   export class WorkflowStateNew {
     private workflowArgs: Record<string, any> = {};
@@ -155,6 +158,7 @@ This document breaks down the migration into small, incremental tasks that can b
 ### 2.3. Add Dependency Management Based on References [✓]
 
 - [✓] Add method to extract task dependencies from input references
+
   ```typescript
   private extractDependenciesFromInputs(inputs: TaskInputs): Set<string> {
     const dependencies = new Set<string>();
@@ -171,7 +175,9 @@ This document breaks down the migration into small, incremental tasks that can b
     return dependencies;
   }
   ```
+
 - [✓] Implement task readiness detection based on reference dependencies
+
   ```typescript
   private isTaskReady(taskId: string): boolean {
     const dependencies = this.taskDependencies.get(taskId) || new Set();
@@ -204,6 +210,7 @@ This document breaks down the migration into small, incremental tasks that can b
 ### 3.2. Implement Reference-Based Task Execution [✓]
 
 - [✓] Create new method for resolving input references
+
   ```typescript
   async resolveInputs(context: ExecutionContext): Promise<Record<string, any>> {
     const resolvedInputs = {} as Record<string, any>;
@@ -223,7 +230,9 @@ This document breaks down the migration into small, incremental tasks that can b
     return resolvedInputs;
   }
   ```
+
 - [✓] Create new execute method using execution context
+
   ```typescript
   async executeWithContext(context: ExecutionContext): Promise<Record<string, any>> {
     const taskInputs = await this.resolveInputs(context);
@@ -248,6 +257,7 @@ This document breaks down the migration into small, incremental tasks that can b
 ### 4.1. Update LLM Task for New Parameter System [✓]
 
 - [✓] Create new LLM task that implements the new interface
+
   ```typescript
   export class LlmTaskNew implements TaskNew {
     constructor(
@@ -295,6 +305,7 @@ This document breaks down the migration into small, incremental tasks that can b
 ### 4.3. Create Simple Workflow Task [✓]
 
 - [✓] Create basic workflow task implementation
+
   ```typescript
   export class WorkflowTaskNew implements TaskNew {
     constructor(
@@ -361,6 +372,7 @@ This document breaks down the migration into small, incremental tasks that can b
   });
   ```
 - [✓] Implement reference validation
+
   ```typescript
   function validateReferences(workflow: WorkflowConfigNew): void {
     // Validate that tasks exist
@@ -404,6 +416,7 @@ This document breaks down the migration into small, incremental tasks that can b
 ### 6.1. Create New Task Factory [✓]
 
 - [✓] Implement factory method for creating tasks from new config
+
   ```typescript
   createTaskNew(config: TaskConfigNew, context: TaskContext): TaskNew {
     switch (config.type) {
@@ -431,6 +444,7 @@ This document breaks down the migration into small, incremental tasks that can b
 ### 6.2. Implement Execution Service Update [✓]
 
 - [✓] Create method to execute task with execution context
+
   ```typescript
   async executeTaskWithContext(
     task: TaskNew,
@@ -502,6 +516,7 @@ This document breaks down the migration into small, incremental tasks that can b
 ### 7.2. Write End-to-End Test [✓]
 
 - [✓] Create a test that executes the workflow with the new system
+
   ```typescript
   it("should execute a workflow with the new reference system", async () => {
     // Setup test workflow

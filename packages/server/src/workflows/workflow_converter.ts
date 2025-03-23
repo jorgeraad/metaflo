@@ -9,8 +9,9 @@ import {
   ArgumentDefinition,
   ReturnMapping,
   TaskInputs,
+  WorkflowConfigNew, 
+  TaskConfigNew
 } from '../../../shared/types';
-import { WorkflowConfigNew, TaskConfigNew } from '../../../shared/types_new';
 
 /**
  * Converts a legacy workflow configuration to the new reference-based format

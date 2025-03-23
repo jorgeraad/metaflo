@@ -9,12 +9,11 @@
   "scripts": {
     "build": "npm run build --workspaces",
     "clean": "npm run clean --workspaces && rm -rf node_modules",
-    "dev": "sst dev",
     "dev:client": "npm run dev --workspace=metaflo-client",
     "dev:server": "npm run dev --workspace=metaflo-server",
     "dev:auth": "npm run dev --workspace=metaflo-auth",
     "lint": "npm run lint --workspaces",
-    "start": "sst start",
+    "start": "npm run start --workspace=metaflo-server && npm run start --workspace=metaflo-client",
     "start:client": "npm run start --workspace=metaflo-client",
     "start:server": "npm run start --workspace=metaflo-server",
     "test": "npm run test --workspaces",

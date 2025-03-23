@@ -3,14 +3,12 @@ import {
   ParameterReference,
   ParameterValue,
   ReturnMapping,
-  TaskInputs
-} from '../../../shared/types';
-import { 
+  TaskInputs,
   TaskConfigNew,
   WorkflowConfigNew, 
-  WorkflowNew 
-} from '../../../shared/types_new';
-import { Workflow } from '../../../shared/types';
+  WorkflowNew,
+  Workflow
+} from '../../../shared/types';
 
 /**
  * Maps a database WorkflowNew model to a GraphQL WorkflowNew type
@@ -68,7 +66,7 @@ export function mapGraphQLToWorkflowNew(input: any): WorkflowNew {
 /**
  * Maps a GraphQL WorkflowConfigNewInput to a WorkflowConfigNew
  */
-function mapGraphQLToWorkflowConfig(input: any): WorkflowConfigNew {
+export function mapGraphQLToWorkflowConfig(input: any): WorkflowConfigNew {
   return {
     id: input.id,
     args: mapGraphQLToArgs(input.args),

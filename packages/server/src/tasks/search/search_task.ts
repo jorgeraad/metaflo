@@ -1,7 +1,6 @@
 import { Task, TaskContext } from "../task";
 import { SearchClient } from "../../lib/search_client";
 import { TaskType, TaskInputs } from "../../../../shared/types";
-import { ExecutionContext } from "../../utils/reference_resolver";
 
 /**
  * Task for executing search queries with reference-based parameters
@@ -40,8 +39,15 @@ export class SearchTask extends Task<Record<string, any>, Record<string, any>> {
    * @returns Promise resolving to task outputs
    */
   async run(inputs: Record<string, any>): Promise<Record<string, any>> {
-    const query = inputs.query || '';
+    // Extract required parameters
+    const query = inputs.query;
+    if (!query || typeof query !== 'string') {
+      throw new Error(`Search task requires a query parameter of type string`);
+    }
+    
+    // Extract optional parameters
     const limit = inputs.limit || 5;
+    const options = inputs.options || {};
     
     try {
       // Execute the search query
@@ -53,7 +59,8 @@ export class SearchTask extends Task<Record<string, any>, Record<string, any>> {
         metadata: {
           query,
           limit,
-          resultCount: results.length
+          count: results.length,
+          options
         }
       };
     } catch (error) {
