@@ -103,32 +103,17 @@ export class TaskFactory {
 
   /**
    * Converts legacy parameter mappings to reference-based format
+   * @deprecated This method is duplicative of convertLegacyInputsToTaskInputs and
+   * will be removed when the migration to reference-based parameters is complete.
    */
   private convertLegacyInputsToReferenceBased(config: TaskConfig): TaskInputs {
-    const inputs: TaskInputs = {};
-    
-    // Process input mappings
-    for (const input of config.inputs) {
-      // If there's a value, create a value parameter
-      if (input.value !== undefined) {
-        inputs[input.parameterName] = {
-          type: 'value',
-          value: input.value
-        };
-      } else {
-        // Otherwise, create a reference parameter
-        inputs[input.parameterName] = {
-          type: 'reference',
-          reference: `args.${input.valueId}`
-        };
-      }
-    }
-    
-    return inputs;
+    return this.convertLegacyInputsToTaskInputs(config.inputs);
   }
   
   /**
    * Converts legacy parameter mappings to the new TaskInputs format
+   * @deprecated This method is for backward compatibility during migration
+   * and will be removed when the migration to reference-based parameters is complete.
    * @param inputs Legacy parameter mappings array
    * @returns TaskInputs object with reference-based parameters
    */
