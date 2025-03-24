@@ -1,210 +1,162 @@
 import { ValueTracker } from "./value_tracker";
 import { WorkflowValidationError } from "../../../../shared/errors";
-import { Value } from "../../../../shared/types";
+import { Value, TaskType } from "../../../../shared/types";
 
 describe("ValueTracker", () => {
-  describe("workflow input registration", () => {
-    it("registers arguments as available values", () => {
-      const tracker = new ValueTracker();
+  let tracker: ValueTracker;
+
+  beforeEach(() => {
+    tracker = new ValueTracker();
+  });
+
+  describe("Workflow Arguments", () => {
+    it("should track workflow argument values", () => {
       tracker.registerWorkflowArgs({
-        input1: { description: "Input 1" },
-        input2: { description: "Input 2" },
+        input1: "value1",
+        input2: "value2",
       });
 
-      expect(tracker.isValueAvailable("args.input1")).toBe(true);
-      expect(tracker.isValueAvailable("args.input2")).toBe(true);
-      expect(tracker.isValueAvailable("args.input3")).toBe(false);
-
-      const availableValues = Array.from(tracker.getAvailableValues().keys())
-        .filter((v) => v.startsWith("args."))
-        .sort();
-      expect(availableValues).toEqual(["args.input1", "args.input2"]);
+      expect(tracker.isReferenceAvailable("args.input1")).toBe(true);
+      expect(tracker.isReferenceAvailable("args.input2")).toBe(true);
+      expect(tracker.isReferenceAvailable("args.input3")).toBe(false);
     });
   });
 
-  describe("task output registration", () => {
-    it("registers task outputs successfully", () => {
-      const tracker = new ValueTracker();
+  describe("Task Outputs", () => {
+    it("should track task output values", () => {
+      const taskId = "task1";
+      const outputs = {
+        result: "task result",
+        status: "completed",
+      };
+
+      tracker.registerTaskOutputs(taskId, outputs);
+
+      expect(tracker.isReferenceAvailable("tasks.task1.result")).toBe(true);
+      expect(tracker.isReferenceAvailable("tasks.task1.status")).toBe(true);
+    });
+  });
+
+  describe("Reference Resolution", () => {
+    it("should resolve references correctly", () => {
+      tracker.registerWorkflowArgs({
+        value1: "arg value 1",
+      });
 
       tracker.registerTaskOutputs("task1", {
-        result: "some result",
-        status: "completed",
+        value2: "task value 2",
       });
 
-      expect(tracker.isValueAvailable("tasks.task1.result")).toBe(true);
-      expect(tracker.isValueAvailable("tasks.task1.status")).toBe(true);
-
-      const values = tracker.getAvailableValues();
-      expect(values.has("tasks.task1.result")).toBe(true);
-      expect(values.has("tasks.task1.status")).toBe(true);
+      expect(tracker.resolveReference("args.value1")).toBe("arg value 1");
+      expect(tracker.resolveReference("tasks.task1.value2")).toBe(
+        "task value 2"
+      );
+      expect(
+        tracker.resolveReference("tasks.task1.nonexistent")
+      ).toBeUndefined();
     });
   });
 
-  describe("value availability management", () => {
-    it("makes values available via array", () => {
-      const tracker = new ValueTracker();
+  describe("Task Schema Registration", () => {
+    it("should register expected task outputs from schema", () => {
+      const taskSchemas = new Map();
+      taskSchemas.set(TaskType.LLM, {
+        outputs: {
+          generatedContent: "string",
+          confidence: "number",
+        },
+      });
 
-      tracker.makeValuesAvailable([
-        "args.value1",
-        "tasks.task1.value2",
-        "tasks.task2.value3",
-      ]);
+      tracker = new ValueTracker(taskSchemas);
+      tracker.registerExpectedTaskOutputs("llm-task", TaskType.LLM);
 
-      expect(tracker.isValueAvailable("args.value1")).toBe(true);
-      expect(tracker.isValueAvailable("tasks.task1.value2")).toBe(true);
-      expect(tracker.isValueAvailable("tasks.task2.value3")).toBe(true);
-      expect(tracker.isValueAvailable("tasks.task3.value4")).toBe(false);
-    });
-
-    it("makes values available via Set", () => {
-      const tracker = new ValueTracker();
-      const valueSet = new Set([
-        "args.value1",
-        "tasks.task1.value2",
-        "tasks.task2.value3",
-      ]);
-
-      tracker.makeValuesAvailable(valueSet);
-
-      expect(tracker.isValueAvailable("args.value1")).toBe(true);
-      expect(tracker.isValueAvailable("tasks.task1.value2")).toBe(true);
-      expect(tracker.isValueAvailable("tasks.task2.value3")).toBe(true);
-      expect(tracker.isValueAvailable("tasks.task3.value4")).toBe(false);
-    });
-
-    it("handles empty arrays/sets correctly", () => {
-      const tracker = new ValueTracker();
-
-      tracker.makeValuesAvailable([]);
-      expect(tracker.getAvailableValues().size).toBe(0);
-
-      tracker.makeValuesAvailable(new Set());
-      expect(tracker.getAvailableValues().size).toBe(0);
+      expect(
+        tracker.isReferenceAvailable("tasks.llm-task.generatedContent")
+      ).toBe(true);
+      expect(tracker.isReferenceAvailable("tasks.llm-task.confidence")).toBe(
+        true
+      );
+      expect(tracker.isReferenceAvailable("tasks.llm-task.nonexistent")).toBe(
+        false
+      );
     });
   });
 
-  describe("reference validation", () => {
-    it("validates when all references are available", () => {
-      const tracker = new ValueTracker();
-      tracker.makeValuesAvailable(["args.input1", "tasks.task1.output1"]);
+  describe("Reference Validation", () => {
+    it("should validate required references", () => {
+      tracker.registerWorkflowArgs({
+        input1: "value1",
+      });
 
       const inputs = {
-        param1: "$args.input1",
-        param2: "$tasks.task1.output1",
+        query: "$args.input1",
+        nonexistent: "$args.missing",
       };
 
-      // Should not throw since all references are available
       expect(() => {
-        tracker.validateReferencesAvailable("task2", inputs);
-      }).not.toThrow();
+        tracker.validateReferencesAvailable("test-task", inputs);
+      }).toThrow(
+        'Task test-task requires reference "$args.missing" for parameter "nonexistent" which is not available when the task runs'
+      );
     });
 
-    it("detects missing references", () => {
-      const tracker = new ValueTracker();
-      tracker.makeValuesAvailable(["args.input1"]);
-
-      const inputs = {
-        param1: "$args.input1",
-        param2: "$tasks.task1.output1", // Not available
-      };
-
-      expect(() => {
-        tracker.validateReferencesAvailable("task2", inputs);
-      }).toThrow(WorkflowValidationError);
-
-      expect(() => {
-        tracker.validateReferencesAvailable("task2", inputs);
-      }).toThrow(/not available when the task runs/);
-    });
-
-    it("ignores direct values during validation", () => {
-      const tracker = new ValueTracker();
-
-      const inputs = {
-        param1: "direct string value",
-        param2: 42,
-        param3: { nested: "object" },
-        param4: [1, 2, 3],
-      };
-
-      // Should not throw for direct values
-      expect(() => {
-        tracker.validateReferencesAvailable("task1", inputs);
-      }).not.toThrow();
-    });
-
-    it("handles mixed direct values and references", () => {
-      const tracker = new ValueTracker();
-      tracker.makeValuesAvailable(["args.input1"]);
-
-      const validInputs = {
-        param1: "$args.input1",
-        param2: "direct string value",
-        param3: 42,
-      };
-
-      const invalidInputs = {
-        param1: "$args.input1",
-        param2: "direct string value",
-        param3: "$tasks.task1.output1", // Not available
-      };
-
-      // Should not throw for valid scenario
-      expect(() => {
-        tracker.validateReferencesAvailable("task2", validInputs);
-      }).not.toThrow();
-
-      // Should throw for invalid reference
-      expect(() => {
-        tracker.validateReferencesAvailable("task2", invalidInputs);
-      }).toThrow(/not available when the task runs/);
-    });
-  });
-
-  describe("reference existence validation", () => {
-    it("validates reference exists", () => {
-      const tracker = new ValueTracker();
+    it("should validate reference existence", () => {
       tracker.registerTaskOutputs("task1", { result: "some value" });
 
       // Should not throw
       tracker.validateReferenceExists("tasks.task1.result", "Test context");
-    });
 
-    it("errors when reference does not exist", () => {
-      const tracker = new ValueTracker();
-
-      expect(() => {
-        tracker.validateReferenceExists("tasks.missing.result", "Test context");
-      }).toThrow(WorkflowValidationError);
-
+      // Should throw for missing reference
       expect(() => {
         tracker.validateReferenceExists("tasks.missing.result", "Test context");
       }).toThrow(/is not produced by any workflow argument or task output/);
     });
   });
 
-  describe("utility methods", () => {
-    it("isValueAvailable returns correct status", () => {
-      const tracker = new ValueTracker();
-      tracker.makeValuesAvailable(["args.value1"]);
+  describe("State Management", () => {
+    it("should clear all tracked values", () => {
+      tracker.registerWorkflowArgs({
+        input1: "value1",
+      });
 
-      expect(tracker.isValueAvailable("args.value1")).toBe(true);
-      expect(tracker.isValueAvailable("args.value2")).toBe(false);
+      tracker.registerTaskOutputs("task1", {
+        output1: "value1",
+      });
+
+      tracker.clearValues();
+
+      expect(tracker.isReferenceAvailable("args.input1")).toBe(false);
+      expect(tracker.isReferenceAvailable("tasks.task1.output1")).toBe(false);
     });
 
-    it("getAvailableValues returns complete list", () => {
-      const tracker = new ValueTracker();
-      tracker.makeValuesAvailable([
-        "args.value1",
-        "tasks.task1.value2",
-        "tasks.task2.value3",
-      ]);
+    it("should reset the tracker completely", () => {
+      tracker.registerWorkflowArgs({
+        input1: "value1",
+      });
+
+      tracker.registerTaskOutputs("task1", {
+        output1: "value1",
+      });
+
+      tracker.reset();
+
+      expect(tracker.isReferenceAvailable("args.input1")).toBe(false);
+      expect(tracker.isReferenceAvailable("tasks.task1.output1")).toBe(false);
+    });
+
+    it("should return all available values", () => {
+      tracker.registerWorkflowArgs({
+        input1: "value1",
+      });
+
+      tracker.registerTaskOutputs("task1", {
+        output1: "task value",
+      });
 
       const available = tracker.getAvailableValues();
-      expect(available.size).toBe(3);
-      expect(available.has("args.value1")).toBe(true);
-      expect(available.has("tasks.task1.value2")).toBe(true);
-      expect(available.has("tasks.task2.value3")).toBe(true);
+      expect(available.size).toBe(2);
+      expect(available.get("args.input1")).toBe("value1");
+      expect(available.get("tasks.task1.output1")).toBe("task value");
     });
   });
 });

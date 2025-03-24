@@ -5,6 +5,9 @@ import {
   resolveNewReference,
   resolveReference,
   ExecutionContext,
+  resolveStringInput,
+  resolveInput,
+  resolveInputs,
 } from "./reference_resolver";
 
 describe("Reference Resolver", () => {
@@ -159,6 +162,206 @@ describe("Reference Resolver", () => {
       };
       expect(resolveReference("args.unknown", context)).toBeUndefined();
       expect(resolveReference("tasks.unknown", context)).toBeUndefined();
+    });
+  });
+
+  describe("resolveStringInput", () => {
+    it("should resolve string references correctly", () => {
+      const context: ExecutionContext = {
+        args: { testValue: "hello world" },
+        taskOutputs: new Map(),
+      };
+
+      expect(
+        resolveStringInput("testParam", "$args.testValue", context, "test-task")
+      ).toBe("hello world");
+    });
+
+    it("should handle escaped dollar signs", () => {
+      const context: ExecutionContext = {
+        args: {},
+        taskOutputs: new Map(),
+      };
+
+      expect(
+        resolveStringInput(
+          "escapedParam",
+          "\\$not.a.reference",
+          context,
+          "test-task"
+        )
+      ).toBe("$not.a.reference");
+    });
+
+    it("should throw error when a reference cannot be resolved", () => {
+      const context: ExecutionContext = {
+        args: {},
+        taskOutputs: new Map(),
+      };
+
+      expect(() =>
+        resolveStringInput(
+          "missingParam",
+          "$tasks.missing.value",
+          context,
+          "test-task"
+        )
+      ).toThrow(
+        `Reference "$tasks.missing.value" could not be resolved for task test-task, parameter "missingParam"`
+      );
+    });
+  });
+
+  describe("resolveInput", () => {
+    it("should resolve string inputs", () => {
+      const context: ExecutionContext = {
+        args: { testValue: "hello world" },
+        taskOutputs: new Map(),
+      };
+
+      expect(
+        resolveInput("testParam", "$args.testValue", context, "test-task")
+      ).toBe("hello world");
+    });
+
+    it("should resolve array inputs", () => {
+      const context: ExecutionContext = {
+        args: { val1: "first", val2: "second" },
+        taskOutputs: new Map([["task1", { result: "task result" }]]),
+      };
+
+      expect(
+        resolveInput(
+          "arrayParam",
+          ["$args.val1", "$tasks.task1.result", "literal"],
+          context,
+          "test-task"
+        )
+      ).toEqual(["first", "task result", "literal"]);
+    });
+
+    it("should resolve nested object inputs", () => {
+      const context: ExecutionContext = {
+        args: { val1: "first", val2: "second" },
+        taskOutputs: new Map(),
+      };
+
+      const input = {
+        level1: "$args.val1",
+        level2: {
+          nested: "$args.val2",
+          literal: "unchanged",
+        },
+      };
+
+      expect(resolveInput("objParam", input, context, "test-task")).toEqual({
+        level1: "first",
+        level2: {
+          nested: "second",
+          literal: "unchanged",
+        },
+      });
+    });
+
+    it("should skip specific keys when requested", () => {
+      const context: ExecutionContext = {
+        args: { val: "resolved" },
+        taskOutputs: new Map(),
+      };
+
+      const skipKeys = new Set(["skipMe"]);
+      const input = {
+        innerRef: "$args.val",
+      };
+
+      // When the parameter name matches a skipped key
+      expect(
+        resolveInput("skipMe", input, context, "test-task", skipKeys)
+      ).toBe(input);
+
+      // When the parameter name doesn't match a skipped key
+      expect(
+        resolveInput("normalParam", input, context, "test-task", skipKeys)
+      ).toEqual({ innerRef: "resolved" });
+    });
+  });
+
+  describe("resolveInputs", () => {
+    it("should resolve all inputs in a task inputs object", () => {
+      const context: ExecutionContext = {
+        args: { val1: "first", val2: "second" },
+        taskOutputs: new Map([["task1", { result: "task result" }]]),
+      };
+
+      const inputs = {
+        param1: "$args.val1",
+        param2: ["$args.val2", "$tasks.task1.result"],
+        param3: {
+          nested: "$args.val1",
+        },
+      };
+
+      expect(resolveInputs(inputs, context, "test-task")).toEqual({
+        param1: "first",
+        param2: ["second", "task result"],
+        param3: {
+          nested: "first",
+        },
+      });
+    });
+
+    it("should skip resolving the workflowConfig parameter by default", () => {
+      const context: ExecutionContext = {
+        args: { val: "resolved" },
+        taskOutputs: new Map(),
+      };
+
+      const workflowConfig = {
+        id: "workflow",
+        tasks: [
+          {
+            id: "inner-task",
+            inputs: {
+              param: "$args.someInput", // This would be resolved in workflow context, not outer context
+            },
+          },
+        ],
+      };
+
+      const inputs = {
+        workflowConfig,
+        normalParam: "$args.val",
+      };
+
+      const resolved = resolveInputs(inputs, context, "test-task");
+
+      expect(resolved.workflowConfig).toBe(workflowConfig);
+      expect(resolved.normalParam).toBe("resolved");
+    });
+
+    it("should allow specifying custom keys to skip", () => {
+      const context: ExecutionContext = {
+        args: { val: "resolved" },
+        taskOutputs: new Map(),
+      };
+
+      const inputs = {
+        customConfig: {
+          inner: "$args.val", // Should not be resolved if customConfig is skipped
+        },
+        normalParam: "$args.val", // Should be resolved
+      };
+
+      const customSkipKeys = new Set(["customConfig"]);
+      const resolved = resolveInputs(
+        inputs,
+        context,
+        "test-task",
+        customSkipKeys
+      );
+
+      expect(resolved.customConfig).toBe(inputs.customConfig);
+      expect(resolved.normalParam).toBe("resolved");
     });
   });
 });

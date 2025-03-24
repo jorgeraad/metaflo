@@ -46,7 +46,9 @@
       "type": "LLM",
       "inputs": {
         "mainQuery": "Add the current timestamp to the end of this text in the format [YYYY-MM-DD HH:mm:ss]:",
-        "userInput": "$tasks.uppercase-workflow.result"
+        "content": {
+          "userInput": "$tasks.uppercase-workflow.result"
+        }
       }
     }
   ],

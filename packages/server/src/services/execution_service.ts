@@ -438,6 +438,7 @@ export class ExecutionService {
    * Execute a workflow with configuration and arguments
    */
   public async executeWorkflowWithConfig(
+    workflowId: string,
     config: WorkflowConfig,
     args: Record<string, any> = {}
   ): Promise<any> {
@@ -457,7 +458,7 @@ export class ExecutionService {
 
       // Create a workflow task with the configuration
       const workflowTask = new WorkflowTask(
-        "root",
+        workflowId,
         {
           workflowConfig: config,
           inputs: args,
@@ -537,7 +538,11 @@ export class ExecutionService {
 
       // Execute the workflow with its config
       const workflowConfig = JSON.parse(workflow.workflow).workflowConfig;
-      return await this.executeWorkflowWithConfig(workflowConfig, args);
+      return await this.executeWorkflowWithConfig(
+        workflowId,
+        workflowConfig,
+        args
+      );
     } catch (error) {
       throw new WorkflowExecutionError(
         `Failed to execute workflow ${workflowId}: ${

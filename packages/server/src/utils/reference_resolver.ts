@@ -127,6 +127,104 @@ export function resolveReference(
 }
 
 /**
+ * Resolves string references or returns the original string with escape handling
+ * @param paramName Name of the parameter (for error messages)
+ * @param paramInput String input that might contain references
+ * @param context Execution context
+ * @param taskId ID of the task (for error messages)
+ * @returns Resolved value or throws an error if reference can't be resolved
+ */
+export function resolveStringInput(
+  paramName: string,
+  paramInput: string,
+  context: ExecutionContext,
+  taskId: string
+): any {
+  if (isReference(paramInput)) {
+    const resolvedValue = resolveNewReference(paramInput, context);
+    if (resolvedValue === undefined) {
+      throw new Error(
+        `Reference "${paramInput}" could not be resolved for task ${taskId}, parameter "${paramName}"`
+      );
+    }
+    return resolvedValue;
+  }
+  return handleEscapedDollarSigns(paramInput);
+}
+
+/**
+ * Recursively resolves references in any value (string, array, object)
+ * @param paramName Name of the parameter (for error messages)
+ * @param paramInput Input value that might contain references
+ * @param context Execution context
+ * @param taskId ID of the task (for error messages)
+ * @param skipKeys Optional set of top-level keys to skip resolving
+ * @returns Resolved value with all references replaced
+ */
+export function resolveInput(
+  paramName: string,
+  paramInput: any,
+  context: ExecutionContext,
+  taskId: string,
+  skipKeys: Set<string> = new Set()
+): any {
+  // Handle string inputs (potential references)
+  if (typeof paramInput === "string") {
+    return resolveStringInput(paramName, paramInput, context, taskId);
+  }
+  // Handle arrays
+  else if (Array.isArray(paramInput)) {
+    return paramInput.map((item, index) =>
+      resolveInput(`${paramName}[${index}]`, item, context, taskId)
+    );
+  }
+  // Handle objects
+  else if (paramInput !== null && typeof paramInput === "object") {
+    // Skip resolving specific top-level keys if specified
+    if (skipKeys.has(paramName)) {
+      return paramInput;
+    }
+
+    const resolvedValue = {} as Record<string, any>;
+    for (const [key, value] of Object.entries(paramInput)) {
+      resolvedValue[key] = resolveInput(key, value, context, taskId, skipKeys);
+    }
+    return resolvedValue;
+  }
+  // For other primitives (number, boolean, null, undefined), return as is
+  return paramInput;
+}
+
+/**
+ * Resolves all input parameters in a task inputs object
+ * @param inputs Input parameters object
+ * @param context Execution context
+ * @param taskId ID of the task
+ * @param skipKeys Optional set of keys to skip resolving
+ * @returns Object with all references resolved
+ */
+export function resolveInputs(
+  inputs: Record<string, any>,
+  context: ExecutionContext,
+  taskId: string,
+  skipKeys: Set<string> = new Set(["workflowConfig"])
+): Record<string, any> {
+  const resolvedInputs = {} as Record<string, any>;
+
+  for (const [paramName, paramInput] of Object.entries(inputs)) {
+    resolvedInputs[paramName] = resolveInput(
+      paramName,
+      paramInput,
+      context,
+      taskId,
+      skipKeys
+    );
+  }
+
+  return resolvedInputs;
+}
+
+/**
  * Extracts all task IDs referenced in a parameter input object
  * @param inputs Task input parameters
  * @returns Set of task IDs referenced

@@ -67,14 +67,31 @@ describe("WorkflowTask", () => {
           type: "value",
           value: {
             id: "test-workflow",
-            args: {},
-            tasks: [],
-            returns: {},
+            args: {
+              input1: { description: "Test input 1" },
+            },
+            tasks: [
+              {
+                id: "test-task-1",
+                type: TaskType.LLM,
+                inputs: {
+                  mainQuery: "$args.input1",
+                },
+              },
+            ],
+            returns: {
+              output1: {
+                description: "Test output 1",
+                reference: "tasks.test-task-1.generatedContent",
+              },
+            },
           },
         },
         inputs: {
           type: "value",
-          value: {},
+          value: {
+            input1: "test input value",
+          },
         },
       },
       taskContext,
@@ -138,28 +155,34 @@ describe("WorkflowTask", () => {
     // Direct run function input
     const input: WorkflowTaskInput = {
       workflowConfig: {
-        id: "nested-workflow",
-        args: {
-          input1: { description: "Nested input 1" },
-        },
-        tasks: [
-          {
-            id: "nested-task-1",
-            type: TaskType.LLM,
-            inputs: {
-              mainQuery: "$args.input1",
-            },
+        type: "value",
+        value: {
+          id: "nested-workflow",
+          args: {
+            input1: { description: "Nested input 1" },
           },
-        ],
-        returns: {
-          output1: {
-            description: "Nested output 1",
-            reference: "tasks.nested-task-1.generatedContent",
+          tasks: [
+            {
+              id: "nested-task-1",
+              type: TaskType.LLM,
+              inputs: {
+                mainQuery: "$args.input1",
+              },
+            },
+          ],
+          returns: {
+            output1: {
+              description: "Nested output 1",
+              reference: "tasks.nested-task-1.generatedContent",
+            },
           },
         },
       },
       inputs: {
-        input1: "input value 1",
+        type: "value",
+        value: {
+          input1: "input value 1",
+        },
       },
     };
 
@@ -202,14 +225,31 @@ describe("WorkflowTask", () => {
           type: "value",
           value: {
             id: "error-workflow",
-            args: {},
-            tasks: [],
-            returns: {},
+            args: {
+              input1: { description: "Error test input" },
+            },
+            tasks: [
+              {
+                id: "error-task-1",
+                type: TaskType.LLM,
+                inputs: {
+                  mainQuery: "$args.input1",
+                },
+              },
+            ],
+            returns: {
+              output1: {
+                description: "Error test output",
+                reference: "tasks.error-task-1.generatedContent",
+              },
+            },
           },
         },
         inputs: {
           type: "value",
-          value: {},
+          value: {
+            input1: "error test input",
+          },
         },
       },
       taskContext,

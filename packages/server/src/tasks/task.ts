@@ -5,6 +5,7 @@ import {
   resolveNewReference,
   isReference,
   handleEscapedDollarSigns,
+  resolveInputs as resolveTaskInputs,
 } from "../utils/reference_resolver";
 
 export { Value, TaskConfig } from "../../../shared/types";
@@ -115,45 +116,19 @@ export abstract class Task<
    * @param context Execution context containing args and task outputs
    * @returns Record of resolved input values
    */
-  async resolveInputs(context: ExecutionContext): Promise<Record<string, any>> {
-    const resolvedInputs = {} as Record<string, any>;
-
-    for (const [paramName, paramInput] of Object.entries(this.inputs)) {
-      // Handle $ reference format (string)
-      if (typeof paramInput === "string") {
-        if (isReference(paramInput)) {
-          const resolvedValue = resolveNewReference(paramInput, context);
-
-          if (resolvedValue === undefined) {
-            throw new Error(
-              `Reference "${paramInput}" could not be resolved for task ${this.id}, parameter "${paramName}"`
-            );
-          }
-
-          resolvedInputs[paramName] = resolvedValue;
-        } else {
-          // Non-reference string (literal value)
-          resolvedInputs[paramName] = handleEscapedDollarSigns(paramInput);
-        }
-      }
-      // If it's some other type of value (number, boolean, array, etc.), pass it as is
-      else {
-        resolvedInputs[paramName] = paramInput;
-      }
-    }
-
-    return resolvedInputs;
+  resolveInputs(context: ExecutionContext): Record<string, any> {
+    return resolveTaskInputs(this.inputs, context, this.id);
   }
 
   /**
-   * Execute the task with the given execution context
+   * Executes the task with the given execution context
    * @param context Execution context containing args and task outputs
    * @returns Task output object
    */
   async execute(context: ExecutionContext): Promise<Record<string, any>> {
     try {
       // Resolve input references
-      const taskInputs = await this.resolveInputs(context);
+      const taskInputs = this.resolveInputs(context);
 
       // Validate resolved inputs using the registered schema
       if (this.validator) {

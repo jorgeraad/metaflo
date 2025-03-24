@@ -1,7 +1,6 @@
 import axios from "axios";
 import { JSDOM } from "jsdom";
 import { Readability } from "@mozilla/readability";
-import DOMPurify from "dompurify";
 
 export interface ExtractedContent {
   url: string;

@@ -7,10 +7,13 @@ jest.mock("../db/database", () => {
   return {
     db: {
       createTaskRun: jest.fn().mockResolvedValue({}),
+      getTaskRun: jest.fn(),
       updateTaskRun: jest.fn().mockResolvedValue({}),
       getWorkflowRun: jest.fn(),
       updateWorkflowRun: jest.fn().mockResolvedValue({}),
       listTaskRuns: jest.fn(),
+      getTaskRunsByParent: jest.fn().mockResolvedValue([]),
+      createWorkflowRun: jest.fn().mockResolvedValue({}),
     },
   };
 });
@@ -35,14 +38,9 @@ describe("TaskRunPersistenceService", () => {
     const mockWorkflowRun = {
       id: "workflow-run-1",
       workflowId: "workflow-1",
-      createdAt: new Date().toISOString(),
-      run: {
-        id: "workflow-run-1",
-        workflowId: "workflow-1",
-        status: "RUNNING",
-        startedAt: new Date().toISOString(),
-        tasks: [],
-      },
+      status: "RUNNING",
+      startedAt: new Date().toISOString(),
+      tasks: [],
     };
 
     // Set up the mock to return the workflow run
@@ -62,28 +60,18 @@ describe("TaskRunPersistenceService", () => {
     // Verify that createTaskRun was called with the right parameters
     expect(db.createTaskRun).toHaveBeenCalledTimes(1);
     expect(db.createTaskRun).toHaveBeenCalledWith(
-      expect.any(String), // task run ID is randomly generated
-      "workflow-run-1", // workflow run ID
-      "task-1", // task ID
+      "task-run-1",
+      "workflow-run-1",
+      "task-1",
       expect.objectContaining({
+        id: "task-run-1",
         taskId: "task-1",
+        taskType: "LLM",
         status: "RUNNING",
         startedAt: expect.any(String),
-      })
-    );
-
-    // Verify that the workflow run was updated with the new task
-    expect(db.updateWorkflowRun).toHaveBeenCalledTimes(1);
-    expect(db.updateWorkflowRun).toHaveBeenCalledWith(
-      "workflow-run-1",
-      expect.objectContaining({
-        tasks: expect.arrayContaining([
-          expect.objectContaining({
-            taskId: "task-1",
-            status: "RUNNING",
-          }),
-        ]),
-      })
+        rootTaskRunId: "workflow-run-1",
+      }),
+      undefined
     );
   });
 
@@ -91,38 +79,18 @@ describe("TaskRunPersistenceService", () => {
     // Mock task run to be found
     const mockTaskRun = {
       id: "task-run-1",
-      workflowRunId: "workflow-run-1",
       taskId: "task-1",
-      createdAt: new Date().toISOString(),
-      run: {
-        id: "task-run-1",
-        taskId: "task-1",
-        status: "RUNNING",
-        startedAt: new Date().toISOString(),
-      },
-    };
-
-    // Mock workflow run to be returned by getWorkflowRun
-    const mockWorkflowRun = {
-      id: "workflow-run-1",
-      workflowId: "workflow-1",
-      createdAt: new Date().toISOString(),
-      run: {
-        id: "workflow-run-1",
-        workflowId: "workflow-1",
-        status: "RUNNING",
-        startedAt: new Date().toISOString(),
-        tasks: [mockTaskRun.run],
-      },
+      status: "RUNNING",
+      startedAt: new Date().toISOString(),
+      rootTaskRunId: "workflow-run-1",
     };
 
     // Set up the mocks
-    (db.listTaskRuns as jest.Mock).mockResolvedValue([mockTaskRun]);
-    (db.getWorkflowRun as jest.Mock).mockResolvedValue(mockWorkflowRun);
+    (db.getTaskRun as jest.Mock).mockResolvedValue(mockTaskRun);
 
     // Create and emit a task completed event
     const event = EventFactory.createTaskCompletedEvent({
-      taskRunId: "task-1",
+      taskRunId: "task-run-1",
       parentTaskRunId: "workflow-run-1",
       taskType: "LLM",
       outputs: [{ result: "success" }],
@@ -135,53 +103,31 @@ describe("TaskRunPersistenceService", () => {
     expect(db.updateTaskRun).toHaveBeenCalledWith(
       "task-run-1",
       expect.objectContaining({
+        id: "task-run-1",
         taskId: "task-1",
         status: "COMPLETED",
         completedAt: expect.any(String),
         output: [{ result: "success" }],
       })
     );
-
-    // Verify that the workflow run was updated with the updated task
-    expect(db.updateWorkflowRun).toHaveBeenCalledTimes(1);
   });
 
   it("updates a task run when a TASK_FAILED event is received", async () => {
     // Mock task run to be found
     const mockTaskRun = {
       id: "task-run-1",
-      workflowRunId: "workflow-run-1",
       taskId: "task-1",
-      createdAt: new Date().toISOString(),
-      run: {
-        id: "task-run-1",
-        taskId: "task-1",
-        status: "RUNNING",
-        startedAt: new Date().toISOString(),
-      },
-    };
-
-    // Mock workflow run to be returned by getWorkflowRun
-    const mockWorkflowRun = {
-      id: "workflow-run-1",
-      workflowId: "workflow-1",
-      createdAt: new Date().toISOString(),
-      run: {
-        id: "workflow-run-1",
-        workflowId: "workflow-1",
-        status: "RUNNING",
-        startedAt: new Date().toISOString(),
-        tasks: [mockTaskRun.run],
-      },
+      status: "RUNNING",
+      startedAt: new Date().toISOString(),
+      rootTaskRunId: "workflow-run-1",
     };
 
     // Set up the mocks
-    (db.listTaskRuns as jest.Mock).mockResolvedValue([mockTaskRun]);
-    (db.getWorkflowRun as jest.Mock).mockResolvedValue(mockWorkflowRun);
+    (db.getTaskRun as jest.Mock).mockResolvedValue(mockTaskRun);
 
     // Create and emit a task failed event
     const event = EventFactory.createTaskFailedEvent({
-      taskRunId: "task-1",
+      taskRunId: "task-run-1",
       parentTaskRunId: "workflow-run-1",
       taskType: "LLM",
       error: "Test error message",
@@ -194,20 +140,18 @@ describe("TaskRunPersistenceService", () => {
     expect(db.updateTaskRun).toHaveBeenCalledWith(
       "task-run-1",
       expect.objectContaining({
+        id: "task-run-1",
         taskId: "task-1",
         status: "FAILED",
         completedAt: expect.any(String),
         error: "Test error message",
       })
     );
-
-    // Verify that the workflow run was updated with the updated task
-    expect(db.updateWorkflowRun).toHaveBeenCalledTimes(1);
   });
 
   it("handles errors gracefully when a task run is not found", async () => {
-    // Set up the mock to return no task runs
-    (db.listTaskRuns as jest.Mock).mockResolvedValue([]);
+    // Set up the mock to return no task run
+    (db.getTaskRun as jest.Mock).mockResolvedValue(null);
 
     // Spy on console.warn
     const consoleWarnSpy = jest.spyOn(console, "warn").mockImplementation();
@@ -224,7 +168,7 @@ describe("TaskRunPersistenceService", () => {
 
     // Verify that a warning was logged
     expect(consoleWarnSpy).toHaveBeenCalledWith(
-      expect.stringContaining("Task run not found for task task-1")
+      `[TaskRunPersistenceService] Task run not found for task task-1 in workflow run workflow-run-1`
     );
 
     // Verify that updateTaskRun was not called
