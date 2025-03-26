@@ -98,6 +98,12 @@ export function resolveNewReference(
     return handleEscapedDollarSigns(reference);
   }
 
+  // TODO: Remove this once we consolidate all reference handling
+  // Just return $item and $index references, which are handled by the FOR_EACH task
+  if (reference === "$item" || reference === "$index") {
+    return reference;
+  }
+
   const path = extractReferencePath(reference);
   return resolveReference(path, context);
 }

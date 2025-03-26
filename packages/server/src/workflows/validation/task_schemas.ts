@@ -24,6 +24,12 @@ import {
   WorkflowTaskInput,
   WorkflowTaskOutput,
 } from "../../tasks/workflow/workflow_schemas";
+import {
+  forEachTaskInputSchema,
+  forEachTaskOutputSchema,
+  ForEachTaskInput,
+  ForEachTaskOutput,
+} from "../../tasks/for_each/for_each_schemas";
 
 // ---------- Base Value Type Schemas ----------
 export const valueTypes = {
@@ -46,6 +52,8 @@ export type {
   LoopTaskOutput,
   WorkflowTaskInput,
   WorkflowTaskOutput,
+  ForEachTaskInput,
+  ForEachTaskOutput,
 };
 
 // ---------- Input Validation Functions ----------
@@ -73,19 +81,27 @@ export function validateWorkflowTaskInput(
   workflowTaskInputSchema.parse(input);
 }
 
+export function validateForEachTaskInput(
+  input: unknown
+): asserts input is ForEachTaskInput {
+  forEachTaskInputSchema.parse(input);
+}
+
 // ---------- Union Type for All Task Inputs/Outputs ----------
 
 export type TaskInput =
   | LlmTaskInput
   | SearchTaskInput
   | LoopTaskInput
-  | WorkflowTaskInput;
+  | WorkflowTaskInput
+  | ForEachTaskInput;
 
 export const taskOutputSchema = z.union([
   llmTaskOutputSchema,
   searchTaskOutputSchema,
   loopTaskOutputSchema,
   workflowTaskOutputSchema,
+  forEachTaskOutputSchema,
 ]);
 
 export type TaskOutput = z.infer<typeof taskOutputSchema>;
@@ -111,6 +127,11 @@ export const taskSchemaMap = {
     inputSchema: workflowTaskInputSchema,
     outputSchema: workflowTaskOutputSchema,
     validate: validateWorkflowTaskInput,
+  },
+  [TaskType.FOR_EACH]: {
+    inputSchema: forEachTaskInputSchema,
+    outputSchema: forEachTaskOutputSchema,
+    validate: validateForEachTaskInput,
   },
 } as const;
 

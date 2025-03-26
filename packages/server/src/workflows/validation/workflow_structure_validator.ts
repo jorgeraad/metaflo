@@ -145,6 +145,10 @@ export class WorkflowStructureValidator {
         result: true,
         metadata: true,
       },
+      FOR_EACH: {
+        results: true,
+        metadata: true,
+      },
     };
 
     for (const [taskType, schemas] of Object.entries(taskSchemaMap)) {

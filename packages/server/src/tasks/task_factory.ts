@@ -9,6 +9,7 @@ import { Task } from "./task";
 import { LlmTask } from "./llm/llm_task";
 import { SearchTask } from "./search/search_task";
 import { WorkflowTask } from "./workflow/workflow_task";
+import { ForEachTask } from "./for_each/for_each_task";
 import { AiClient, AiModelType } from "../lib/ai_clients/ai_client";
 import { createAiClient } from "../lib/ai_client_factory";
 import { SearchClient } from "../lib/search_client";
@@ -19,6 +20,7 @@ import { WorkflowValidator } from "../workflows/validation/workflow_validator";
 import "./workflow/workflow_schemas";
 import "./search/search_schemas";
 import "./llm/llm_schemas";
+import "./for_each/for_each_schemas";
 
 /**
  * Factory for creating task instances
@@ -80,6 +82,16 @@ export class TaskFactory {
 
       case TaskType.WORKFLOW:
         return new WorkflowTask(
+          id,
+          inputs,
+          context,
+          this.eventBus,
+          this,
+          this.workflowValidator
+        );
+
+      case TaskType.FOR_EACH:
+        return new ForEachTask(
           id,
           inputs,
           context,

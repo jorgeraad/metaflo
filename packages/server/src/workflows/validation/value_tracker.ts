@@ -115,16 +115,6 @@ export class ValueTracker {
   }
 
   /**
-   * FOR TEST COMPATIBILITY - Legacy method alias
-   */
-  validateRequiredValuesAvailable(
-    taskId: string,
-    inputs: Array<{ valueId: string }>
-  ): void {
-    return this.validateReferencesAvailable(taskId, inputs);
-  }
-
-  /**
    * Validate that a reference has a producer
    * @throws WorkflowValidationError if the reference has no producer
    */
