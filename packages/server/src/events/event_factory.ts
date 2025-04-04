@@ -89,7 +89,7 @@ export class EventFactory {
    */
   static createTaskFailedEvent(params: {
     taskRunId: string;
-    parentTaskRunId: string;
+    parentTaskRunId: string | undefined;
     taskType: string;
     error: string;
   }): TaskFailedEvent {

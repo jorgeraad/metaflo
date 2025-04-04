@@ -1,21 +1,7 @@
 import { Task, TaskContext } from "../task";
 import { WorkflowTaskInput, WorkflowTaskOutput } from "./workflow_schemas";
-import {
-  TaskType,
-  TaskInputs,
-  TaskConfig,
-  WorkflowConfig,
-} from "../../../../shared/types";
-import * as crypto from "crypto";
-import {
-  EventBus,
-  EventType,
-  TaskCompletedEvent,
-  TaskFailedEvent,
-  EventFactory,
-  TaskDeadlockedEvent,
-} from "../../events";
-import { WorkflowState } from "../../workflows/workflow_state";
+import { TaskType, TaskInputs } from "../../../../shared/types";
+import { EventBus, EventFactory } from "../../events";
 import { WorkflowValidator } from "../../workflows/validation/workflow_validator";
 import logger from "../../lib/logger";
 import { WorkflowStateRegistry } from "../../workflows/workflow_state_registry";
@@ -70,7 +56,7 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
       const executor = new WorkflowExecutor(
         this.context.taskRunId,
         this.context.rootTaskRunId,
-        this.context.parentTaskRunId || this.context.taskRunId,
+        this.context.parentTaskRunId,
         inputs.workflowConfig,
         workflowArgs,
         this.eventBus,
@@ -82,8 +68,7 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
           await this.eventBus.emit(
             EventFactory.createTaskCompletedEvent({
               taskRunId: this.context.taskRunId,
-              parentTaskRunId:
-                this.context.parentTaskRunId || this.context.taskRunId,
+              parentTaskRunId: this.context.parentTaskRunId,
               taskType: this.getTaskType(),
               outputs: [outputs], // Wrap the outputs in an array as expected by the event
             })
@@ -94,8 +79,7 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
           await this.eventBus.emit(
             EventFactory.createTaskFailedEvent({
               taskRunId: this.context.taskRunId,
-              parentTaskRunId:
-                this.context.parentTaskRunId || this.context.taskRunId,
+              parentTaskRunId: this.context.parentTaskRunId,
               taskType: this.getTaskType(),
               error: error.message,
             })

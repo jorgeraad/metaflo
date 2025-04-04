@@ -186,6 +186,13 @@ export class ExecutionService {
    * Handles task failed events, which are emitted when a task has failed execution.
    */
   private async handleTaskFailed(event: TaskFailedEvent): Promise<void> {
+    if (!event.parentTaskRunId) {
+      this.logger.info(
+        { taskRunId: event.taskRunId },
+        "No parent task run ID found"
+      );
+      return;
+    }
     const workflowState = this.workflowStateRegistry.get(event.parentTaskRunId);
     if (!workflowState) {
       this.logger.warn(
@@ -452,7 +459,7 @@ export class ExecutionService {
         EventFactory.createTaskStartedEvent({
           taskId: task.id,
           taskRunId: task.context.taskRunId,
-          parentTaskRunId: task.context.taskRunId, // Root task is its own parent
+          parentTaskRunId: undefined,
           rootTaskRunId: task.context.rootTaskRunId,
           taskType: task.getTaskType(),
           taskConfig: {

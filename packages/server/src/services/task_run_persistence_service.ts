@@ -70,14 +70,6 @@ export class TaskRunPersistenceService {
       // Get parent task run if parentTaskRunId is provided
       let rootTaskRunId = event.rootTaskRunId; // Default to workflowRunId for backwards compatibility
 
-      if (event.parentTaskRunId) {
-        // If this is a child task, get the parent's rootTaskRunId
-        const parentTaskRun = await db.getTaskRun(event.parentTaskRunId);
-        if (parentTaskRun) {
-          rootTaskRunId = parentTaskRun.rootTaskRunId;
-        }
-      }
-
       const taskRun: TaskRun = {
         id: event.taskRunId,
         taskId: event.taskId,
