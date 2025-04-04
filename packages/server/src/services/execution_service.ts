@@ -542,50 +542,18 @@ export class ExecutionService {
         this.workflowStateRegistry
       );
 
-      // Execute the root workflow task
-      await this.executeRootTask(workflowTask);
-
-      // Return the task run information
-      try {
-        // Add a small delay to ensure database operations have completed
-        // This helps with race conditions where task is completed but DB writes are async
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-
-        // Try to fetch the task run a few times if initially not found
-        let attempts = 0;
-        let taskRun;
-
-        while (attempts < 5) {
-          try {
-            taskRun = await db.getTaskRun(rootTaskRunId);
-            if (taskRun) break;
-          } catch (fetchError) {
-            this.logger.warn(
-              { err: fetchError, attempt: attempts + 1, rootTaskRunId },
-              "Failed to fetch task run"
-            );
-          }
-
-          // Wait between retries with increasing delay
-          const delayMs = 500 * Math.pow(2, attempts); // Exponential backoff
-          this.logger.info(
-            { delayMs, attempt: attempts + 1, rootTaskRunId },
-            "Retrying fetch after delay"
-          );
-          await new Promise((resolve) => setTimeout(resolve, delayMs));
-          attempts++;
-        }
-
-        // Always return just the ID as a string to satisfy the GraphQL schema
-        return rootTaskRunId;
-      } catch (error) {
+      // Execute the root workflow task asynchronously
+      this.executeRootTask(workflowTask).catch((error) => {
+        // Log the error but don't block the API response
         this.logger.error(
-          { err: error },
-          `Failed to retrieve task run details for ${rootTaskRunId}`
+          { err: error, rootTaskRunId },
+          "Error during asynchronous root task execution initiation"
         );
-        // Return just the ID as a fallback to prevent GraphQL errors
-        return rootTaskRunId;
-      }
+        // Optionally, emit a specific event or update status if needed for early failures
+      });
+
+      // Return the task run ID immediately
+      return rootTaskRunId;
     } catch (error) {
       if (error instanceof WorkflowValidationError) {
         throw error; // Re-throw validation errors
