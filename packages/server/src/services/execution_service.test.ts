@@ -3,6 +3,7 @@ import { TaskFactory } from "../tasks/task_factory";
 import { EventBus } from "../events";
 import { Event, EventType } from "../events/types";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
+import { WorkflowStateRegistry } from "../workflows/workflow_state_registry";
 
 // Mock classes for testing
 class MockEventBus implements EventBus {
@@ -183,8 +184,9 @@ describe("ExecutionService", () => {
     mockEventBus = new MockEventBus();
     executionService = new ExecutionService(
       mockTaskFactory as unknown as TaskFactory,
-      mockEventBus,
-      new WorkflowValidator()
+      mockEventBus as unknown as EventBus,
+      new WorkflowValidator(),
+      new WorkflowStateRegistry()
     );
   });
 

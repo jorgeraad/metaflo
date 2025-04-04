@@ -17,6 +17,8 @@ import {
   resolveInputs,
 } from "../../utils/reference_resolver";
 import logger from "../../lib/logger";
+import { WorkflowStateRegistry } from "../../workflows/workflow_state_registry";
+import { createTasksFromConfig } from "../workflow/workflow_task";
 
 // Type for the task factory to avoid circular dependency
 type TaskFactoryLike = {
@@ -53,13 +55,16 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
   private itemCount: number = 0;
   private completedCount: number = 0;
 
+  private itemTaskRunIds: string[] = [];
+
   constructor(
     id: string,
     inputs: TaskInputs,
     context: TaskContext,
     private readonly eventBus: EventBus,
     private readonly taskFactory: TaskFactoryLike,
-    private readonly workflowValidator: WorkflowValidator = new WorkflowValidator()
+    private readonly workflowValidator: WorkflowValidator = new WorkflowValidator(),
+    private readonly workflowStateRegistry: WorkflowStateRegistry
   ) {
     super(id, inputs, context);
     this.logger = logger.child({ component: "ForEachTask", taskId: this.id });
@@ -134,6 +139,11 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
 
         // Clean up any workflow states
         this.workflowStates.clear();
+
+        // Remove registered workflow states
+        for (const itemTaskRunId of this.itemTaskRunIds) {
+          this.workflowStateRegistry.remove(itemTaskRunId);
+        }
       }
     } catch (error) {
       this.logger.error({ err: error }, "Task execution failed");
@@ -324,6 +334,9 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
         // Create a task run ID for this item's workflow
         const itemTaskRunId = `${this.context.taskRunId}_item_${index}_${crypto.randomUUID()}`;
 
+        // Track the item task run ID
+        this.itemTaskRunIds.push(itemTaskRunId);
+
         // Create a context for the workflow task
         const workflowContext: TaskContext = {
           taskRunId: itemTaskRunId,
@@ -350,6 +363,28 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
           },
           workflowContext
         );
+
+        // Create tasks for the child workflow
+        const childTasks = createTasksFromConfig(
+          this.taskFactory,
+          workflowConfig.tasks,
+          itemTaskRunId,
+          this.context.rootTaskRunId
+        );
+
+        // Create and initialize workflow state for the child
+        const itemWorkflowState = new WorkflowState(
+          workflowConfig,
+          childTasks,
+          itemTaskRunId
+        );
+
+        // Set inputs and setup task dependencies
+        itemWorkflowState.setInputs(resolvedInputs);
+        itemWorkflowState.setupTaskDependencies();
+
+        // Register the workflow state
+        this.workflowStateRegistry.register(itemTaskRunId, itemWorkflowState);
 
         // Emit task ready event to start execution
         await this.eventBus.emit(

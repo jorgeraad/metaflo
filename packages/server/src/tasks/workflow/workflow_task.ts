@@ -18,6 +18,7 @@ import {
 import { WorkflowState } from "../../workflows/workflow_state";
 import { WorkflowValidator } from "../../workflows/validation/workflow_validator";
 import logger from "../../lib/logger";
+import { WorkflowStateRegistry } from "../../workflows/workflow_state_registry";
 
 // Type for the task factory to avoid circular dependency
 type TaskFactoryLike = {
@@ -26,8 +27,7 @@ type TaskFactoryLike = {
   createTasks?(config: WorkflowConfig, context: TaskContext): Task<any, any>[];
 };
 
-// Helper function to create tasks from a factory and config
-function createTasksFromConfig(
+export function createTasksFromConfig(
   factory: TaskFactoryLike,
   taskConfigs: TaskConfig[],
   parentTaskRunId: string | undefined,
@@ -47,8 +47,6 @@ function createTasksFromConfig(
  * workflows and enables complex workflow patterns.
  */
 export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
-  // Store active workflow states
-  private static activeWorkflows: Map<string, WorkflowState> = new Map();
   private logger = logger.child({ component: "WorkflowTask", taskId: this.id });
 
   constructor(
@@ -57,7 +55,8 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
     context: TaskContext,
     private readonly eventBus: EventBus,
     private readonly taskFactory: TaskFactoryLike,
-    private readonly workflowValidator: WorkflowValidator = new WorkflowValidator()
+    private readonly workflowValidator: WorkflowValidator = new WorkflowValidator(),
+    private readonly workflowStateRegistry: WorkflowStateRegistry
   ) {
     super(id, inputs, context);
     this.logger = logger.child({ component: "WorkflowTask", taskId: this.id });
@@ -65,15 +64,6 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
 
   getTaskType(): TaskType {
     return TaskType.WORKFLOW;
-  }
-
-  /**
-   * Get an active workflow state
-   */
-  public static getWorkflowState(
-    workflowRunId: string
-  ): WorkflowState | undefined {
-    return WorkflowTask.activeWorkflows.get(workflowRunId);
   }
 
   /**
@@ -118,7 +108,10 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
       workflowState.setupTaskDependencies();
 
       // Store the workflow state in active workflows
-      WorkflowTask.activeWorkflows.set(this.context.taskRunId, workflowState);
+      this.workflowStateRegistry.register(
+        this.context.taskRunId,
+        workflowState
+      );
 
       // Register event handlers first, then start executing tasks
       const cleanup = this.registerEventHandlers();
@@ -157,7 +150,7 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
       }
     } catch (error) {
       // Clean up workflow state in case of error
-      WorkflowTask.activeWorkflows.delete(this.context.taskRunId);
+      this.workflowStateRegistry.remove(this.context.taskRunId);
 
       this.logger.error({ err: error }, "Workflow execution failed");
 
@@ -268,7 +261,7 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
     if (event.parentTaskRunId === this.context.taskRunId) {
       this.logger.debug({ taskRunId: event.taskRunId }, "Child task completed");
 
-      const workflowState = WorkflowTask.activeWorkflows.get(
+      const workflowState = this.workflowStateRegistry.get(
         this.context.taskRunId
       );
       if (!workflowState) {
@@ -310,7 +303,7 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
     event: TaskDeadlockedEvent
   ): Promise<void> {
     if (event.taskRunId === this.context.taskRunId && this.rejectFn) {
-      const workflowState = WorkflowTask.activeWorkflows.get(
+      const workflowState = this.workflowStateRegistry.get(
         this.context.taskRunId
       );
 

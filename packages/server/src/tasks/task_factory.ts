@@ -15,6 +15,7 @@ import { createAiClient } from "../lib/ai_client_factory";
 import { SearchClient } from "../lib/search_client";
 import { EventBus } from "../events";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
+import { WorkflowStateRegistry } from "../workflows/workflow_state_registry";
 
 // Import all task schemas to ensure they are registered
 import "./workflow/workflow_schemas";
@@ -26,27 +27,17 @@ import "./for_each/for_each_schemas";
  * Factory for creating task instances
  */
 export class TaskFactory {
-  private aiClient: AiClient;
-  private searchClient: SearchClient;
-  private workflowValidator: WorkflowValidator;
-
   /**
    * Creates a new task factory
    * @param eventBus Event bus for task events
-   * @param aiClient Optional AI client for LLM tasks
-   * @param searchClient Optional search client for search tasks
+   * @param workflowStateRegistry Registry for workflow states
    * @param workflowValidator Optional workflow validator for workflow tasks
    */
   constructor(
     private eventBus: EventBus,
-    aiClient?: AiClient,
-    searchClient?: SearchClient,
-    workflowValidator?: WorkflowValidator
-  ) {
-    this.aiClient = aiClient || createAiClient(AiModelType.GEMINI_2_FLASH);
-    this.searchClient = searchClient || new SearchClient();
-    this.workflowValidator = workflowValidator || new WorkflowValidator();
-  }
+    private workflowStateRegistry: WorkflowStateRegistry,
+    private readonly workflowValidator: WorkflowValidator
+  ) {}
 
   /**
    * Creates a task instance based on task configuration (supports both old and new formats)
@@ -73,12 +64,13 @@ export class TaskFactory {
           id,
           inputs,
           context,
-          AiModelType.OPENAI_GPT_4O,
-          this.aiClient
+          // TODO: Make this configurable
+          AiModelType.GEMINI_2_FLASH,
+          createAiClient(AiModelType.GEMINI_2_FLASH)
         );
 
       case TaskType.SEARCH:
-        return new SearchTask(id, inputs, context, this.searchClient);
+        return new SearchTask(id, inputs, context, new SearchClient());
 
       case TaskType.WORKFLOW:
         return new WorkflowTask(
@@ -87,7 +79,8 @@ export class TaskFactory {
           context,
           this.eventBus,
           this,
-          this.workflowValidator
+          this.workflowValidator,
+          this.workflowStateRegistry
         );
 
       case TaskType.FOR_EACH:
@@ -97,7 +90,8 @@ export class TaskFactory {
           context,
           this.eventBus,
           this,
-          this.workflowValidator
+          this.workflowValidator,
+          this.workflowStateRegistry
         );
 
       // Loop task

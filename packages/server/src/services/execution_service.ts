@@ -25,6 +25,7 @@ import { TaskFactory } from "../tasks/task_factory";
 import { WorkflowTask } from "../tasks/workflow/workflow_task";
 import { ExecutionContext, isReference } from "../utils/reference_resolver";
 import logger from "../lib/logger";
+import { WorkflowStateRegistry } from "../workflows/workflow_state_registry";
 
 /**
  * Service for executing workflows
@@ -35,7 +36,8 @@ export class ExecutionService {
   constructor(
     private readonly taskFactory: TaskFactory,
     private readonly eventBus: EventBus,
-    private readonly workflowValidator: WorkflowValidator
+    private readonly workflowValidator: WorkflowValidator,
+    private readonly workflowStateRegistry: WorkflowStateRegistry
   ) {
     // Register for unified task events
     this.eventBus.on(EventType.TASK_READY, this.handleTaskReady.bind(this));
@@ -60,7 +62,7 @@ export class ExecutionService {
     );
 
     // First try to get the workflow state for the event's parent task run id
-    let workflowState = WorkflowTask.getWorkflowState(event.parentTaskRunId!);
+    let workflowState = this.workflowStateRegistry.get(event.parentTaskRunId!);
 
     if (!workflowState) {
       this.logger.warn(
@@ -111,7 +113,7 @@ export class ExecutionService {
       return;
     }
 
-    const workflowState = WorkflowTask.getWorkflowState(event.parentTaskRunId);
+    const workflowState = this.workflowStateRegistry.get(event.parentTaskRunId);
     if (!workflowState) {
       this.logger.warn(
         { parentTaskRunId: event.parentTaskRunId, taskRunId: event.taskRunId },
@@ -184,7 +186,7 @@ export class ExecutionService {
    * Handles task failed events, which are emitted when a task has failed execution.
    */
   private async handleTaskFailed(event: TaskFailedEvent): Promise<void> {
-    const workflowState = WorkflowTask.getWorkflowState(event.parentTaskRunId);
+    const workflowState = this.workflowStateRegistry.get(event.parentTaskRunId);
     if (!workflowState) {
       this.logger.warn(
         { parentTaskRunId: event.parentTaskRunId },
@@ -536,7 +538,8 @@ export class ExecutionService {
         taskContext,
         this.eventBus,
         this.taskFactory,
-        this.workflowValidator
+        this.workflowValidator,
+        this.workflowStateRegistry
       );
 
       // Execute the root workflow task

@@ -4,7 +4,7 @@ import { startStandaloneServer } from "@apollo/server/standalone";
 import { readFileSync } from "fs";
 import * as path from "path";
 import { resolvers } from "./graphql/resolvers";
-import { container } from "./container";
+import { getServiceManager, ServiceManager } from "./services/service_manager";
 import logger from "./lib/logger";
 
 // Create component logger
@@ -12,14 +12,22 @@ const serverLogger = logger.child({ component: "Server" });
 
 // Define Context interface locally since it's not exported from generated/graphql
 export interface Context {
-  // Add auth and other context here later
+  services: ServiceManager;
 }
 
 const typeDefs = readFileSync(path.join(__dirname, "schema.graphql"), "utf-8");
 
 async function startServer() {
-  // Initialize the container before starting the server
-  await container.initialize();
+  // Initialize the service manager before starting the server
+  let serviceManager: ServiceManager;
+  try {
+    serverLogger.info("Initializing ServiceManager...");
+    serviceManager = await getServiceManager();
+    serverLogger.info("ServiceManager initialized successfully");
+  } catch (error) {
+    serverLogger.error({ error }, "Failed to initialize ServiceManager");
+    throw error;
+  }
 
   const server = new ApolloServer<Context>({
     typeDefs,
@@ -140,7 +148,9 @@ async function startServer() {
 
   const { url } = await startStandaloneServer(server, {
     listen: { port: 3000 },
-    context: async () => ({}),
+    context: async () => ({
+      services: serviceManager,
+    }),
   });
 
   serverLogger.info({ url }, `🚀 Server ready at ${url}`);

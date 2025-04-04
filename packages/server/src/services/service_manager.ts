@@ -1,53 +1,83 @@
-import { EventBus, EventType } from "../events";
+import { EventBus, EventType, MemoryEventBus } from "../events";
 import { TaskRunPersistenceService } from "./task_run_persistence_service";
 import { db } from "../db/database";
 import { ExecutionService } from "./execution_service";
 import { TaskFactory } from "../tasks/task_factory";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
-import { TaskRun } from "../../../shared/types";
-import logger, { createContextLogger } from "../lib/logger";
+import { WorkflowStateRegistry } from "../workflows/workflow_state_registry";
+import { WorkflowService } from "./workflow_service";
+import logger from "../lib/logger";
+
 /**
- * Manages the lifecycle and initialization of all application services.
+ * Central service manager for the application
+ * Manages the lifecycle and access to all application services
  */
 export class ServiceManager {
-  private taskRunPersistenceService: TaskRunPersistenceService | null = null;
-  private executionService: ExecutionService | null = null;
   private logger = logger.child({ component: "ServiceManager" });
 
+  /**
+   * Creates a new ServiceManager with all required dependencies
+   */
   constructor(
-    private readonly eventBus: EventBus,
-    private readonly taskFactory: TaskFactory,
-    private readonly workflowValidator: WorkflowValidator
-  ) {}
+    private readonly _eventBus: EventBus,
+    private readonly _workflowValidator: WorkflowValidator,
+    private readonly _taskFactory: TaskFactory,
+    private readonly _taskRunPersistenceService: TaskRunPersistenceService,
+    private readonly _executionService: ExecutionService,
+    private readonly _workflowService: WorkflowService,
+    private readonly _workflowStateRegistry: WorkflowStateRegistry
+  ) {
+    this.logger.info("ServiceManager created with all dependencies");
+    this.logEventHandlerStatus();
+  }
 
   /**
-   * Initializes all services and ensures they are properly registered.
+   * Get the event bus instance
    */
-  public async initialize(): Promise<void> {
-    this.logger.info("Initializing services...");
+  get eventBus(): EventBus {
+    return this._eventBus;
+  }
 
-    // Initialize database first
-    await db.initialize();
-    this.logger.info("Database initialized");
+  /**
+   * Get the workflow validator instance
+   */
+  get workflowValidator(): WorkflowValidator {
+    return this._workflowValidator;
+  }
 
-    // Initialize services using injected dependencies
-    this.taskRunPersistenceService = new TaskRunPersistenceService(
-      this.eventBus
-    );
+  /**
+   * Get the task factory instance
+   */
+  get taskFactory(): TaskFactory {
+    return this._taskFactory;
+  }
 
-    this.executionService = new ExecutionService(
-      this.taskFactory,
-      this.eventBus,
-      this.workflowValidator
-    );
+  /**
+   * Get the execution service instance
+   */
+  get executionService(): ExecutionService {
+    return this._executionService;
+  }
 
-    // Give a small delay to ensure all event handlers are registered
-    await new Promise((resolve) => setTimeout(resolve, 100));
+  /**
+   * Get the workflow service instance
+   */
+  get workflowService(): WorkflowService {
+    return this._workflowService;
+  }
 
-    this.logger.info("Services initialized");
+  /**
+   * Get the workflow state registry instance
+   */
+  get workflowStateRegistry(): WorkflowStateRegistry {
+    return this._workflowStateRegistry;
+  }
 
-    // Log registered handlers for debugging
-    this.logEventHandlerStatus();
+  /**
+   * Get the task run persistence service instance
+   */
+  get taskRunPersistenceService(): TaskRunPersistenceService {
+    return this._taskRunPersistenceService;
   }
 
   /**
@@ -77,23 +107,68 @@ export class ServiceManager {
       }
     }
   }
+}
 
-  // Getters for services
-  getTaskRunPersistenceService(): TaskRunPersistenceService {
-    if (!this.taskRunPersistenceService) {
-      throw new Error(
-        "TaskRunPersistenceService not initialized. Call initialize() first."
-      );
-    }
-    return this.taskRunPersistenceService;
-  }
+/**
+ * Creates and initializes a new ServiceManager with all dependencies
+ * @returns A fully initialized ServiceManager
+ */
+export async function createServiceManager(): Promise<ServiceManager> {
+  const smLogger = logger.child({ component: "ServiceManagerFactory" });
+  smLogger.info("Creating ServiceManager with all dependencies");
 
-  getExecutionService(): ExecutionService {
-    if (!this.executionService) {
-      throw new Error(
-        "ExecutionService not initialized. Call initialize() first."
-      );
-    }
-    return this.executionService;
-  }
+  // Initialize database first
+  await db.initialize();
+  smLogger.info("Database initialized");
+
+  // Create basic services that don't have dependencies
+  const eventBus = new MemoryEventBus();
+  const workflowValidator = new WorkflowValidator();
+  const workflowStateRegistry = new WorkflowStateRegistry();
+  const workflowService = new WorkflowService();
+
+  // Create TaskFactory with required dependencies
+  const taskFactory = new TaskFactory(
+    eventBus,
+    workflowStateRegistry,
+    workflowValidator
+  );
+
+  smLogger.debug("Core service instances created");
+
+  // Initialize services
+  const taskRunPersistenceService = new TaskRunPersistenceService(eventBus);
+
+  const executionService = new ExecutionService(
+    taskFactory,
+    eventBus,
+    workflowValidator,
+    workflowStateRegistry
+  );
+
+  // Give a small delay to ensure all event handlers are registered
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  // Create the ServiceManager with all dependencies
+  const serviceManager = new ServiceManager(
+    eventBus,
+    workflowValidator,
+    taskFactory,
+    taskRunPersistenceService,
+    executionService,
+    workflowService,
+    workflowStateRegistry
+  );
+
+  smLogger.info("ServiceManager created successfully");
+  return serviceManager;
+}
+
+// Export a singleton ServiceManager promise
+// This allows async initialization while maintaining a singleton pattern
+export const serviceManagerPromise = createServiceManager();
+
+// Helper function to get the ServiceManager instance
+export async function getServiceManager(): Promise<ServiceManager> {
+  return serviceManagerPromise;
 }

@@ -5,6 +5,7 @@ import { ExecutionService } from "../services/execution_service";
 import { TaskFactory } from "./task_factory";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
 import { WorkflowState } from "../workflows/workflow_state";
+import { WorkflowStateRegistry } from "../workflows/workflow_state_registry";
 
 // Mock the database module
 jest.mock("../db/database", () => ({
@@ -71,11 +72,7 @@ describe("Task Events", () => {
     eventBus.on(EventType.TASK_FAILED, mockErrorHandler);
 
     // Create mock task factory
-    taskFactory = {
-      createTask: jest.fn().mockImplementation((id, inputs, context) => {
-        return new TestTask(id, inputs, context);
-      }),
-    } as unknown as TaskFactory;
+    taskFactory = new TaskFactory(eventBus, new WorkflowStateRegistry());
 
     // Create workflow validator
     workflowValidator = new WorkflowValidator();
@@ -84,7 +81,8 @@ describe("Task Events", () => {
     executionService = new ExecutionService(
       taskFactory,
       eventBus,
-      workflowValidator
+      workflowValidator,
+      new WorkflowStateRegistry()
     );
   });
 
