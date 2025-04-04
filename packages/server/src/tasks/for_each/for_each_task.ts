@@ -16,6 +16,7 @@ import {
   resolveInput,
   resolveInputs,
 } from "../../utils/reference_resolver";
+import logger from "../../lib/logger";
 
 // Type for the task factory to avoid circular dependency
 type TaskFactoryLike = {
@@ -39,6 +40,7 @@ interface ForEachExecutionContext extends ExecutionContext {
 export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
   // Store active child workflow states
   private workflowStates: Map<string, WorkflowState> = new Map();
+  private logger = logger.child({ component: "ForEachTask", taskId: this.id });
 
   // Store promise resolution functions to be called by event handlers
   private resolveFn: (() => void) | null = null;
@@ -60,6 +62,7 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
     private readonly workflowValidator: WorkflowValidator = new WorkflowValidator()
   ) {
     super(id, inputs, context);
+    this.logger = logger.child({ component: "ForEachTask", taskId: this.id });
   }
 
   getTaskType(): TaskType {
@@ -70,7 +73,7 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
    * Execute the FOR_EACH task with the provided inputs
    */
   async run(inputs: ForEachTaskInput): Promise<ForEachTaskOutput> {
-    console.log(`[ForEachTask ${this.id}] Starting execution of FOR_EACH task`);
+    this.logger.info("Starting execution of FOR_EACH task");
 
     try {
       // Validate inputs
@@ -133,7 +136,7 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
         this.workflowStates.clear();
       }
     } catch (error) {
-      console.error(`[ForEachTask ${this.id}] Task execution failed:`, error);
+      this.logger.error({ err: error }, "Task execution failed");
       throw new Error(
         `FOR_EACH task execution failed: ${error instanceof Error ? error.message : String(error)}`
       );
@@ -221,9 +224,7 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
       event.parentTaskRunId &&
       event.parentTaskRunId.startsWith(this.context.taskRunId)
     ) {
-      console.log(
-        `[ForEachTask ${this.id}] Child task ${event.taskRunId} completed`
-      );
+      this.logger.debug({ taskRunId: event.taskRunId }, "Child task completed");
 
       // Store the result
       const itemIndex = this.getItemIndexFromTaskRunId(event.taskRunId);
@@ -252,8 +253,9 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
       event.parentTaskRunId &&
       event.parentTaskRunId.startsWith(this.context.taskRunId)
     ) {
-      console.log(
-        `[ForEachTask ${this.id}] Child task ${event.taskRunId} failed: ${event.error}`
+      this.logger.warn(
+        { taskRunId: event.taskRunId, error: event.error },
+        "Child task failed"
       );
 
       // Store error result
@@ -360,9 +362,9 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
           })
         );
       } catch (error) {
-        console.error(
-          `[ForEachTask ${this.id}] Error creating task for item ${index}:`,
-          error
+        this.logger.error(
+          { err: error, itemIndex: index },
+          "Error creating task for item"
         );
 
         // Store the error result

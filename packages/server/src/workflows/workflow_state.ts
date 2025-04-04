@@ -7,10 +7,13 @@ import {
 import { Task } from "../tasks/task";
 import {
   ExecutionContext,
-  extractTaskDependencies,
+  isReference,
   resolveReference,
+  extractTaskDependencies,
+  parseReference,
 } from "../utils/reference_resolver";
 import { WorkflowExecutionError } from "../errors";
+import logger from "../lib/logger";
 
 /**
  * Represents the state of a workflow during execution.
@@ -29,6 +32,9 @@ export class WorkflowState {
   // Execution context data
   private workflowArgs: Record<string, any> = {};
   private taskOutputs: Map<string, Record<string, any>> = new Map();
+
+  // Create a component logger
+  private logger = logger.child({ component: "WorkflowState" });
 
   /**
    * Creates a new workflow state instance
@@ -58,9 +64,9 @@ export class WorkflowState {
   }
 
   /**
-   * Resolves a reference string using the current execution context
-   * @param reference Reference string (e.g., "args.query" or "tasks.search.results")
-   * @returns Resolved value or undefined if reference cannot be resolved
+   * Resolves a reference to a task output or workflow input
+   * @param reference Reference string in format ${taskId.outputKey} or ${args.inputKey}
+   * @returns Resolved value or undefined if not found
    */
   resolveReference(reference: string): any {
     return resolveReference(reference, this.getExecutionContext());
@@ -68,15 +74,14 @@ export class WorkflowState {
 
   /**
    * Sets workflow input arguments
-   * @param inputs Object containing workflow arguments
+   * @param inputs Object containing workflow input values
    */
   setInputs(inputs: Record<string, any>): void {
-    // Only support object inputs (reference-based format)
     this.workflowArgs = { ...inputs };
   }
 
   /**
-   * Analyzes task dependencies based on input references and sets up execution order
+   * Sets up dependencies between tasks based on reference analysis
    */
   setupTaskDependencies(): void {
     // Clear existing dependency information
@@ -90,18 +95,27 @@ export class WorkflowState {
     }
 
     // Log task ID mapping for debugging
-    console.log(
-      `Task ID to Run ID mapping: ${JSON.stringify(Array.from(taskIdToRunId.entries()))}`
+    this.logger.debug(
+      { taskIdMapping: Object.fromEntries(taskIdToRunId.entries()) },
+      "Task ID to Run ID mapping"
     );
 
     // Analyze each task's input references to build dependency graph
     for (const [taskRunId, task] of this.pendingTasks.entries()) {
-      console.log(
-        `Analyzing dependencies for task ${task.id} (run ID: ${taskRunId})`
+      this.logger.debug(
+        { taskId: task.id, taskRunId },
+        "Analyzing task dependencies"
       );
+
       const dependencyTaskIds = extractTaskDependencies(task.inputs);
-      console.log(
-        `Raw dependencies for task ${task.id}: ${Array.from(dependencyTaskIds).join(", ")}`
+
+      this.logger.debug(
+        {
+          taskId: task.id,
+          taskRunId,
+          dependencies: Array.from(dependencyTaskIds),
+        },
+        "Raw dependencies identified"
       );
 
       // Convert task IDs to task run IDs for tracking
@@ -111,15 +125,22 @@ export class WorkflowState {
         if (depRunId) {
           dependencyRunIds.add(depRunId);
         } else {
-          console.warn(
-            `Warning: Dependency task ID ${depTaskId} has no corresponding run ID`
+          this.logger.warn(
+            { depTaskId, taskId: task.id, taskRunId },
+            "Dependency task has no corresponding run ID"
           );
         }
       }
 
       this.taskDependencies.set(taskRunId, dependencyRunIds);
-      console.log(
-        `Mapped dependencies for task ${task.id}: ${Array.from(dependencyRunIds).join(", ")}`
+
+      this.logger.debug(
+        {
+          taskId: task.id,
+          taskRunId,
+          dependencies: Array.from(dependencyRunIds),
+        },
+        "Mapped task dependencies"
       );
     }
 
@@ -129,9 +150,13 @@ export class WorkflowState {
     // Log ready tasks for debugging
     const readyTaskInfo = Array.from(this.readyTasks).map((runId) => {
       const task = this.pendingTasks.get(runId);
-      return task ? `${task.id} (${runId})` : runId;
+      return task ? `${task.id}` : runId;
     });
-    console.log(`Initially ready tasks: ${readyTaskInfo.join(", ")}`);
+
+    this.logger.info(
+      { readyTasks: readyTaskInfo, workflowRunId: this.workflowRunId },
+      "Initially ready tasks identified"
+    );
   }
 
   /**
@@ -144,9 +169,12 @@ export class WorkflowState {
     for (const [taskRunId, task] of this.pendingTasks.entries()) {
       if (!this.runningTasks.has(taskRunId) && this.isTaskReady(taskRunId)) {
         this.readyTasks.add(taskRunId);
-        console.log(`Task marked as ready: ${task.id} (${taskRunId})`);
+        this.logger.debug(
+          { taskId: task.id, taskRunId },
+          "Task marked as ready"
+        );
       } else {
-        console.log(`Task not ready: ${task.id} (${taskRunId})`);
+        this.logger.debug({ taskId: task.id, taskRunId }, "Task not ready");
       }
     }
   }
@@ -158,68 +186,79 @@ export class WorkflowState {
    */
   private isTaskReady(taskRunId: string): boolean {
     const dependencies = this.taskDependencies.get(taskRunId) || new Set();
+    const taskId = this.pendingTasks.get(taskRunId)?.id;
 
     if (dependencies.size === 0) {
-      console.log(`Task ${taskRunId} has no dependencies, marking as ready`);
+      this.logger.debug({ taskId, taskRunId }, "Task has no dependencies");
       return true;
     }
 
     // Check if all dependencies are completed
     for (const depRunId of dependencies) {
       if (!this.completedTasks.has(depRunId)) {
-        const depTask = this.pendingTasks.get(depRunId);
-        console.log(
-          `Task ${taskRunId} is blocked by incomplete dependency: ${depTask?.id || depRunId}`
+        const depTaskId = this.pendingTasks.get(depRunId)?.id;
+        this.logger.debug(
+          {
+            taskId,
+            taskRunId,
+            dependencyTaskId: depTaskId,
+            dependencyTaskRunId: depRunId,
+          },
+          "Task blocked by incomplete dependency"
         );
         return false;
       }
     }
 
-    console.log(`All dependencies satisfied for task ${taskRunId}`);
+    this.logger.debug({ taskId, taskRunId }, "All dependencies satisfied");
     return true;
   }
 
   /**
    * Marks a task as running
-   * @param taskId ID of the task to mark as running
+   * @param taskRunId ID of the task to mark as running
    */
-  markTaskAsRunning(taskId: string): void {
-    if (!this.pendingTasks.has(taskId)) {
-      throw new Error(`Task ${taskId} is not pending`);
+  markTaskAsRunning(taskRunId: string): void {
+    if (!this.pendingTasks.has(taskRunId)) {
+      throw new Error(`Task ${taskRunId} is not pending`);
     }
-    this.runningTasks.add(taskId);
-    this.readyTasks.delete(taskId);
+    this.runningTasks.add(taskRunId);
+    this.readyTasks.delete(taskRunId);
   }
 
   /**
    * Completes a task and stores its outputs
-   * @param taskId ID of the completed task
+   * @param taskRunId ID of the completed task
    * @param outputs Object containing task output values
    */
-  completeTask(taskId: string, outputs: Record<string, any>): void {
-    if (!this.runningTasks.has(taskId)) {
-      throw new Error(`Task ${taskId} is not running`);
+  completeTask(taskRunId: string, outputs: Record<string, any>): void {
+    if (!this.runningTasks.has(taskRunId)) {
+      throw new Error(`Task ${taskRunId} is not running`);
     }
 
-    const task = this.pendingTasks.get(taskId);
+    const task = this.pendingTasks.get(taskRunId);
     if (!task) {
-      throw new Error(`Task ${taskId} not found`);
+      throw new Error(`Task ${taskRunId} not found`);
     }
 
-    console.log(
-      `Completing task ${task.id} (${taskId}) with outputs: ${JSON.stringify(Object.keys(outputs))}`
+    this.logger.debug(
+      { taskId: task.id, taskRunId, outputKeys: Object.keys(outputs) },
+      "Completing task with outputs"
     );
 
     // Store task outputs for reference resolution
     this.taskOutputs.set(task.id, outputs);
-    console.log(`Stored outputs for task ID ${task.id}`);
+    this.logger.debug({ taskId: task.id }, "Task outputs stored");
 
     // Update task state
-    this.completedTasks.add(taskId);
-    this.runningTasks.delete(taskId);
-    this.pendingTasks.delete(taskId);
+    this.completedTasks.add(taskRunId);
+    this.runningTasks.delete(taskRunId);
+    this.pendingTasks.delete(taskRunId);
 
-    console.log(`Task state updated: ${task.id} (${taskId}) is now completed`);
+    this.logger.debug(
+      { taskId: task.id, taskRunId, status: "COMPLETED" },
+      "Task state updated"
+    );
 
     // Update ready tasks based on completed dependencies
     this.updateReadyTasks();
@@ -227,30 +266,38 @@ export class WorkflowState {
     // Log the updated ready tasks
     const readyTaskInfo = Array.from(this.readyTasks).map((runId) => {
       const t = this.pendingTasks.get(runId);
-      return t ? `${t.id} (${runId})` : runId;
+      return t ? t.id : runId;
     });
-    console.log(
-      `Ready tasks after completion: ${readyTaskInfo.join(", ") || "none"}`
+
+    this.logger.debug(
+      { readyTasks: readyTaskInfo, workflowRunId: this.workflowRunId },
+      "Ready tasks updated after completion"
     );
   }
 
   /**
    * Marks a task as failed
-   * @param taskId ID of the failed task
+   * @param taskRunId ID of the failed task
    * @param reason Error message or reason for failure
    */
-  failTask(taskId: string, reason: string | Error): void {
-    if (this.runningTasks.has(taskId)) {
-      this.runningTasks.delete(taskId);
-    } else if (this.pendingTasks.has(taskId)) {
-      this.pendingTasks.delete(taskId);
+  failTask(taskRunId: string, reason: string | Error): void {
+    const task = this.pendingTasks.get(taskRunId) || { id: taskRunId };
+
+    if (this.runningTasks.has(taskRunId)) {
+      this.runningTasks.delete(taskRunId);
+    } else if (this.pendingTasks.has(taskRunId)) {
+      this.pendingTasks.delete(taskRunId);
     }
 
-    this.readyTasks.delete(taskId);
-    this.failedTasks.add(taskId);
-    this.failureReasons.set(
-      taskId,
-      reason instanceof Error ? reason.message : reason
+    this.readyTasks.delete(taskRunId);
+    this.failedTasks.add(taskRunId);
+
+    const errorMessage = reason instanceof Error ? reason.message : reason;
+    this.failureReasons.set(taskRunId, errorMessage);
+
+    this.logger.error(
+      { taskId: task.id, taskRunId, error: errorMessage },
+      "Task marked as failed"
     );
   }
 

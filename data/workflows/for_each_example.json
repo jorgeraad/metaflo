@@ -1,0 +1,71 @@
+{
+  "id": "for-each-example",
+  "args": {
+    "items": {
+      "description": "List of strings to process"
+    }
+  },
+  "tasks": [
+    {
+      "id": "process-each-item",
+      "type": "FOR_EACH",
+      "inputs": {
+        "items": "$args.items",
+        "workflowConfig": {
+          "id": "item-processor",
+          "args": {
+            "item": {
+              "description": "Single item to process"
+            },
+            "index": {
+              "description": "Index of the item in the array"
+            }
+          },
+          "tasks": [
+            {
+              "id": "transform-item",
+              "type": "LLM",
+              "inputs": {
+                "mainQuery": "Convert the following string to uppercase and add its index in brackets at the end:",
+                "content": {
+                  "itemToProcess": "$args.item",
+                  "itemIndex": "$args.index"
+                }
+              }
+            }
+          ],
+          "returns": {
+            "transformedItem": {
+              "description": "Processed item",
+              "reference": "tasks.transform-item.generatedContent"
+            }
+          }
+        },
+        "inputs": {
+          "item": "$item",
+          "index": "$index"
+        }
+      }
+    },
+    {
+      "id": "combine-results",
+      "type": "LLM",
+      "inputs": {
+        "mainQuery": "Combine the following processed items into a single comma-separated list:",
+        "content": {
+          "processedItems": "$tasks.process-each-item.results"
+        }
+      }
+    }
+  ],
+  "returns": {
+    "individualResults": {
+      "description": "Array of individually processed items",
+      "reference": "tasks.process-each-item.results"
+    },
+    "combinedResult": {
+      "description": "All processed items combined",
+      "reference": "tasks.combine-results.generatedContent"
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { eq, and, isNull } from "drizzle-orm";
 import postgres from "postgres";
+import logger from "../../../lib/logger";
 
 // Import schema from separate files
 import { workflows, taskRuns, TaskRunDb, TaskRunInsert } from "./schema";
@@ -14,6 +15,7 @@ import { workflows, taskRuns, TaskRunDb, TaskRunInsert } from "./schema";
 export class PostgresDatabase implements DatabaseInterface {
   private client: postgres.Sql;
   private db: ReturnType<typeof drizzle>;
+  private logger = logger.child({ component: "PostgresDatabase" });
 
   constructor(connectionString: string) {
     this.client = postgres(connectionString);
@@ -28,12 +30,12 @@ export class PostgresDatabase implements DatabaseInterface {
     try {
       if (options.runMigrations) {
         await migrate(this.db, { migrationsFolder: "./drizzle" });
-        console.log("Database migrations completed successfully");
+        this.logger.info("Database migrations completed successfully");
       } else {
-        console.log("Skipping migrations during initialization");
+        this.logger.info("Skipping migrations during initialization");
       }
     } catch (error) {
-      console.error("Error during database initialization:", error);
+      this.logger.error({ err: error }, "Error during database initialization");
       throw error;
     }
   }

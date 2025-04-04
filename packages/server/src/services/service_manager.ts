@@ -5,12 +5,14 @@ import { ExecutionService } from "./execution_service";
 import { TaskFactory } from "../tasks/task_factory";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
 import { TaskRun } from "../../../shared/types";
+import logger, { createContextLogger } from "../lib/logger";
 /**
  * Manages the lifecycle and initialization of all application services.
  */
 export class ServiceManager {
   private taskRunPersistenceService: TaskRunPersistenceService | null = null;
   private executionService: ExecutionService | null = null;
+  private logger = logger.child({ component: "ServiceManager" });
 
   constructor(
     private readonly eventBus: EventBus,
@@ -22,11 +24,11 @@ export class ServiceManager {
    * Initializes all services and ensures they are properly registered.
    */
   public async initialize(): Promise<void> {
-    console.log("Initializing services...");
+    this.logger.info("Initializing services...");
 
     // Initialize database first
     await db.initialize();
-    console.log("Database initialized");
+    this.logger.info("Database initialized");
 
     // Initialize services using injected dependencies
     this.taskRunPersistenceService = new TaskRunPersistenceService(
@@ -42,7 +44,7 @@ export class ServiceManager {
     // Give a small delay to ensure all event handlers are registered
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    console.log("Services initialized");
+    this.logger.info("Services initialized");
 
     // Log registered handlers for debugging
     this.logEventHandlerStatus();
@@ -55,19 +57,23 @@ export class ServiceManager {
     // Get all possible event types from the enum
     const eventTypes = Object.values(EventType);
 
-    console.log("Event handler registration:");
+    this.logger.debug("Event handler registration:");
 
     // Use the public API to get registered event types
     const registeredTypes = this.eventBus.getRegisteredEventTypes();
 
     for (const eventType of eventTypes) {
       const isRegistered = registeredTypes.includes(eventType);
-      console.log(
+      this.logger.debug(
+        { eventType, isRegistered, handlerCount: isRegistered ? 1 : 0 },
         `${eventType}: ${isRegistered ? "1" : "0"} handler(s) registered`
       );
 
       if (!isRegistered) {
-        console.warn(`⚠️ No handlers registered for ${eventType}`);
+        this.logger.warn(
+          { eventType },
+          `⚠️ No handlers registered for ${eventType}`
+        );
       }
     }
   }

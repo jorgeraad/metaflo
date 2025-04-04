@@ -4,6 +4,7 @@ import { TaskFactory } from "./tasks/task_factory";
 import { ServiceManager } from "./services/service_manager";
 import { ExecutionService } from "./services/execution_service";
 import { WorkflowService } from "./services/workflow_service";
+import logger from "./lib/logger";
 
 /**
  * Dependency container for the application
@@ -17,6 +18,7 @@ class Container {
   private _executionService: ExecutionService | null = null;
   private _workflowService: WorkflowService | null = null;
   private _initialized = false;
+  private logger = logger.child({ component: "Container" });
 
   /**
    * Initialize all services and their dependencies
@@ -26,6 +28,8 @@ class Container {
       return;
     }
 
+    this.logger.info("Starting container initialization");
+
     // Create basic services that don't have dependencies
     this._eventBus = new MemoryEventBus();
     this._workflowValidator = new WorkflowValidator();
@@ -34,12 +38,16 @@ class Container {
     this._taskFactory = new TaskFactory(this.eventBus);
     this._workflowService = new WorkflowService();
 
+    this.logger.debug("Core service instances created");
+
     // Create service manager with dependencies from container
     this._serviceManager = new ServiceManager(
       this.eventBus,
       this.taskFactory,
       this.workflowValidator
     );
+
+    this.logger.debug("Service manager created, initializing services");
 
     // Initialize service manager first
     await this._serviceManager.initialize();
@@ -51,7 +59,7 @@ class Container {
     // The TaskFactory implementation has been updated
 
     this._initialized = true;
-    console.log("Container initialized successfully");
+    this.logger.info("Container initialization completed successfully");
   }
 
   /**
@@ -59,6 +67,7 @@ class Container {
    */
   get eventBus(): EventBus {
     if (!this._eventBus) {
+      this.logger.debug("Creating new EventBus instance");
       this._eventBus = new MemoryEventBus();
     }
     return this._eventBus;
@@ -69,6 +78,7 @@ class Container {
    */
   get workflowValidator(): WorkflowValidator {
     if (!this._workflowValidator) {
+      this.logger.debug("Creating new WorkflowValidator instance");
       this._workflowValidator = new WorkflowValidator();
     }
     return this._workflowValidator;
@@ -79,6 +89,7 @@ class Container {
    */
   get taskFactory(): TaskFactory {
     if (!this._taskFactory) {
+      this.logger.debug("Creating new TaskFactory instance");
       // Create TaskFactory with event bus
       this._taskFactory = new TaskFactory(this.eventBus);
     }
@@ -90,6 +101,7 @@ class Container {
    */
   get serviceManager(): ServiceManager {
     if (!this._serviceManager) {
+      this.logger.debug("Creating new ServiceManager instance");
       this._serviceManager = new ServiceManager(
         this.eventBus,
         this.taskFactory,
@@ -105,8 +117,10 @@ class Container {
   get executionService(): ExecutionService {
     if (!this._executionService) {
       if (!this._initialized) {
+        this.logger.error("Container not initialized");
         throw new Error("Container not initialized. Call initialize() first.");
       }
+      this.logger.error("ExecutionService not available");
       throw new Error("ExecutionService not available");
     }
     return this._executionService;
@@ -117,6 +131,7 @@ class Container {
    */
   get workflowService(): WorkflowService {
     if (!this._workflowService) {
+      this.logger.debug("Creating new WorkflowService instance");
       this._workflowService = new WorkflowService();
     }
     return this._workflowService;

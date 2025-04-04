@@ -24,11 +24,14 @@ import { Task, TaskContext } from "../tasks/task";
 import { TaskFactory } from "../tasks/task_factory";
 import { WorkflowTask } from "../tasks/workflow/workflow_task";
 import { ExecutionContext, isReference } from "../utils/reference_resolver";
+import logger from "../lib/logger";
 
 /**
  * Service for executing workflows
  */
 export class ExecutionService {
+  private logger = logger.child({ component: "ExecutionService" });
+
   constructor(
     private readonly taskFactory: TaskFactory,
     private readonly eventBus: EventBus,
@@ -47,22 +50,33 @@ export class ExecutionService {
    * Handles task ready events, which are emitted when a task is ready to be executed.
    */
   private async handleTaskReady(event: TaskReadyEvent): Promise<void> {
-    console.log(
-      `[ExecutionService] Received TASK_READY event for task run ${event.taskRunId} in workflow run ${event.parentTaskRunId}`
+    this.logger.info(
+      {
+        taskRunId: event.taskRunId,
+        parentTaskRunId: event.parentTaskRunId,
+        taskId: event.taskId,
+      },
+      "Task ready event received"
     );
 
     // First try to get the workflow state for the event's parent task run id
     let workflowState = WorkflowTask.getWorkflowState(event.parentTaskRunId!);
 
     if (!workflowState) {
-      console.warn(
-        `[ExecutionService] No active workflow found for run ID: ${event.parentTaskRunId}`
+      this.logger.warn(
+        { parentTaskRunId: event.parentTaskRunId },
+        "No active workflow found for run ID"
       );
       return;
     }
 
-    console.log(
-      `[ExecutionService] Starting task run ${event.taskRunId} for task ${event.taskId} in workflow run ${event.parentTaskRunId}`
+    this.logger.info(
+      {
+        taskRunId: event.taskRunId,
+        taskId: event.taskId,
+        parentTaskRunId: event.parentTaskRunId,
+      },
+      "Starting task execution"
     );
 
     // Get the task from the workflow state
@@ -72,14 +86,15 @@ export class ExecutionService {
       // This way, if a task is blocked (like WorkflowTask waiting for its nested workflow),
       // it won't prevent other tasks from starting
       this.executeTask(task, workflowState).catch((error: Error) => {
-        console.error(
-          `[ExecutionService] Unhandled error in task run ${event.taskRunId}:`,
-          error
+        this.logger.error(
+          { err: error, taskRunId: event.taskRunId },
+          "Unhandled error in task execution"
         );
       });
     } else {
-      console.warn(
-        `[ExecutionService] Task run ${event.taskRunId} not found in workflow run ${event.parentTaskRunId}`
+      this.logger.warn(
+        { taskRunId: event.taskRunId, parentTaskRunId: event.parentTaskRunId },
+        "Task not found in workflow"
       );
     }
   }
@@ -89,29 +104,35 @@ export class ExecutionService {
    */
   private async handleTaskCompleted(event: TaskCompletedEvent): Promise<void> {
     if (!event.parentTaskRunId) {
-      console.log(
-        `[ExecutionService] No parent task run ID found for task run ${event.taskRunId}`
+      this.logger.info(
+        { taskRunId: event.taskRunId },
+        "No parent task run ID found"
       );
       return;
     }
 
     const workflowState = WorkflowTask.getWorkflowState(event.parentTaskRunId);
     if (!workflowState) {
-      console.warn(
-        `[ExecutionService] No workflow state found for parent task run ${event.parentTaskRunId} of task run ${event.taskRunId}`
+      this.logger.warn(
+        { parentTaskRunId: event.parentTaskRunId, taskRunId: event.taskRunId },
+        "No workflow state found for parent task run"
       );
       return;
     }
 
-    console.log(
-      `[ExecutionService] Task ${event.taskRunId} completed in workflow run ${event.parentTaskRunId}`
+    this.logger.info(
+      { taskRunId: event.taskRunId, parentTaskRunId: event.parentTaskRunId },
+      "Task completed successfully"
     );
 
     try {
       // Get the existing task run that represents the workflow
       const taskRun = await db.getTaskRun(event.parentTaskRunId);
       if (!taskRun) {
-        console.warn(`Task run ${event.parentTaskRunId} not found in database`);
+        this.logger.warn(
+          { parentTaskRunId: event.parentTaskRunId },
+          "Task run not found in database"
+        );
         return;
       }
 
@@ -126,26 +147,35 @@ export class ExecutionService {
         const startDate = new Date(taskRun.startedAt);
         const endDate = new Date(taskRun.completedAt);
         durationMs = endDate.getTime() - startDate.getTime();
-        console.log(`Workflow execution took ${durationMs}ms`);
+        this.logger.info(
+          { durationMs, parentTaskRunId: event.parentTaskRunId },
+          "Workflow execution completed"
+        );
       }
 
       // Update the task run in the database
       await db.updateTaskRun(event.parentTaskRunId, taskRun);
 
-      console.log(
-        `Updated task run ${event.parentTaskRunId} to COMPLETED status`
+      this.logger.info(
+        { parentTaskRunId: event.parentTaskRunId, status: "COMPLETED" },
+        "Task run status updated"
       );
     } catch (error) {
-      console.error(
-        `[ExecutionService] Error updating parent task run ${event.parentTaskRunId} of task run ${event.taskRunId}.`,
-        error
+      this.logger.error(
+        {
+          err: error,
+          parentTaskRunId: event.parentTaskRunId,
+          taskRunId: event.taskRunId,
+        },
+        "Error updating parent task run"
       );
     }
 
     // Check if workflow is complete
     if (workflowState.isComplete()) {
-      console.log(
-        `[ExecutionService] All tasks complete for workflow run ${event.parentTaskRunId}`
+      this.logger.info(
+        { parentTaskRunId: event.parentTaskRunId },
+        "All tasks in workflow completed"
       );
     }
   }
@@ -156,14 +186,20 @@ export class ExecutionService {
   private async handleTaskFailed(event: TaskFailedEvent): Promise<void> {
     const workflowState = WorkflowTask.getWorkflowState(event.parentTaskRunId);
     if (!workflowState) {
-      console.warn(
-        `[ExecutionService] No active workflow found for run ID: ${event.parentTaskRunId}`
+      this.logger.warn(
+        { parentTaskRunId: event.parentTaskRunId },
+        "No active workflow found for run ID"
       );
       return;
     }
 
-    console.log(
-      `[ExecutionService] Task ${event.taskRunId} failed in workflow run ${event.parentTaskRunId}: ${event.error}`
+    this.logger.error(
+      {
+        taskRunId: event.taskRunId,
+        parentTaskRunId: event.parentTaskRunId,
+        error: event.error,
+      },
+      "Task execution failed"
     );
 
     // If this is a workflow-level task failure, update the task run
@@ -172,8 +208,9 @@ export class ExecutionService {
         // Get the existing task run that represents the workflow
         const taskRun = await db.getTaskRun(event.parentTaskRunId);
         if (!taskRun) {
-          console.warn(
-            `Task run ${event.parentTaskRunId} not found in database`
+          this.logger.warn(
+            { parentTaskRunId: event.parentTaskRunId },
+            "Task run not found in database"
           );
           return;
         }
@@ -189,19 +226,27 @@ export class ExecutionService {
           const startDate = new Date(taskRun.startedAt);
           const endDate = new Date(taskRun.completedAt);
           durationMs = endDate.getTime() - startDate.getTime();
-          console.log(`Failed workflow execution took ${durationMs}ms`);
+          this.logger.info(
+            {
+              durationMs,
+              parentTaskRunId: event.parentTaskRunId,
+              status: "FAILED",
+            },
+            "Workflow execution failed"
+          );
         }
 
         // Update the task run in the database
         await db.updateTaskRun(event.parentTaskRunId, taskRun);
 
-        console.log(
-          `Updated task run ${event.parentTaskRunId} to FAILED status`
+        this.logger.info(
+          { parentTaskRunId: event.parentTaskRunId, status: "FAILED" },
+          "Task run status updated"
         );
       } catch (error) {
-        console.error(
-          `Error updating task run ${event.parentTaskRunId}:`,
-          error
+        this.logger.error(
+          { err: error, parentTaskRunId: event.parentTaskRunId },
+          "Error updating task run"
         );
       }
     } else {
@@ -216,8 +261,12 @@ export class ExecutionService {
       );
     }
 
-    console.log(
-      `[ExecutionService] Workflow run ${event.parentTaskRunId} failed due to task ${event.taskRunId}`
+    this.logger.info(
+      {
+        parentTaskRunId: event.parentTaskRunId,
+        failedTaskRunId: event.taskRunId,
+      },
+      "Workflow failure recorded"
     );
   }
 
@@ -232,8 +281,14 @@ export class ExecutionService {
       // Mark task as running in workflow state
       workflowState.markTaskAsRunning(task.context.taskRunId);
 
-      console.log(
-        `[ExecutionService] Executing task ${task.context.taskRunId} in parent task run ${task.context.parentTaskRunId}`
+      this.logger.info(
+        {
+          taskRunId: task.context.taskRunId,
+          parentTaskRunId: task.context.parentTaskRunId,
+          taskId: task.id,
+          taskType: task.getTaskType(),
+        },
+        "Executing task"
       );
 
       // Create inputs object for event
@@ -311,8 +366,12 @@ export class ExecutionService {
       const tasksEmitted = this.findAndEmitReadyTasks(workflowState);
 
       if (!tasksEmitted && workflowState.hasPendingTasks()) {
-        console.warn(
-          `[ExecutionService] No tasks emitted for workflow run ${workflowState.workflowRunId} but there are still pending tasks.`
+        this.logger.warn(
+          {
+            workflowRunId: workflowState.workflowRunId,
+            pendingTasks: true,
+          },
+          "Potential workflow deadlock detected"
         );
 
         // Check for potential deadlock
@@ -324,9 +383,14 @@ export class ExecutionService {
       }
     } catch (error) {
       // Handle task execution error
-      console.error(
-        `[ExecutionService] Error executing task ${task.context.taskRunId}:`,
-        error
+      this.logger.error(
+        {
+          err: error,
+          taskRunId: task.context.taskRunId,
+          taskId: task.id,
+          taskType: task.getTaskType(),
+        },
+        "Task execution error"
       );
 
       // Mark task as failed in workflow state
@@ -426,10 +490,16 @@ export class ExecutionService {
       // Execute the workflow task with the execution context
       await task.execute(executionContext);
     } catch (error) {
-      console.error(`[ExecutionService] Error executing root task: ${error}`);
+      this.logger.error(
+        {
+          err: error,
+          taskRunId: task.context.taskRunId,
+          taskType: task.getTaskType(),
+        },
+        "Root task execution error"
+      );
 
       // No need to emit TASK_FAILED here as WorkflowTask will emit it itself
-
       throw error;
     }
   }
@@ -487,14 +557,18 @@ export class ExecutionService {
             taskRun = await db.getTaskRun(rootTaskRunId);
             if (taskRun) break;
           } catch (fetchError) {
-            console.warn(
-              `Failed to fetch task run on attempt ${attempts + 1}: ${fetchError}`
+            this.logger.warn(
+              { err: fetchError, attempt: attempts + 1, rootTaskRunId },
+              "Failed to fetch task run"
             );
           }
 
           // Wait between retries with increasing delay
           const delayMs = 500 * Math.pow(2, attempts); // Exponential backoff
-          console.log(`Waiting ${delayMs}ms before retry ${attempts + 1}...`);
+          this.logger.info(
+            { delayMs, attempt: attempts + 1, rootTaskRunId },
+            "Retrying fetch after delay"
+          );
           await new Promise((resolve) => setTimeout(resolve, delayMs));
           attempts++;
         }
@@ -502,8 +576,9 @@ export class ExecutionService {
         // Always return just the ID as a string to satisfy the GraphQL schema
         return rootTaskRunId;
       } catch (error) {
-        console.error(
-          `Failed to retrieve task run details for ${rootTaskRunId}: ${error}`
+        this.logger.error(
+          { err: error },
+          `Failed to retrieve task run details for ${rootTaskRunId}`
         );
         // Return just the ID as a fallback to prevent GraphQL errors
         return rootTaskRunId;

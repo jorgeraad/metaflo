@@ -1,5 +1,9 @@
 import { Event, EventType } from "./types";
 import { EventBus } from "./interfaces";
+import logger from "../lib/logger";
+
+// Create a default logger for the event bus
+const eventBusLogger = logger.child({ component: "EventBus" });
 
 type EventHandler<T extends Event> = (event: T) => Promise<void>;
 
@@ -18,7 +22,11 @@ export class MemoryEventBus implements EventBus {
    *
    * @param logger Optional logging function to use for event logging
    */
-  constructor(logger: (message: string) => void = console.log) {
+  constructor(
+    logger: (message: string) => void = (message: string) => {
+      eventBusLogger.info(message);
+    }
+  ) {
     this.logger = logger;
   }
 

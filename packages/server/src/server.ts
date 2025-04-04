@@ -5,6 +5,10 @@ import { readFileSync } from "fs";
 import * as path from "path";
 import { resolvers } from "./graphql/resolvers";
 import { container } from "./container";
+import logger from "./lib/logger";
+
+// Create component logger
+const serverLogger = logger.child({ component: "Server" });
 
 // Define Context interface locally since it's not exported from generated/graphql
 export interface Context {
@@ -22,19 +26,20 @@ async function startServer() {
     resolvers,
     formatError: (formattedError, error) => {
       // Log all GraphQL errors with a distinct prefix for easy filtering
-      console.error("🔴 [GraphQL Error]", formattedError);
+      serverLogger.error({ error: formattedError }, "🔴 [GraphQL Error]");
 
       // Log additional details if available
       if (formattedError.extensions?.code) {
-        console.error(
-          `🔴 [GraphQL Error Code]: ${formattedError.extensions.code}`
+        serverLogger.error(
+          { code: formattedError.extensions.code },
+          "🔴 [GraphQL Error Code]"
         );
       }
 
       if (formattedError.extensions?.stacktrace) {
-        console.error(
-          "🔴 [GraphQL Error Stack]:",
-          formattedError.extensions.stacktrace
+        serverLogger.error(
+          { stacktrace: formattedError.extensions.stacktrace },
+          "🔴 [GraphQL Error Stack]"
         );
       }
 
@@ -45,7 +50,12 @@ async function startServer() {
       {
         async requestDidStart({ request, operationName }) {
           const timestamp = new Date().toISOString();
-          console.log(
+          serverLogger.info(
+            {
+              timestamp,
+              operation: request.operationName || "query",
+              operationName: operationName || "anonymous",
+            },
             `[${timestamp}] ${request.operationName || "query"} - ${operationName || "anonymous"}`
           );
 
@@ -53,7 +63,8 @@ async function startServer() {
           return {
             // Log request details for better debugging
             async didResolveOperation({ request, document, operation }) {
-              console.log(
+              serverLogger.debug(
+                { operation, operationName: operationName || "anonymous" },
                 `📝 [GraphQL Operation] ${operation} - ${operationName || "anonymous"}`
               );
 
@@ -63,12 +74,14 @@ async function startServer() {
                   // Sanitize sensitive data if needed
                   const sanitizedVars = { ...request.variables };
                   // sanitizedVars.password = sanitizedVars.password ? "********" : undefined;
-                  console.log(
-                    `📝 [GraphQL Variables] ${JSON.stringify(sanitizedVars, null, 2)}`
+                  serverLogger.debug(
+                    { variables: sanitizedVars },
+                    "📝 [GraphQL Variables]"
                   );
                 } catch (e) {
-                  console.log(
-                    `📝 [GraphQL Variables] Unable to stringify variables: ${e}`
+                  serverLogger.warn(
+                    { error: e },
+                    "📝 [GraphQL Variables] Unable to stringify variables"
                   );
                 }
               }
@@ -77,26 +90,29 @@ async function startServer() {
             // Log parsing errors (syntax errors in the GraphQL query)
             async didEncounterErrors({ errors }) {
               errors.forEach((error) => {
-                console.error("🔴 [GraphQL Error]", error);
+                serverLogger.error({ error }, "🔴 [GraphQL Error]");
 
                 // Log the error details with proper stack trace if available
                 if (error.extensions?.stacktrace) {
-                  console.error(
-                    "🔴 [GraphQL Error Stack]:",
-                    error.extensions.stacktrace
+                  serverLogger.error(
+                    { stacktrace: error.extensions.stacktrace },
+                    "🔴 [GraphQL Error Stack]"
                   );
                 }
 
                 // Log the operation path where the error occurred
                 if (error.path) {
-                  console.error("🔴 [GraphQL Error Path]:", error.path);
+                  serverLogger.error(
+                    { path: error.path },
+                    "🔴 [GraphQL Error Path]"
+                  );
                 }
 
                 // Log validation errors with more details
                 if (error.extensions?.code === "BAD_USER_INPUT") {
-                  console.error(
-                    "🔴 [GraphQL Validation Error] Invalid input:",
-                    error.message
+                  serverLogger.error(
+                    { message: error.message },
+                    "🔴 [GraphQL Validation Error] Invalid input"
                   );
                 }
               });
@@ -108,11 +124,12 @@ async function startServer() {
                 response.body.kind === "single" &&
                 response.body.singleResult.errors
               ) {
-                console.error(
+                serverLogger.error(
+                  { errorCount: response.body.singleResult.errors.length },
                   `🔴 [GraphQL Response] Contains ${response.body.singleResult.errors.length} errors`
                 );
               } else {
-                console.log(`✅ [GraphQL Response] Success`);
+                serverLogger.info("✅ [GraphQL Response] Success");
               }
             },
           };
@@ -126,7 +143,7 @@ async function startServer() {
     context: async () => ({}),
   });
 
-  console.log(`🚀 Server ready at ${url}`);
+  serverLogger.info({ url }, `🚀 Server ready at ${url}`);
 }
 
 startServer();

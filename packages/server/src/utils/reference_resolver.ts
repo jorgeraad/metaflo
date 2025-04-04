@@ -1,4 +1,8 @@
 import { TaskInputs } from "../../../shared/types";
+import logger from "../lib/logger";
+
+// Create a module-level logger for the reference resolver
+const referenceLogger = logger.child({ component: "ReferenceResolver" });
 
 /**
  * Checks if a value is a reference (starts with $)
@@ -270,6 +274,9 @@ export function extractTaskDependencies(
     extractReferences(value);
   }
 
-  console.log(`Extracted dependencies: ${Array.from(dependencies).join(", ")}`);
+  referenceLogger.debug(
+    { dependencies: Array.from(dependencies) },
+    "Extracted dependencies"
+  );
   return dependencies;
 }
