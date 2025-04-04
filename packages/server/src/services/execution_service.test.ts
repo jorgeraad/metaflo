@@ -1287,4 +1287,62 @@ describe("ExecutionService", () => {
       // Test deadlock detection in workflows
     });
   });
+
+  describe("executeRootTask", () => {
+    it("should emit task started event with undefined parentTaskRunId for root tasks", async () => {
+      // Set up mocks
+      const mockEventBus = new MockEventBus();
+      const mockTaskFactory = {
+        createTask: jest.fn(),
+        fromConfig: jest.fn(),
+        fromWorkflowJsonString: jest.fn(),
+        fromWorkflowJsonFile: jest.fn(),
+      } as unknown as TaskFactory;
+      const mockValidator = {
+        validateWorkflow: jest.fn(),
+        validateWorkflowInstance: jest.fn(),
+      } as unknown as WorkflowValidator;
+      const mockStateRegistry = {
+        get: jest.fn(),
+        register: jest.fn(),
+        unregister: jest.fn(),
+      } as unknown as WorkflowStateRegistry;
+
+      const executionService = new ExecutionService(
+        mockTaskFactory,
+        mockEventBus,
+        mockValidator,
+        mockStateRegistry
+      );
+
+      // Create a mock task that looks like a root workflow task
+      const taskId = "root-workflow-task";
+      const taskRunId = "root-task-run-id";
+      const mockTask = {
+        id: taskId,
+        context: {
+          taskRunId: taskRunId,
+          rootTaskRunId: taskRunId,
+          // No parentTaskRunId for root tasks
+        },
+        inputs: { arg1: "value1" },
+        getTaskType: jest.fn().mockReturnValue(TaskType.WORKFLOW),
+        execute: jest.fn().mockResolvedValue({}),
+      };
+
+      // Execute the root task
+      await (executionService as any).executeRootTask(mockTask);
+
+      // Find the TASK_STARTED event in the events array
+      const taskStartedEvent = mockEventBus.events.find(
+        (event) => event.type === EventType.TASK_STARTED
+      ) as TaskStartedEvent;
+
+      // Verify that parentTaskRunId is undefined for the root task
+      expect(taskStartedEvent).toBeDefined();
+      expect(taskStartedEvent.parentTaskRunId).toBeUndefined();
+      expect(taskStartedEvent.taskRunId).toBe(taskRunId);
+      expect(taskStartedEvent.rootTaskRunId).toBe(taskRunId);
+    });
+  });
 });

@@ -111,7 +111,7 @@ export interface TaskFailedEvent extends Event {
   taskRunId: string;
 
   /** ID of the parent task run this task belongs to */
-  parentTaskRunId: string;
+  parentTaskRunId: string | undefined;
 
   /** Type of the task */
   taskType: string;
