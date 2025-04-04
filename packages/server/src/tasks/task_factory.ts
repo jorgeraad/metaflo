@@ -16,6 +16,7 @@ import { SearchClient } from "../lib/search_client";
 import { EventBus } from "../events";
 import { WorkflowValidator } from "../workflows/validation/workflow_validator";
 import { WorkflowStateRegistry } from "../workflows/workflow_state_registry";
+import { TaskFactoryLike } from "../workflows/workflow_executor";
 
 // Import all task schemas to ensure they are registered
 import "./workflow/workflow_schemas";
@@ -26,7 +27,7 @@ import "./for_each/for_each_schemas";
 /**
  * Factory for creating task instances
  */
-export class TaskFactory {
+export class TaskFactory implements TaskFactoryLike {
   /**
    * Creates a new task factory
    * @param eventBus Event bus for task events

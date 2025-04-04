@@ -19,28 +19,13 @@ import { WorkflowState } from "../../workflows/workflow_state";
 import { WorkflowValidator } from "../../workflows/validation/workflow_validator";
 import logger from "../../lib/logger";
 import { WorkflowStateRegistry } from "../../workflows/workflow_state_registry";
+import {
+  WorkflowExecutor,
+  TaskFactoryLike,
+} from "../../workflows/workflow_executor";
 
-// Type for the task factory to avoid circular dependency
-type TaskFactoryLike = {
-  createTask(config: TaskConfig, context: TaskContext): Task<any, any>;
-  // For compatibility with the new reference-based system
-  createTasks?(config: WorkflowConfig, context: TaskContext): Task<any, any>[];
-};
-
-export function createTasksFromConfig(
-  factory: TaskFactoryLike,
-  taskConfigs: TaskConfig[],
-  parentTaskRunId: string | undefined,
-  rootTaskRunId: string
-): Task<any, any>[] {
-  return taskConfigs.map((config) =>
-    factory.createTask(config, {
-      taskRunId: crypto.randomUUID(),
-      parentTaskRunId,
-      rootTaskRunId,
-    })
-  );
-}
+// Re-export the createTasksFromConfig function for backward compatibility
+export { createTasksFromConfig } from "../../workflows/workflow_executor";
 
 /**
  * WorkflowTask executes a workflow. This allows for composition of
@@ -78,246 +63,60 @@ export class WorkflowTask extends Task<WorkflowTaskInput, WorkflowTaskOutput> {
         throw new Error("Missing required workflow configuration");
       }
 
-      // Get the workflow inputs - already resolved by execute()
+      // Get the workflow inputs
       const workflowArgs = inputs.inputs || {};
 
-      this.logger.debug("Executing workflow with arguments");
-
-      // Validate the workflow and its arguments
-      this.workflowValidator.validateWorkflow(inputs.workflowConfig);
-
-      // TODO: Validate the workflow dependencies, etc. given the inputs
-
-      // Create tasks from config using the helper function, passing the appropriate context
-      const tasks = createTasksFromConfig(
-        this.taskFactory,
-        inputs.workflowConfig.tasks,
-        this.context.taskRunId, // set the parent task run id to the current task run id
-        this.context.rootTaskRunId
-      );
-
-      // Create and initialize workflow state
-      const workflowState = new WorkflowState(
-        inputs.workflowConfig,
-        tasks,
-        this.context.taskRunId
-      );
-
-      // Set inputs and setup task dependencies
-      workflowState.setInputs(workflowArgs);
-      workflowState.setupTaskDependencies();
-
-      // Store the workflow state in active workflows
-      this.workflowStateRegistry.register(
+      // Create workflow executor to handle the workflow execution
+      const executor = new WorkflowExecutor(
         this.context.taskRunId,
-        workflowState
+        this.context.rootTaskRunId,
+        this.context.parentTaskRunId || this.context.taskRunId,
+        inputs.workflowConfig,
+        workflowArgs,
+        this.eventBus,
+        this.taskFactory,
+        this.workflowValidator,
+        this.workflowStateRegistry,
+        // Callback for when the workflow completes successfully
+        async (outputs) => {
+          await this.eventBus.emit(
+            EventFactory.createTaskCompletedEvent({
+              taskRunId: this.context.taskRunId,
+              parentTaskRunId:
+                this.context.parentTaskRunId || this.context.taskRunId,
+              taskType: this.getTaskType(),
+              outputs: [outputs], // Wrap the outputs in an array as expected by the event
+            })
+          );
+        },
+        // Callback for when the workflow fails
+        async (error) => {
+          await this.eventBus.emit(
+            EventFactory.createTaskFailedEvent({
+              taskRunId: this.context.taskRunId,
+              parentTaskRunId:
+                this.context.parentTaskRunId || this.context.taskRunId,
+              taskType: this.getTaskType(),
+              error: error.message,
+            })
+          );
+        }
       );
 
-      // Register event handlers first, then start executing tasks
-      const cleanup = this.registerEventHandlers();
+      // Execute the workflow and get the outputs
+      const outputs = await executor.execute();
 
-      try {
-        // Start executing tasks that are ready to run
-        this.executeInitialTasks(workflowState);
+      this.logger.info(
+        "Workflow execution completed successfully with outputs"
+      );
 
-        this.logger.debug("Waiting for child tasks to complete");
-
-        // Wait for all tasks to complete
-        await this.waitForWorkflowCompletion(workflowState);
-
-        // Get the outputs from the workflow state
-        const outputs = workflowState.getOutputs();
-
-        this.logger.info(
-          "Workflow execution completed successfully with outputs"
-        );
-
-        // Emit a task completed event for the workflow task itself
-        await this.eventBus.emit(
-          EventFactory.createTaskCompletedEvent({
-            taskRunId: this.context.taskRunId,
-            parentTaskRunId: this.context.taskRunId, // Root task is its own parent
-            taskType: this.getTaskType(),
-            outputs: [outputs], // Wrap the outputs in an array as expected by the event
-          })
-        );
-
-        // Return the workflow outputs directly as an object
-        return outputs;
-      } finally {
-        // Always clean up event handlers
-        cleanup();
-      }
+      // Return the workflow outputs directly as an object
+      return outputs;
     } catch (error) {
-      // Clean up workflow state in case of error
-      this.workflowStateRegistry.remove(this.context.taskRunId);
-
       this.logger.error({ err: error }, "Workflow execution failed");
-
-      // Emit a task failed event for the workflow task itself
-      await this.eventBus.emit(
-        EventFactory.createTaskFailedEvent({
-          taskRunId: this.context.taskRunId,
-          parentTaskRunId: this.context.taskRunId, // Root task is its own parent
-          taskType: this.getTaskType(),
-          error: error instanceof Error ? error.message : String(error),
-        })
-      );
 
       throw new Error(
         `Workflow execution failed: ${error instanceof Error ? error.message : String(error)}`
-      );
-    }
-  }
-
-  /**
-   * Register all event handlers for this workflow execution
-   * Returns a cleanup function to remove the handlers
-   */
-  private registerEventHandlers(): () => void {
-    // Register event listeners
-    this.eventBus.on(EventType.TASK_COMPLETED, this.onTaskCompleted.bind(this));
-    this.eventBus.on(EventType.TASK_FAILED, this.onTaskFailed.bind(this));
-    this.eventBus.on(
-      EventType.TASK_DEADLOCKED,
-      this.onWorkflowDeadlocked.bind(this)
-    );
-
-    // Return cleanup function to remove listeners
-    return () => {
-      this.eventBus.off(
-        EventType.TASK_COMPLETED,
-        this.onTaskCompleted.bind(this)
-      );
-      this.eventBus.off(EventType.TASK_FAILED, this.onTaskFailed.bind(this));
-      this.eventBus.off(
-        EventType.TASK_DEADLOCKED,
-        this.onWorkflowDeadlocked.bind(this)
-      );
-    };
-  }
-
-  /**
-   * Execute tasks that are ready to run initially
-   */
-  private executeInitialTasks(workflowState: WorkflowState): void {
-    const readyTasks = workflowState.findReadyTasks();
-
-    if (readyTasks.length === 0) {
-      throw new Error(`No ready tasks found for workflow`);
-    }
-
-    for (const task of readyTasks) {
-      // Just get the task type directly from the task
-      // const taskDef = workflowState.getTaskDefinition(task.id);
-      const params = {
-        taskId: task.id,
-        taskRunId: task.context.taskRunId,
-        rootTaskRunId: this.context.rootTaskRunId,
-        taskType: task.getTaskType(),
-        parentTaskRunId: task.context.parentTaskRunId,
-      };
-
-      // Emit task ready event without awaiting to allow parallel execution
-      this.eventBus
-        .emit(EventFactory.createTaskReadyEvent(params))
-        .catch((error) => {
-          this.logger.error(
-            { err: error, taskId: task.id },
-            "Error emitting ready event for task"
-          );
-        });
-    }
-  }
-
-  /**
-   * Wait for all workflow tasks to complete
-   */
-  private async waitForWorkflowCompletion(
-    workflowState: WorkflowState
-  ): Promise<void> {
-    // If we have no child tasks, resolve immediately
-    if (workflowState.getTasks().length === 0) {
-      this.logger.debug("No child tasks found, resolving immediately");
-      return;
-    }
-
-    return new Promise<void>((resolve, reject) => {
-      this.resolveFn = resolve;
-      this.rejectFn = reject;
-    });
-  }
-
-  // Store promise resolution functions to be called by event handlers
-  private resolveFn: (() => void) | null = null;
-  private rejectFn: ((error: Error) => void) | null = null;
-
-  /**
-   * Handle task completed events
-   */
-  private async onTaskCompleted(event: TaskCompletedEvent): Promise<void> {
-    // Check if this is a child task of our workflow
-    // Make sure to only process events for this specific workflow
-    if (event.parentTaskRunId === this.context.taskRunId) {
-      this.logger.debug({ taskRunId: event.taskRunId }, "Child task completed");
-
-      const workflowState = this.workflowStateRegistry.get(
-        this.context.taskRunId
-      );
-      if (!workflowState) {
-        this.logger.error(
-          { taskRunId: event.taskRunId },
-          "Workflow state not found for task"
-        );
-        return;
-      }
-
-      // Check if workflow is complete
-      if (workflowState.isComplete() && this.resolveFn) {
-        this.resolveFn();
-      }
-    }
-  }
-
-  /**
-   * Handle task failed events
-   */
-  private async onTaskFailed(event: TaskFailedEvent): Promise<void> {
-    // Check if this is a child task of our workflow
-    // Make sure to only process events for this specific workflow
-    if (event.parentTaskRunId === this.context.taskRunId && this.rejectFn) {
-      this.logger.warn(
-        { taskRunId: event.taskRunId, error: event.error },
-        "Child task failed"
-      );
-
-      // If any child task fails, reject the promise
-      this.rejectFn(new Error(`Child task failed: ${event.taskRunId}`));
-    }
-  }
-
-  /**
-   * Handle workflow deadlocked events
-   */
-  private async onWorkflowDeadlocked(
-    event: TaskDeadlockedEvent
-  ): Promise<void> {
-    if (event.taskRunId === this.context.taskRunId && this.rejectFn) {
-      const workflowState = this.workflowStateRegistry.get(
-        this.context.taskRunId
-      );
-
-      this.logger.warn({ taskRunId: event.taskRunId }, "Workflow deadlocked");
-
-      // We no longer have direct access to pendingTasks, just check if we have pending tasks
-      const hasPendingTasks = workflowState
-        ? workflowState.hasPendingTasks()
-        : false;
-
-      this.rejectFn(
-        new Error(
-          `Workflow deadlocked: ${event.taskRunId}. Has pending tasks: ${hasPendingTasks}`
-        )
       );
     }
   }

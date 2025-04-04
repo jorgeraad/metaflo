@@ -18,13 +18,10 @@ import {
 } from "../../utils/reference_resolver";
 import logger from "../../lib/logger";
 import { WorkflowStateRegistry } from "../../workflows/workflow_state_registry";
-import { createTasksFromConfig } from "../workflow/workflow_task";
-
-// Type for the task factory to avoid circular dependency
-type TaskFactoryLike = {
-  createTask(config: any, context: TaskContext): Task<any, any>;
-  createTasks?(config: WorkflowConfig, context: TaskContext): Task<any, any>[];
-};
+import {
+  WorkflowExecutor,
+  TaskFactoryLike,
+} from "../../workflows/workflow_executor";
 
 /**
  * Custom execution context specifically for FOR_EACH task
@@ -40,14 +37,6 @@ interface ForEachExecutionContext extends ExecutionContext {
  * This enables parallel processing of multiple items using the same workflow.
  */
 export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
-  // Store active child workflow states
-  private workflowStates: Map<string, WorkflowState> = new Map();
-  private logger = logger.child({ component: "ForEachTask", taskId: this.id });
-
-  // Store promise resolution functions to be called by event handlers
-  private resolveFn: (() => void) | null = null;
-  private rejectFn: ((error: Error) => void) | null = null;
-
   // Track item processing results
   private results: any[] = [];
   private successCount: number = 0;
@@ -55,7 +44,8 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
   private itemCount: number = 0;
   private completedCount: number = 0;
 
-  private itemTaskRunIds: string[] = [];
+  private logger = logger.child({ component: "ForEachTask", taskId: this.id });
+  private executors: WorkflowExecutor[] = [];
 
   constructor(
     id: string,
@@ -110,46 +100,135 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
       // Validate the workflow configuration
       this.workflowValidator.validateWorkflow(inputs.workflowConfig);
 
-      // Register event handlers
-      const cleanup = this.registerEventHandlers();
+      // Pre-allocate the results array
+      this.results = new Array(this.itemCount);
+      const additionalInputs = inputs.inputs || {};
 
-      try {
-        // Process each item
-        await this.processItems(
-          inputs.workflowConfig,
-          inputs.items,
-          inputs.inputs || {}
-        );
+      // Create a promise for each item
+      const executionPromises = inputs.items.map((item, index) =>
+        this.processItem(inputs.workflowConfig, item, index, additionalInputs)
+      );
 
-        // Wait for all workflows to complete
-        await this.waitForCompletion();
+      // Wait for all items to be processed
+      await Promise.all(executionPromises);
 
-        // Return results and metadata
-        return {
-          results: this.results,
-          metadata: {
-            itemCount: this.itemCount,
-            successCount: this.successCount,
-            errorCount: this.errorCount,
-          },
-        };
-      } finally {
-        // Always clean up event handlers
-        cleanup();
+      // Create the result object
+      const result = {
+        results: this.results,
+        metadata: {
+          itemCount: this.itemCount,
+          successCount: this.successCount,
+          errorCount: this.errorCount,
+        },
+      };
 
-        // Clean up any workflow states
-        this.workflowStates.clear();
+      // Emit task completed event
+      await this.eventBus.emit(
+        EventFactory.createTaskCompletedEvent({
+          taskRunId: this.context.taskRunId,
+          parentTaskRunId:
+            this.context.parentTaskRunId || this.context.taskRunId,
+          taskType: this.getTaskType(),
+          outputs: [result], // Wrap the outputs in an array as expected by the event
+        })
+      );
 
-        // Remove registered workflow states
-        for (const itemTaskRunId of this.itemTaskRunIds) {
-          this.workflowStateRegistry.remove(itemTaskRunId);
-        }
-      }
+      // Return results and metadata
+      return result;
     } catch (error) {
       this.logger.error({ err: error }, "Task execution failed");
+
+      // Emit task failed event
+      await this.eventBus.emit(
+        EventFactory.createTaskFailedEvent({
+          taskRunId: this.context.taskRunId,
+          parentTaskRunId:
+            this.context.parentTaskRunId || this.context.taskRunId,
+          taskType: this.getTaskType(),
+          error: error instanceof Error ? error.message : String(error),
+        })
+      );
+
       throw new Error(
         `FOR_EACH task execution failed: ${error instanceof Error ? error.message : String(error)}`
       );
+    } finally {
+      // Clean up all executors
+      this.executors.forEach((executor) => executor.cleanup());
+      this.executors = [];
+    }
+  }
+
+  /**
+   * Process a single item from the array
+   */
+  private async processItem(
+    workflowConfig: WorkflowConfig,
+    item: any,
+    index: number,
+    additionalInputs: Record<string, any>
+  ): Promise<void> {
+    try {
+      // Create a task run ID for this item's workflow
+      const itemTaskRunId = `${this.context.taskRunId}_item_${index}_${crypto.randomUUID()}`;
+
+      // Resolve inputs with $item and $index references
+      const resolvedInputs = this.resolveItemInputs(
+        additionalInputs,
+        item,
+        index
+      );
+
+      // Create the workflow executor for this item
+      const executor = new WorkflowExecutor(
+        itemTaskRunId,
+        this.context.rootTaskRunId,
+        this.context.taskRunId,
+        workflowConfig,
+        resolvedInputs,
+        this.eventBus,
+        this.taskFactory,
+        this.workflowValidator,
+        this.workflowStateRegistry,
+        // On workflow completed
+        (outputs) => {
+          this.results[index] = outputs;
+          this.successCount++;
+          this.completedCount++;
+        },
+        // On workflow failed
+        (error) => {
+          this.results[index] = {
+            error: error.message,
+            index,
+            item,
+          };
+          this.errorCount++;
+          this.completedCount++;
+        }
+      );
+
+      // Track the executor for cleanup
+      this.executors.push(executor);
+
+      // Execute the workflow
+      await executor.execute();
+    } catch (error) {
+      this.logger.error(
+        { err: error, itemIndex: index },
+        "Error executing workflow for item"
+      );
+
+      // Store the error result
+      this.results[index] = {
+        error: error instanceof Error ? error.message : String(error),
+        index,
+        item,
+      };
+
+      // Update counters
+      this.errorCount++;
+      this.completedCount++;
     }
   }
 
@@ -204,220 +283,5 @@ export class ForEachTask extends Task<ForEachTaskInput, ForEachTaskOutput> {
     }
 
     return resolvedInputs;
-  }
-
-  /**
-   * Register all event handlers for this task execution
-   * Returns a cleanup function to remove the handlers
-   */
-  private registerEventHandlers(): () => void {
-    // Register event listeners
-    this.eventBus.on(EventType.TASK_COMPLETED, this.onTaskCompleted.bind(this));
-    this.eventBus.on(EventType.TASK_FAILED, this.onTaskFailed.bind(this));
-
-    // Return cleanup function to remove listeners
-    return () => {
-      this.eventBus.off(
-        EventType.TASK_COMPLETED,
-        this.onTaskCompleted.bind(this)
-      );
-      this.eventBus.off(EventType.TASK_FAILED, this.onTaskFailed.bind(this));
-    };
-  }
-
-  /**
-   * Handle task completed events
-   */
-  private async onTaskCompleted(event: TaskCompletedEvent): Promise<void> {
-    // Only process events for tasks belonging to this FOR_EACH task
-    if (
-      event.parentTaskRunId &&
-      event.parentTaskRunId.startsWith(this.context.taskRunId)
-    ) {
-      this.logger.debug({ taskRunId: event.taskRunId }, "Child task completed");
-
-      // Store the result
-      const itemIndex = this.getItemIndexFromTaskRunId(event.taskRunId);
-      if (itemIndex !== -1) {
-        // The task output should be an object, not an array
-        this.results[itemIndex] =
-          event.outputs && event.outputs.length > 0 ? event.outputs[0] : null;
-        this.successCount++;
-      }
-
-      this.completedCount++;
-
-      // Check if all items are processed
-      if (this.completedCount === this.itemCount && this.resolveFn) {
-        this.resolveFn();
-      }
-    }
-  }
-
-  /**
-   * Handle task failed events
-   */
-  private async onTaskFailed(event: TaskFailedEvent): Promise<void> {
-    // Only process events for tasks belonging to this FOR_EACH task
-    if (
-      event.parentTaskRunId &&
-      event.parentTaskRunId.startsWith(this.context.taskRunId)
-    ) {
-      this.logger.warn(
-        { taskRunId: event.taskRunId, error: event.error },
-        "Child task failed"
-      );
-
-      // Store error result
-      const itemIndex = this.getItemIndexFromTaskRunId(event.taskRunId);
-      if (itemIndex !== -1) {
-        this.results[itemIndex] = {
-          error: event.error,
-          index: itemIndex,
-        };
-        this.errorCount++;
-      }
-
-      this.completedCount++;
-
-      // Check if all items are processed
-      if (this.completedCount === this.itemCount && this.resolveFn) {
-        this.resolveFn();
-      }
-    }
-  }
-
-  /**
-   * Extract the item index from a task run ID
-   */
-  private getItemIndexFromTaskRunId(taskRunId: string): number {
-    const match = taskRunId.match(/_item_(\d+)_/);
-    if (match && match[1]) {
-      return parseInt(match[1], 10);
-    }
-    return -1;
-  }
-
-  /**
-   * Wait for all items to be processed
-   */
-  private waitForCompletion(): Promise<void> {
-    // If all tasks are already complete, resolve immediately
-    if (this.completedCount === this.itemCount) {
-      return Promise.resolve();
-    }
-
-    // Otherwise wait for completion events
-    return new Promise<void>((resolve, reject) => {
-      this.resolveFn = resolve;
-      this.rejectFn = reject;
-    });
-  }
-
-  /**
-   * Process all items in the array
-   */
-  private async processItems(
-    workflowConfig: WorkflowConfig,
-    items: any[],
-    additionalInputs: Record<string, any>
-  ): Promise<void> {
-    // Pre-allocate the results array
-    this.results = new Array(items.length);
-
-    // Process each item
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      const index = i;
-
-      try {
-        // Create a task run ID for this item's workflow
-        const itemTaskRunId = `${this.context.taskRunId}_item_${index}_${crypto.randomUUID()}`;
-
-        // Track the item task run ID
-        this.itemTaskRunIds.push(itemTaskRunId);
-
-        // Create a context for the workflow task
-        const workflowContext: TaskContext = {
-          taskRunId: itemTaskRunId,
-          rootTaskRunId: this.context.rootTaskRunId,
-          parentTaskRunId: this.context.taskRunId,
-        };
-
-        // Resolve inputs with $item and $index references
-        const resolvedInputs = this.resolveItemInputs(
-          additionalInputs,
-          item,
-          index
-        );
-
-        // Create the workflow task for this item
-        const workflowTask = this.taskFactory.createTask(
-          {
-            id: `${this.id}_item_${index}`,
-            type: TaskType.WORKFLOW,
-            inputs: {
-              workflowConfig: workflowConfig,
-              inputs: resolvedInputs,
-            },
-          },
-          workflowContext
-        );
-
-        // Create tasks for the child workflow
-        const childTasks = createTasksFromConfig(
-          this.taskFactory,
-          workflowConfig.tasks,
-          itemTaskRunId,
-          this.context.rootTaskRunId
-        );
-
-        // Create and initialize workflow state for the child
-        const itemWorkflowState = new WorkflowState(
-          workflowConfig,
-          childTasks,
-          itemTaskRunId
-        );
-
-        // Set inputs and setup task dependencies
-        itemWorkflowState.setInputs(resolvedInputs);
-        itemWorkflowState.setupTaskDependencies();
-
-        // Register the workflow state
-        this.workflowStateRegistry.register(itemTaskRunId, itemWorkflowState);
-
-        // Emit task ready event to start execution
-        await this.eventBus.emit(
-          EventFactory.createTaskReadyEvent({
-            taskId: workflowTask.id,
-            taskRunId: workflowTask.context.taskRunId,
-            rootTaskRunId: this.context.rootTaskRunId,
-            taskType: TaskType.WORKFLOW,
-            parentTaskRunId: this.context.taskRunId,
-          })
-        );
-      } catch (error) {
-        this.logger.error(
-          { err: error, itemIndex: index },
-          "Error creating task for item"
-        );
-
-        // Store the error result
-        this.results[index] = {
-          error: error instanceof Error ? error.message : String(error),
-          index,
-          item,
-        };
-
-        // Update counters
-        this.errorCount++;
-        this.completedCount++;
-
-        // If all items have failed immediately, resolve
-        if (this.completedCount === this.itemCount && this.resolveFn) {
-          this.resolveFn();
-        }
-      }
-    }
   }
 }
