@@ -1,5 +1,10 @@
 import { TaskRun, TaskStatus } from "../../../shared/types";
 import * as path from "path";
+import { PostgresDatabase } from "./databases/postgres/postgresql_database";
+import logger from "../lib/logger";
+
+// Create a database-specific logger
+const dbLogger = logger.child({ component: "Database" });
 
 // Define the common entities used across all database implementations
 export interface WorkflowEntry {
@@ -56,9 +61,6 @@ export class DatabaseFactory {
     switch (config.type) {
       case DatabaseType.POSTGRES:
         // Lazy-load the PostgresDatabase to avoid loading the dependency if not used
-        const {
-          PostgresDatabase,
-        } = require("./databases/postgres/postgresql_database");
         if (!config.postgresConnectionString) {
           throw new Error(
             "PostgreSQL connection string is required for postgres database type"
@@ -79,7 +81,8 @@ const getDatabaseType = (): DatabaseType => {
     case "postgres":
       return DatabaseType.POSTGRES;
     default:
-      console.warn(
+      dbLogger.warn(
+        { dbType },
         `Unknown database type: ${dbType}, using JSON_FILE as fallback`
       );
       return DatabaseType.POSTGRES;
@@ -95,4 +98,6 @@ const databaseConfig: DatabaseConfig = {
 
 export const db = DatabaseFactory.createDatabase(databaseConfig);
 // Initialize the database when the module is imported
-db.initialize().catch(console.error);
+db.initialize().catch((error) => {
+  dbLogger.error({ err: error }, "Error initializing database");
+});

@@ -10,6 +10,19 @@ import {
   resolveInputs,
 } from "./reference_resolver";
 
+// Mock the logger to prevent log output during tests
+jest.mock("../lib/logger", () => ({
+  __esModule: true,
+  default: {
+    child: jest.fn(() => ({
+      debug: jest.fn(),
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+    })),
+  },
+}));
+
 describe("Reference Resolver", () => {
   describe("isReference", () => {
     it("should identify $ references", () => {
@@ -208,6 +221,108 @@ describe("Reference Resolver", () => {
         )
       ).toThrow(
         `Reference "$tasks.missing.value" could not be resolved for task test-task, parameter "missingParam"`
+      );
+    });
+
+    it("should return an empty array when a FOR_EACH 'items' parameter references a deep property that doesn't exist", () => {
+      const context: ExecutionContext = {
+        args: {},
+        taskOutputs: new Map([
+          [
+            "llm-task",
+            {
+              generatedContent: {
+                // Notice search-queries is missing
+                otherProperty: "some value",
+              },
+            },
+          ],
+        ]),
+      };
+
+      // The 'items' parameter referencing a deep property that doesn't exist
+      const result = resolveStringInput(
+        "items",
+        "$tasks.llm-task.generatedContent.search-queries",
+        context,
+        "for-each-task"
+      );
+
+      // Should return an empty array instead of throwing
+      expect(result).toEqual([]);
+    });
+
+    it("should still throw when a deep property doesn't exist for non-items parameters", () => {
+      const context: ExecutionContext = {
+        args: {},
+        taskOutputs: new Map([
+          [
+            "llm-task",
+            {
+              generatedContent: {
+                otherProperty: "some value",
+              },
+            },
+          ],
+        ]),
+      };
+
+      // A parameter other than 'items' referencing a deep property that doesn't exist
+      expect(() =>
+        resolveStringInput(
+          "someOtherParam",
+          "$tasks.llm-task.generatedContent.search-queries",
+          context,
+          "some-task"
+        )
+      ).toThrow(
+        `Reference "$tasks.llm-task.generatedContent.search-queries" could not be resolved for task some-task, parameter "someOtherParam"`
+      );
+    });
+
+    it("should still throw when the first-level property doesn't exist", () => {
+      const context: ExecutionContext = {
+        args: {},
+        taskOutputs: new Map([
+          [
+            "llm-task",
+            {
+              // generatedContent doesn't exist
+              otherOutput: "some output",
+            },
+          ],
+        ]),
+      };
+
+      // Even for 'items' parameter, we should throw if first-level property is missing
+      expect(() =>
+        resolveStringInput(
+          "items",
+          "$tasks.llm-task.generatedContent.search-queries",
+          context,
+          "for-each-task"
+        )
+      ).toThrow(
+        `Reference "$tasks.llm-task.generatedContent.search-queries" could not be resolved for task for-each-task, parameter "items"`
+      );
+    });
+
+    it("should still throw when the task doesn't exist", () => {
+      const context: ExecutionContext = {
+        args: {},
+        taskOutputs: new Map(),
+      };
+
+      // The referenced task doesn't exist at all
+      expect(() =>
+        resolveStringInput(
+          "items",
+          "$tasks.non-existent-task.generatedContent.search-queries",
+          context,
+          "for-each-task"
+        )
+      ).toThrow(
+        `Reference "$tasks.non-existent-task.generatedContent.search-queries" could not be resolved for task for-each-task, parameter "items"`
       );
     });
   });

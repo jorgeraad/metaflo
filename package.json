@@ -35,6 +35,8 @@
   "dependencies": {
     "@openauthjs/openauth": "^0.4.3",
     "hono": "^4.7.4",
+    "pino": "^9.6.0",
+    "pino-pretty": "^13.0.0",
     "sst": "3.9.31",
     "valibot": "^1.0.0-rc.3"
   }

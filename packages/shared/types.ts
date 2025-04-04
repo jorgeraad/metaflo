@@ -4,6 +4,7 @@ export enum TaskType {
   SEARCH = "SEARCH",
   LOOP = "LOOP",
   WORKFLOW = "WORKFLOW",
+  FOR_EACH = "FOR_EACH",
 }
 
 export enum TaskStatus {

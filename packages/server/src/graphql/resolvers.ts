@@ -1,9 +1,12 @@
 import { Resolvers } from "./generated/graphql";
-import { container } from "../container";
 import { db } from "../db/database";
-import { mapTaskRun } from "./mappers";
+import { mapTaskRun, mapWorkflowRun } from "./mappers";
 import { TaskRun as SharedTaskRun } from "../../../shared/types";
-import { TaskRun as GraphQLTaskRun } from "./generated/graphql";
+import {
+  TaskRun as GraphQLTaskRun,
+  WorkflowRun as GraphQLWorkflowRun,
+} from "./generated/graphql";
+import { Context } from "../server";
 
 export const resolvers: Resolvers = {
   // Handle the discriminated union for ParameterInput
@@ -19,28 +22,46 @@ export const resolvers: Resolvers = {
     },
   },
   Query: {
-    workflows: async () => {
-      const workflows = await container.workflowService.listWorkflows();
+    workflows: async (_, __, context: Context) => {
+      const workflows = await context.services.workflowService.listWorkflows();
       return workflows;
     },
-    workflow: async (_, { id }) => {
-      const workflow = await container.workflowService.getWorkflow(id);
+    workflow: async (_, { id }, context: Context) => {
+      const workflow = await context.services.workflowService.getWorkflow(id);
       if (!workflow) {
         return null;
       }
       return workflow;
     },
-    workflowRuns: async (_, { workflowId, status, startDate, endDate }) => {
+    workflowRuns: async (
+      _,
+      { workflowId, status, startDate, endDate },
+      context: Context
+    ) => {
       // Convert the enum to a string if present
       const statusStr = status ? status.toString() : undefined;
-      const runs = await container.workflowService.listWorkflowRuns(
+
+      // Get workflow runs from service - returns GraphQLWorkflowRun[]
+      const runs = await context.services.workflowService.listWorkflowRuns(
         workflowId,
         statusStr,
         startDate || undefined,
         endDate || undefined
       );
 
-      return runs.map((run) => mapTaskRun(run as unknown as SharedTaskRun));
+      // Convert each GraphQLWorkflowRun to a TaskRun format by creating full task runs
+      // This handles the type incompatibility between WorkflowRun and TaskRun
+      return runs.map((run) => {
+        // For each workflow run, create a TaskRun with required rootTaskRunId
+        // We use the run's id as rootTaskRunId (workflow runs are their own root)
+        return {
+          ...run,
+          rootTaskRunId: run.id,
+          parentTaskRunId: null,
+          // Map to GraphQL TaskRun format
+          __typename: "TaskRun",
+        } as unknown as GraphQLTaskRun;
+      });
     },
     workflowRun: async (_, { workflowId, runId }) => {
       // Get the actual workflow run from the db directly to ensure we have a TaskRun
@@ -57,37 +78,33 @@ export const resolvers: Resolvers = {
     },
   },
   Mutation: {
-    createWorkflow: async (_, { input }) => {
+    createWorkflow: async (_, { input }, context: Context) => {
       const createdWorkflow =
-        await container.workflowService.createWorkflow(input);
+        await context.services.workflowService.createWorkflow(input);
       return createdWorkflow;
     },
-    updateWorkflow: async (_, { id, input }) => {
-      const updatedWorkflow = await container.workflowService.updateWorkflow(
-        id,
-        input
-      );
+    updateWorkflow: async (_, { id, input }, context: Context) => {
+      const updatedWorkflow =
+        await context.services.workflowService.updateWorkflow(id, input);
       return updatedWorkflow;
     },
-    deleteWorkflow: async (_, { id }) => {
-      return container.workflowService.deleteWorkflow(id);
+    deleteWorkflow: async (_, { id }, context: Context) => {
+      return context.services.workflowService.deleteWorkflow(id);
     },
-    runWorkflow: async (_, { id, inputs }, context) => {
+    runWorkflow: async (_, { id, inputs }, context: Context) => {
       // Get the workflow
-      const workflow = await container.workflowService.getWorkflow(id);
+      const workflow = await context.services.workflowService.getWorkflow(id);
       if (!workflow) {
         throw new Error(`Workflow with ID ${id} not found`);
       }
 
       try {
         // Execute the workflow with the given inputs
-        const workflowRunId = await container.executionService.executeWorkflow(
-          id,
-          inputs
-        );
+        const workflowRunId =
+          await context.services.executionService.executeWorkflow(id, inputs);
 
         // Update last run time
-        await container.workflowService.updateWorkflow(id, {
+        await context.services.workflowService.updateWorkflow(id, {
           lastRun: new Date().toISOString(),
         });
 

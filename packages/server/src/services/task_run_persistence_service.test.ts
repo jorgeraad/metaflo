@@ -2,6 +2,24 @@ import { TaskRunPersistenceService } from "./task_run_persistence_service";
 import { MemoryEventBus, EventFactory } from "../events";
 import { db } from "../db/database";
 
+// Mock the logger
+jest.mock("../lib/logger", () => {
+  const mockLogger = {
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+    debug: jest.fn(),
+    child: jest.fn().mockReturnThis(),
+  };
+  return {
+    default: mockLogger,
+    __esModule: true,
+  };
+});
+
+// Get the mocked logger
+const mockLogger = require("../lib/logger").default;
+
 // Mock the database
 jest.mock("../db/database", () => {
   return {
@@ -153,8 +171,8 @@ describe("TaskRunPersistenceService", () => {
     // Set up the mock to return no task run
     (db.getTaskRun as jest.Mock).mockResolvedValue(null);
 
-    // Spy on console.warn
-    const consoleWarnSpy = jest.spyOn(console, "warn").mockImplementation();
+    // Reset the logger mocks
+    mockLogger.warn.mockClear();
 
     // Create and emit a task completed event
     const event = EventFactory.createTaskCompletedEvent({
@@ -167,15 +185,16 @@ describe("TaskRunPersistenceService", () => {
     await eventBus.emit(event);
 
     // Verify that a warning was logged
-    expect(consoleWarnSpy).toHaveBeenCalledWith(
-      `[TaskRunPersistenceService] Task run not found for task task-1 in workflow run workflow-run-1`
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taskRunId: "task-1",
+        parentTaskRunId: "workflow-run-1",
+      }),
+      "Task run not found"
     );
 
     // Verify that updateTaskRun was not called
     expect(db.updateTaskRun).not.toHaveBeenCalled();
-
-    // Restore console.warn
-    consoleWarnSpy.mockRestore();
   });
 
   it("handles errors gracefully when database operations fail", async () => {
@@ -184,8 +203,8 @@ describe("TaskRunPersistenceService", () => {
       new Error("Database error")
     );
 
-    // Spy on console.error
-    const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation();
+    // Reset the logger mocks
+    mockLogger.error.mockClear();
 
     // Create and emit a task started event
     const event = EventFactory.createTaskStartedEvent({
@@ -200,12 +219,10 @@ describe("TaskRunPersistenceService", () => {
     await eventBus.emit(event);
 
     // Verify that an error was logged
-    expect(consoleErrorSpy).toHaveBeenCalled();
-    expect(consoleErrorSpy.mock.calls[0][0]).toContain(
+    expect(mockLogger.error).toHaveBeenCalled();
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.any(Error) }),
       "Error handling task started event"
     );
-
-    // Restore console.error
-    consoleErrorSpy.mockRestore();
   });
 });

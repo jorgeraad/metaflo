@@ -1,4 +1,8 @@
 import { TaskInputs } from "../../../shared/types";
+import logger from "../lib/logger";
+
+// Create a module-level logger for the reference resolver
+const referenceLogger = logger.child({ component: "ReferenceResolver" });
 
 /**
  * Checks if a value is a reference (starts with $)
@@ -98,6 +102,12 @@ export function resolveNewReference(
     return handleEscapedDollarSigns(reference);
   }
 
+  // TODO: Remove this once we consolidate all reference handling
+  // Just return $item and $index references, which are handled by the FOR_EACH task
+  if (reference === "$item" || reference === "$index") {
+    return reference;
+  }
+
   const path = extractReferencePath(reference);
   return resolveReference(path, context);
 }
@@ -141,8 +151,34 @@ export function resolveStringInput(
   taskId: string
 ): any {
   if (isReference(paramInput)) {
+    const refPath = extractReferencePath(paramInput);
     const resolvedValue = resolveNewReference(paramInput, context);
+
+    // Handle special cases for specific task types and parameters
     if (resolvedValue === undefined) {
+      const { scope, path } = parseReference(refPath);
+
+      // Special handling for the 'items' parameter in FOR_EACH tasks
+      // When a deep property doesn't exist, return an empty array
+      if (paramName === "items" && scope === "tasks") {
+        const referencedTaskId = path[0];
+        const taskOutput = context.taskOutputs.get(referencedTaskId);
+
+        // If the task output exists and we're trying to access a deeper property
+        if (taskOutput && path.length > 1) {
+          // Check if the first-level property exists
+          const firstLevelProp = path[1];
+          if (taskOutput[firstLevelProp] !== undefined) {
+            referenceLogger.warn(
+              { reference: paramInput, taskId },
+              `Deep reference '${paramInput}' not found, defaulting to empty array for FOR_EACH task`
+            );
+            return [];
+          }
+        }
+      }
+
+      // For other cases, still throw the error to maintain backward compatibility
       throw new Error(
         `Reference "${paramInput}" could not be resolved for task ${taskId}, parameter "${paramName}"`
       );
@@ -264,6 +300,9 @@ export function extractTaskDependencies(
     extractReferences(value);
   }
 
-  console.log(`Extracted dependencies: ${Array.from(dependencies).join(", ")}`);
+  referenceLogger.debug(
+    { dependencies: Array.from(dependencies) },
+    "Extracted dependencies"
+  );
   return dependencies;
 }
