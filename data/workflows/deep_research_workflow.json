@@ -40,10 +40,40 @@
         },
         {
             "id": "multi-query-search",
-            "type": "SEARCH",
+            "type": "FOR_EACH",
             "inputs": {
-                "searchQueries": "$tasks.search-query-generation.generatedContent",
-                "timeframe": "$args.researchTimeframe"
+                "items": "$tasks.search-query-generation.generatedContent.search-queries",
+                "workflowConfig": {
+                    "id": "query-search-processor",
+                    "args": {
+                        "query": {
+                            "description": "Single search query to process"
+                        },
+                        "timeframe": {
+                            "description": "Optional timeframe for the search"
+                        }
+                    },
+                    "tasks": [
+                        {
+                            "id": "execute-search",
+                            "type": "SEARCH",
+                            "inputs": {
+                                "searchQuery": "$args.query.value",
+                                "timeframe": "$args.timeframe"
+                            }
+                        }
+                    ],
+                    "returns": {
+                        "searchResult": {
+                            "description": "Results for this search query",
+                            "reference": "tasks.execute-search.searchResults"
+                        }
+                    }
+                },
+                "inputs": {
+                    "query": "$item",
+                    "timeframe": "$args.researchTimeframe"
+                }
             }
         },
         {
@@ -52,7 +82,7 @@
             "inputs": {
                 "mainQuery": "Analyze the search results and extract key entities, relationships, and claims for building a knowledge graph. For each entity:\n1. Identify its type (person, organization, concept, technology, etc.)\n2. Note key attributes and properties\n3. Map relationships to other entities\n4. Record important claims or assertions made about it\n\nFocus on creating a comprehensive network of interconnected entities that represents the key information in these search results. Your response should be structured as a list of entities with their properties and relationships.",
                 "content": {
-                    "searchResults": "$tasks.multi-query-search.searchResults",
+                    "searchResults": "$tasks.multi-query-search.results",
                     "userQuery": "$args.researchQuery"
                 }
             }
@@ -74,7 +104,7 @@
                 "mainQuery": "Using the Tree of Thoughts approach, analyze the research topic by exploring multiple lines of reasoning simultaneously. For this analysis:\n1. Break the research question into 3-4 key aspects or perspectives\n2. For each aspect, generate 2-3 different thought paths or hypotheses\n3. Evaluate each thought path based on the evidence from our search results\n4. Identify which paths lead to the most robust conclusions\n5. Synthesize the best paths into a coherent analysis\n\nYour response should show the branching exploration of different ideas and perspectives, evaluation of each branch, and final synthesis of the most valuable insights.",
                 "content": {
                     "userQuery": "$args.researchQuery",
-                    "searchResults": "$tasks.multi-query-search.searchResults",
+                    "searchResults": "$tasks.multi-query-search.results",
                     "knowledgeGraph": "$tasks.knowledge-graph-generation.generatedContent"
                 }
             }
@@ -86,7 +116,7 @@
                 "mainQuery": "Simulate a collaborative debate between four expert agents with different perspectives on this research topic. Each agent should have a distinct expertise and viewpoint:\n\n1. Agent 1: Domain Expert - focuses on factual information and technical details\n2. Agent 2: Critic - challenges assumptions and identifies potential flaws or gaps\n3. Agent 3: Innovator - explores novel connections and unconventional perspectives\n4. Agent 4: Synthesizer - brings together insights and creates coherent understanding\n\nThe debate should proceed in rounds, with each agent responding to others' points and building on the collective understanding. After 3-4 rounds, the Synthesizer should provide a final summary of the key insights gained through this collaborative process.",
                 "content": {
                     "userQuery": "$args.researchQuery",
-                    "searchResults": "$tasks.multi-query-search.searchResults",
+                    "searchResults": "$tasks.multi-query-search.results",
                     "totAnalysis": "$tasks.tree-of-thoughts-analysis.generatedContent"
                 }
             }
@@ -99,15 +129,41 @@
                 "content": {
                     "debateResults": "$tasks.multi-agent-debate.generatedContent",
                     "totAnalysis": "$tasks.tree-of-thoughts-analysis.generatedContent",
-                    "searchResults": "$tasks.multi-query-search.searchResults"
+                    "searchResults": "$tasks.multi-query-search.results"
                 }
             }
         },
         {
             "id": "gap-search",
-            "type": "SEARCH",
+            "type": "FOR_EACH",
             "inputs": {
-                "searchQueries": "$tasks.additional-query-generation.generatedContent"
+                "items": "$tasks.additional-query-generation.generatedContent.gap-queries",
+                "workflowConfig": {
+                    "id": "gap-search-processor",
+                    "args": {
+                        "gapQuery": {
+                            "description": "Single gap query to search"
+                        }
+                    },
+                    "tasks": [
+                        {
+                            "id": "execute-gap-search",
+                            "type": "SEARCH",
+                            "inputs": {
+                                "searchQuery": "$args.gapQuery.query"
+                            }
+                        }
+                    ],
+                    "returns": {
+                        "gapSearchResult": {
+                            "description": "Results for this gap search query",
+                            "reference": "tasks.execute-gap-search.searchResults"
+                        }
+                    }
+                },
+                "inputs": {
+                    "gapQuery": "$item"
+                }
             }
         },
         {
@@ -117,7 +173,7 @@
                 "mainQuery": "Update and enhance the existing knowledge graph by integrating the additional information from the gap search results. For this task:\n1. Identify new entities and relationships discovered in the follow-up research\n2. Add these to the existing knowledge graph structure\n3. Update any entities with new attributes or information\n4. Modify relationship strengths or types based on new evidence\n5. Highlight any conflicts or contradictions between sources\n\nProvide a comprehensive updated knowledge graph that incorporates all of the research findings.",
                 "content": {
                     "knowledgeGraph": "$tasks.knowledge-graph-generation.generatedContent",
-                    "gapSearchResults": "$tasks.gap-search.searchResults"
+                    "gapSearchResults": "$tasks.gap-search.results"
                 }
             }
         },
@@ -128,8 +184,8 @@
                 "mainQuery": "Create a comprehensive draft research report that synthesizes all findings from this investigation. The report should:\n1. Begin with an executive summary of key findings and insights\n2. Provide background context on the research question\n3. Present a structured analysis of the topic using clear sections and subsections\n4. Include relevant evidence from the search results to support claims\n5. Address different perspectives and potential contradictions\n6. Discuss limitations of the current research and potential future directions\n7. End with well-supported conclusions\n\nThe report should be comprehensive, well-organized, and objective, presenting a nuanced view of the topic based on all available evidence.",
                 "content": {
                     "userQuery": "$args.researchQuery",
-                    "searchResults": "$tasks.multi-query-search.searchResults",
-                    "gapSearchResults": "$tasks.gap-search.searchResults",
+                    "searchResults": "$tasks.multi-query-search.results",
+                    "gapSearchResults": "$tasks.gap-search.results",
                     "totAnalysis": "$tasks.tree-of-thoughts-analysis.generatedContent",
                     "debateResults": "$tasks.multi-agent-debate.generatedContent",
                     "enhancedKnowledgeGraph": "$tasks.graph-integration.generatedContent"
@@ -143,8 +199,8 @@
                 "mainQuery": "Critically analyze the draft research report to identify potential issues, gaps, or weaknesses. Your critique should focus on:\n1. Factual accuracy - Are there any potential errors or unsupported claims?\n2. Logical coherence - Does the argumentation flow logically and avoid contradictions?\n3. Comprehensiveness - Are there important aspects of the topic not adequately covered?\n4. Balance - Is the treatment of different perspectives fair and objective?\n5. Clarity - Are complex concepts explained clearly and precisely?\n6. Evidence - Is there sufficient evidence to support key claims?\n\nProvide specific recommendations for how to address each identified issue in the final report.",
                 "content": {
                     "reportDraft": "$tasks.draft-report-generation.generatedContent",
-                    "searchResults": "$tasks.multi-query-search.searchResults",
-                    "gapSearchResults": "$tasks.gap-search.searchResults"
+                    "searchResults": "$tasks.multi-query-search.results",
+                    "gapSearchResults": "$tasks.gap-search.results"
                 }
             }
         },
@@ -156,8 +212,8 @@
                 "content": {
                     "reportDraft": "$tasks.draft-report-generation.generatedContent",
                     "reportCritique": "$tasks.self-critique.generatedContent",
-                    "searchResults": "$tasks.multi-query-search.searchResults",
-                    "gapSearchResults": "$tasks.gap-search.searchResults",
+                    "searchResults": "$tasks.multi-query-search.results",
+                    "gapSearchResults": "$tasks.gap-search.results",
                     "enhancedKnowledgeGraph": "$tasks.graph-integration.generatedContent"
                 }
             }

@@ -19,6 +19,12 @@ const getLogConfig = () => {
     };
   }
 
+  if (env === "test") {
+    return {
+      level: "silent",
+    };
+  }
+
   return {
     level: process.env.LOG_LEVEL || "info",
     // In production, output as JSON for better parsing by log aggregation tools

@@ -275,7 +275,7 @@ export class ExecutionService {
   /**
    * Execute a task and update the workflow state
    */
-  public async executeTask(
+  private async executeTask(
     task: Task<any, any>,
     workflowState: WorkflowState
   ): Promise<void> {
@@ -509,7 +509,7 @@ export class ExecutionService {
   /**
    * Execute a workflow with configuration and arguments
    */
-  public async executeWorkflowWithConfig(
+  private async executeWorkflowWithConfig(
     workflowId: string,
     config: WorkflowConfig,
     args: Record<string, any> = {}

@@ -3,6 +3,7 @@ import { WorkflowValidationError } from "../../../../shared/errors";
 import {
   isReference,
   extractReferencePath,
+  parseReference,
 } from "../../utils/reference_resolver";
 
 /**
@@ -105,7 +106,25 @@ export class ValueTracker {
       // Handle $ reference format
       if (typeof param === "string" && isReference(param)) {
         const refPath = extractReferencePath(param);
-        if (!this.isReferenceAvailable(refPath)) {
+
+        // Parse the reference to get the scope and path
+        const { scope, path } = parseReference(refPath);
+
+        // For validation, we only check that top-level references exist
+        // For tasks, this means checking if tasks.taskId.outputName exists
+        // We don't validate nested properties like tasks.taskId.outputName.property
+        let topLevelRef = refPath;
+
+        if (scope === "tasks" && path.length > 1) {
+          // For tasks, we only check that the output (first level) exists
+          // e.g., for "tasks.taskId.output.property", we check "tasks.taskId.output"
+          topLevelRef = `${scope}.${path[0]}.${path[1]}`;
+        } else if (scope === "args" && path.length > 0) {
+          // For args, we only check that the arg exists
+          topLevelRef = `${scope}.${path[0]}`;
+        }
+
+        if (!this.isReferenceAvailable(topLevelRef)) {
           throw new WorkflowValidationError(
             `Task ${taskId} requires reference "${param}" for parameter "${paramName}" which is not available when the task runs`
           );
@@ -119,7 +138,21 @@ export class ValueTracker {
    * @throws WorkflowValidationError if the reference has no producer
    */
   validateReferenceExists(reference: string, context: string): void {
-    if (!this.availableValues.has(reference)) {
+    // Parse the reference to get the scope and path
+    const { scope, path } = parseReference(reference);
+
+    // For validation, we only check that top-level references exist
+    let topLevelRef = reference;
+
+    if (scope === "tasks" && path.length > 1) {
+      // For tasks, we only check that the output exists
+      topLevelRef = `${scope}.${path[0]}.${path[1]}`;
+    } else if (scope === "args" && path.length > 0) {
+      // For args, we only check that the arg exists
+      topLevelRef = `${scope}.${path[0]}`;
+    }
+
+    if (!this.availableValues.has(topLevelRef)) {
       throw new WorkflowValidationError(
         `${context} ${reference} is not produced by any workflow argument or task output`
       );
