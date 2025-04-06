@@ -2,7 +2,6 @@ import { FC } from 'react';
 import React from 'react';
 import Link from 'next/link';
 import { ApolloError } from '@apollo/client';
-import Card from './Card';
 import LoadingState from './LoadingState';
 import StatusBadge from './StatusBadge';
 import './WorkflowRunsList.css';
@@ -20,7 +19,7 @@ export interface WorkflowRun {
 
 interface WorkflowRunsListProps {
     workflowId: string;
-    runs?: (WorkflowRun | GraphQLWorkflowRun)[];
+    runs?: WorkflowRun[];
     loading?: boolean;
     error?: ApolloError;
     limit?: number;
@@ -34,7 +33,25 @@ const WorkflowRunsList: FC<WorkflowRunsListProps> = ({
     limit
 }) => {
     const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleString();
+        const date = new Date(dateString);
+        return date.toISOString();
+    };
+
+    const getStatusType = (status: string): 'running' | 'completed' | 'failed' => {
+        return status.toLowerCase() as 'running' | 'completed' | 'failed';
+    };
+
+    const getStatusColor = (status: string): string => {
+        switch (status.toLowerCase()) {
+            case 'running':
+                return 'var(--status-running)';
+            case 'completed':
+                return 'var(--status-completed)';
+            case 'failed':
+                return 'var(--status-failed)';
+            default:
+                return 'var(--text-secondary)';
+        }
     };
 
     // Display limited number of runs if specified
@@ -45,46 +62,47 @@ const WorkflowRunsList: FC<WorkflowRunsListProps> = ({
     }
 
     if (error) {
-        return (
-            <Card variant="default">
-                <p className="error-state">Error loading workflow runs: {error.message}</p>
-            </Card>
-        );
+        return <div className="error-state">Error loading workflow runs: {error.message}</div>;
     }
 
     if (!displayRuns || displayRuns.length === 0) {
-        return (
-            <Card variant="default">
-                <p className="empty-state">No runs found for this workflow</p>
-            </Card>
-        );
+        return <div className="empty-state">No runs found for this workflow</div>;
     }
 
     return (
-        <div className="runs-list">
-            {displayRuns.map((run) => (
-                <Link
-                    href={`/workflows/${workflowId}/runs/${run.id}`}
-                    key={run.id}
-                    style={{ textDecoration: 'none' }}
-                >
-                    <Card variant="default" className="run-card">
-                        <div className="run-info">
-                            <div className="run-header">
-                                <h3>Run #{run.id}</h3>
-                                <StatusBadge status={run.status as any} />
-                            </div>
-                            <div className="run-details">
-                                <span>Started: {formatDate(run.startedAt)}</span>
-                                {run.completedAt && (
-                                    <span>Completed: {formatDate(run.completedAt)}</span>
-                                )}
-                                <span>Duration: {calculateDuration(run.startedAt, run.completedAt || undefined)}</span>
-                            </div>
+        <div className="workflow-runs-table">
+            <div className="table-header">
+                <div className="header-cell">Run ID</div>
+                <div className="header-cell">Status</div>
+                <div className="header-cell">Start Time</div>
+                <div className="header-cell">End Time</div>
+                <div className="header-cell">Duration</div>
+            </div>
+            <div className="table-body">
+                {displayRuns.map((run) => (
+                    <Link
+                        key={run.id}
+                        href={`/workflows/${workflowId}/runs/${run.id}`}
+                        className="table-row"
+                    >
+                        <div className="table-cell run-id">
+                            <span className="run-id-text">#{run.id}</span>
                         </div>
-                    </Card>
-                </Link>
-            ))}
+                        <div className="table-cell status">
+                            <StatusBadge status={getStatusType(run.status)} />
+                        </div>
+                        <div className="table-cell timestamp">
+                            {formatDate(run.startedAt)}
+                        </div>
+                        <div className="table-cell timestamp">
+                            {run.completedAt ? formatDate(run.completedAt) : '-'}
+                        </div>
+                        <div className="table-cell duration">
+                            {calculateDuration(run.startedAt, run.completedAt)}
+                        </div>
+                    </Link>
+                ))}
+            </div>
         </div>
     );
 };

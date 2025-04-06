@@ -1,21 +1,23 @@
 .home-page {
     min-height: 100vh;
-    background-color: #0a0a0a;
-    color: #ffffff;
+    color: var(--text-primary);
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: var(--space-xl);
+    width: 100%;
+    background-color: var(--bg-primary);
 }
 
 .hero-section {
     position: relative;
-    min-height: 80vh;
+    min-height: 85vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 2rem;
+    padding: var(--space-xl);
     overflow: hidden;
+    width: 100%;
 }
 
 .gradient-blur {
@@ -23,10 +25,10 @@
     width: 600px;
     height: 600px;
     background: radial-gradient(circle,
-            rgba(76, 0, 255, 0.2) 0%,
-            rgba(0, 183, 255, 0.2) 40%,
+            rgba(var(--accent-secondary-rgb), 0.15) 0%,
+            rgba(var(--accent-primary-rgb), 0.15) 40%,
             rgba(0, 0, 0, 0) 70%);
-    filter: blur(40px);
+    filter: blur(60px);
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
@@ -52,9 +54,9 @@
     z-index: 2;
 }
 
-.logo-container .gradient-text {
+.logo-container .logo-text {
     font-size: 4.5rem;
-    background: linear-gradient(135deg, #00b7ff, #7a00ff);
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -64,7 +66,7 @@
 
 .logo-container .subtitle {
     font-size: 1.5rem;
-    color: #888;
+    color: var(--text-secondary);
     font-weight: 400;
     margin-top: 0.5rem;
 }
@@ -72,14 +74,14 @@
 .hero-content h1 {
     font-size: 4.5rem;
     line-height: 1;
-    margin-bottom: 1.5rem;
+    margin-bottom: var(--space-lg);
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--space-sm);
 }
 
-.gradient-text {
-    background: linear-gradient(135deg, #00b7ff, #7a00ff);
+.logo-text {
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -88,38 +90,140 @@
 
 .subtitle {
     font-size: 1.5rem;
-    color: #888;
+    color: var(--text-secondary);
     font-weight: 400;
 }
 
 .hero-description {
     font-size: 1.25rem;
-    color: #888;
-    margin-bottom: 2rem;
+    color: var(--text-secondary);
+    margin-bottom: var(--space-xl);
     line-height: 1.6;
+    max-width: 640px;
+}
+
+.cta-buttons {
+    display: flex;
+    gap: var(--space-md);
+    margin-top: var(--space-md);
+}
+
+.primary-cta {
+    background: var(--accent-primary);
+    color: white;
+    padding: 12px 24px;
+    border-radius: var(--border-radius-md);
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 6px rgba(var(--accent-primary-rgb), 0.25);
+}
+
+.primary-cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 10px rgba(var(--accent-primary-rgb), 0.3);
+}
+
+.secondary-cta {
+    background: transparent;
+    color: var(--text-primary);
+    padding: 12px 24px;
+    border-radius: var(--border-radius-md);
+    font-weight: 500;
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.secondary-cta:hover {
+    background: rgba(var(--bg-tertiary-rgb), 0.5);
+    border-color: var(--text-secondary);
 }
 
 .features-section {
-    padding: 4rem 2rem;
-    background: rgba(255, 255, 255, 0.02);
+    padding: var(--space-xl) var(--space-lg);
+    background: var(--bg-secondary);
+    width: 100%;
+}
+
+.features-heading {
+    text-align: center;
+    margin-bottom: var(--space-xl);
+}
+
+.features-heading h2 {
+    font-size: 2rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    max-width: 700px;
+    margin: 0 auto;
 }
 
 .feature-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 2rem;
+    gap: var(--space-lg);
     max-width: 1200px;
     margin: 0 auto;
 }
 
+.feature-card {
+    background: var(--surface-card);
+    border-radius: var(--card-border-radius);
+    padding: var(--space-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+    border: 1px solid rgba(var(--bg-tertiary-rgb), 0.1);
+}
+
+.feature-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--card-hover-shadow);
+}
+
+.feature-icon {
+    font-size: 1.5rem;
+    margin-bottom: var(--space-sm);
+    color: var(--accent-primary);
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(var(--accent-primary-rgb), 0.1);
+    border-radius: 12px;
+    padding: 8px;
+    transition: all 0.3s ease;
+}
+
+.feature-card:hover .feature-icon {
+    background-color: rgba(var(--accent-primary-rgb), 0.2);
+    transform: scale(1.1);
+}
+
+.feature-card h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.feature-card p {
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
 .tech-banner {
-    padding: 2rem 0;
+    padding: var(--space-lg) 0;
     background: linear-gradient(90deg,
             rgba(0, 0, 0, 0) 0%,
             rgba(255, 255, 255, 0.02) 25%,
             rgba(255, 255, 255, 0.02) 75%,
             rgba(0, 0, 0, 0) 100%);
     overflow: hidden;
+    width: 100%;
 }
 
 .scroll-container {
@@ -129,10 +233,12 @@
 
 .tech-stack {
     display: flex;
-    gap: 2rem;
-    color: #666;
+    gap: var(--space-lg);
+    color: var(--text-tertiary);
     animation: scroll 30s linear infinite;
     white-space: nowrap;
+    width: max-content;
+    padding: 0 var(--space-lg);
 }
 
 .tech-stack span {
@@ -141,7 +247,7 @@
 }
 
 .tech-stack span:hover {
-    color: #00b7ff;
+    color: var(--accent-primary);
     cursor: default;
 }
 
@@ -166,5 +272,20 @@
 
     .feature-grid {
         grid-template-columns: 1fr;
+    }
+    
+    .features-heading h2 {
+        font-size: 1.5rem;
+    }
+    
+    .cta-buttons {
+        flex-direction: column;
+        width: 100%;
+        max-width: 300px;
+    }
+    
+    .primary-cta, .secondary-cta {
+        width: 100%;
+        text-align: center;
     }
 } 

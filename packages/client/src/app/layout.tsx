@@ -2,11 +2,12 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import ParticleBackground from './components/ParticleBackground';
-import Navigation from './components/Navigation';
 import { ApolloWrapper } from './apollo-provider';
 import { auth } from './auth/actions';
 import { UserProvider } from './auth/components';
 import { User } from './auth/components';
+import Sidebar from './components/Sidebar';
+import { ThemeProvider } from './theme/ThemeProvider';
 
 export const metadata: Metadata = {
   title: 'Metaflo',
@@ -43,13 +44,25 @@ export default async function RootLayout({
       <body>
         <ApolloWrapper>
           <UserProvider initialUser={user}>
-            <div className="App">
-              <ParticleBackground />
-              <Navigation />
-              <main className="main-content">
-                {children}
-              </main>
-            </div>
+            <ThemeProvider>
+              <div className="App">
+                {/* Background effects */}
+                <div className="app-background"></div>
+                <div className="noise-overlay"></div>
+                
+                {/* Decorative blobs */}
+                <div className="bg-blob bg-blob-1"></div>
+                <div className="bg-blob bg-blob-2"></div>
+                
+                <ParticleBackground />
+                <div className="app-container">
+                  <Sidebar />
+                  <main className="main-content-with-sidebar">
+                    {children}
+                  </main>
+                </div>
+              </div>
+            </ThemeProvider>
           </UserProvider>
         </ApolloWrapper>
       </body>

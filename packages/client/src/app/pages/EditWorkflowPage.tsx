@@ -3,13 +3,14 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@apollo/client';
-import { motion } from 'framer-motion';
 import PageLayout from '../components/PageLayout';
-import WorkflowForm from '../components/WorkflowForm';
-import { GET_WORKFLOW } from '../services/graphql';
 import { workflowService } from '../services/workflowService';
+import { FiSave, FiX, FiCopy, FiCheck } from 'react-icons/fi';
+import Button from '../components/Button';
+import Card from '../components/Card';
 import LoadingState from '../components/LoadingState';
 import { formatWorkflowConfig } from '../utils/formUtils';
+import { GET_WORKFLOW } from '../services/graphql';
 import './EditWorkflowPage.css';
 
 const EditWorkflowPage = ({ workflowId }: { workflowId: string }) => {
@@ -19,36 +20,11 @@ const EditWorkflowPage = ({ workflowId }: { workflowId: string }) => {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [saving, setSaving] = useState(false);
+    const [copySuccess, setCopySuccess] = useState(false);
 
     const { loading, error, data } = useQuery(GET_WORKFLOW, {
         variables: { id: workflowId }
     });
-
-    const pageVariants = {
-        initial: { opacity: 0, y: 20 },
-        animate: { 
-            opacity: 1, 
-            y: 0,
-            transition: { duration: 0.5, ease: [0.25, 0.1, 0.25, 1.0] }
-        },
-        exit: { 
-            opacity: 0, 
-            y: -20,
-            transition: { duration: 0.3 }
-        }
-    };
-
-    const contentVariants = {
-        initial: { opacity: 0, y: 10 },
-        animate: { 
-            opacity: 1, 
-            y: 0,
-            transition: { 
-                duration: 0.4,
-                delay: 0.2
-            }
-        }
-    };
 
     useEffect(() => {
         if (data?.workflow) {
@@ -57,6 +33,15 @@ const EditWorkflowPage = ({ workflowId }: { workflowId: string }) => {
             setJsonConfig(formatWorkflowConfig(data.workflow.workflowConfig));
         }
     }, [data]);
+
+    useEffect(() => {
+        if (copySuccess) {
+            const timer = setTimeout(() => {
+                setCopySuccess(false);
+            }, 2000);
+            return () => clearTimeout(timer);
+        }
+    }, [copySuccess]);
 
     const handleSave = async () => {
         if (!name) {
@@ -108,42 +93,96 @@ const EditWorkflowPage = ({ workflowId }: { workflowId: string }) => {
         router.push(`/workflows/${workflowId}`);
     };
 
+    const handleCopyConfig = async () => {
+        try {
+            await navigator.clipboard.writeText(jsonConfig);
+            setCopySuccess(true);
+        } catch (err) {
+            console.error('Failed to copy text: ', err);
+        }
+    };
+
     if (loading) return <LoadingState message="Loading workflow..." />;
     if (error) return <div>Error loading workflow</div>;
     if (!data?.workflow) return <div>Workflow not found</div>;
 
     return (
-        <motion.div 
-            className="edit-workflow-page"
-            variants={pageVariants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-        >
-            <motion.div 
-                variants={contentVariants}
-                className="editor-content"
-            >
-                <PageLayout
-                    title={`Edit Workflow: ${data.workflow.name}`}
-                    subtitle="Modify your workflow configuration"
-                >
-                    <WorkflowForm
-                        name={name}
-                        description={description}
-                        jsonConfig={jsonConfig}
-                        editorMode={editorMode}
-                        saving={saving}
-                        onNameChange={setName}
-                        onDescriptionChange={setDescription}
-                        onJsonConfigChange={setJsonConfig}
-                        onEditorModeChange={setEditorMode}
-                        onSave={handleSave}
-                        onCancel={handleCancel}
-                    />
-                </PageLayout>
-            </motion.div>
-        </motion.div>
+        <PageLayout>
+            <div className="create-workflow-page">
+                <div className="page-header">
+                    <h1>Edit Workflow</h1>
+                    <div className="workflow-actions">
+                        <Button 
+                            variant="primary" 
+                            size="medium" 
+                            onClick={handleSave}
+                            icon={<FiSave />}
+                            disabled={saving}
+                        >
+                            {saving ? 'Saving...' : 'Save Changes'}
+                        </Button>
+                        <Button 
+                            variant="secondary" 
+                            size="medium" 
+                            onClick={handleCancel}
+                            icon={<FiX />}
+                        >
+                            Cancel
+                        </Button>
+                    </div>
+                </div>
+
+                <p className="workflow-description">Modify your workflow configuration</p>
+
+                <Card variant="default">
+                    <div className="form-section">
+                        <h2>Details</h2>
+                        <div className="form-field">
+                            <label htmlFor="workflow-name">Workflow Name</label>
+                            <input
+                                id="workflow-name"
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                placeholder="Enter workflow name"
+                            />
+                        </div>
+                        <div className="form-field">
+                            <label htmlFor="workflow-description">Description</label>
+                            <textarea
+                                id="workflow-description"
+                                value={description}
+                                onChange={(e) => setDescription(e.target.value)}
+                                placeholder="Describe what your workflow does"
+                            />
+                        </div>
+                    </div>
+                </Card>
+
+                <Card variant="default" className="workflow-config-card">
+                    <div className="card-header">
+                        <h3>Workflow Configuration</h3>
+                        <Button
+                            variant="ghost"
+                            size="small"
+                            onClick={handleCopyConfig}
+                            icon={copySuccess ? <FiCheck /> : <FiCopy />}
+                        >
+                            {copySuccess ? 'Copied!' : 'Copy JSON'}
+                        </Button>
+                    </div>
+                    <div className="code-container">
+                        <textarea
+                            className="json-editor"
+                            value={jsonConfig}
+                            onChange={(e) => setJsonConfig(e.target.value)}
+                            spellCheck={false}
+                            rows={15}
+                        />
+                    </div>
+                </Card>
+            </div>
+        </PageLayout>
     );
 };
 

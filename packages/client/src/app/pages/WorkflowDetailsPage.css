@@ -1,112 +1,215 @@
+.workflow-details-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    padding: var(--space-xl) var(--space-lg);
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+}
+
 .workflow-actions {
     display: flex;
-    gap: 12px;
-    margin-bottom: 2rem;
+    gap: var(--space-sm);
+    align-items: center;
 }
 
 .workflow-stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 20px;
-    margin: 0 auto 32px auto;
-    max-width: 800px;
-    justify-content: center;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--space-lg);
+    margin-bottom: var(--space-xl);
 }
 
 .workflow-config-card {
-    margin-bottom: 32px;
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-    border-radius: 12px;
-    transition: all 0.3s ease;
+    margin-bottom: var(--space-xl);
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    transition: all 0.2s ease;
     overflow: hidden;
 }
 
 .workflow-config-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
 }
 
 .card-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 16px;
-    padding: 1.25rem 1.5rem 0;
+    padding: var(--space-lg) var(--space-lg) var(--space-md);
+    border-bottom: 1px solid var(--border-color);
 }
 
 .card-header h3 {
     margin: 0;
+    font-size: 1.25rem;
     font-weight: 600;
-    position: relative;
-    display: inline-block;
-}
-
-.card-header h3::after {
-    content: '';
-    position: absolute;
-    bottom: -6px;
-    left: 0;
-    width: 30px;
-    height: 2px;
-    background: var(--primary-gradient);
-    border-radius: 3px;
+    color: var(--text-primary);
 }
 
 .code-container {
-    background: linear-gradient(145deg, #1e1e3f, #121230);
-    border-radius: 8px;
+    background: var(--bg-secondary);
     overflow: auto;
-    max-height: 400px;
-    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
-    margin: 0 1.5rem 1.5rem;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    max-height: 500px;
+    margin: var(--space-md);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
 }
 
 .code-container pre {
     margin: 0;
-    padding: 16px;
+    padding: var(--space-lg);
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.9rem;
-    line-height: 1.5;
+    line-height: 1.6;
 }
 
-.recent-runs-section {
-    margin-top: 32px;
+/* Code highlighting theme */
+.code-container code {
+    color: var(--text-primary);
 }
 
-.empty-state {
-    padding: 3rem;
-    text-align: center;
-    background: rgba(255, 255, 255, 0.02);
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    margin: 2rem 0;
-}
-
-.empty-state h3 {
-    margin-bottom: 1rem;
+.code-container .token.punctuation {
     color: var(--text-secondary);
 }
 
+.code-container .token.property,
+.code-container .token.string {
+    color: var(--accent-teal);
+}
+
+.code-container .token.operator,
+.code-container .token.number {
+    color: var(--accent-purple);
+}
+
+.code-container .token.boolean,
+.code-container .token.keyword {
+    color: var(--accent-blue);
+}
+
+.code-container .token.comment {
+    color: var(--text-tertiary);
+    font-style: italic;
+}
+
+/* Dark theme specific overrides */
+.dark-theme .code-container {
+    background: var(--bg-tertiary);
+}
+
+/* Light theme specific overrides */
+.light-theme .code-container {
+    background: var(--bg-secondary);
+}
+
+.recent-runs-section {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    padding: var(--space-lg);
+}
+
+.empty-state, .error-state {
+    text-align: center;
+    padding: var(--space-lg);
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    margin: var(--space-md) 0;
+}
+
+.error-state {
+    color: var(--error-color);
+}
+
 .metric-value {
-    font-size: 2rem;
+    font-size: 2.5rem;
     font-weight: 700;
-    margin-bottom: 8px;
-    background: var(--primary-gradient);
-    background-clip: text;
+    margin-bottom: var(--space-xs);
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+/* Apply gradient only to numeric values */
+.metric-value[data-has-value="true"] {
+    background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
+}
+
+/* Style for N/A text */
+.metric-value[data-has-value="false"] {
+    color: var(--text-secondary);
+    opacity: 0.7;
+    -webkit-text-fill-color: initial;
+}
+
+.metric-label {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    font-weight: 500;
 }
 
 .section-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1rem;
+    margin-bottom: var(--space-lg);
+    padding-bottom: var(--space-md);
+    border-bottom: 1px solid var(--border-color);
 }
 
 .section-header h3 {
     margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-lg);
+    padding-bottom: var(--space-md);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.page-header h1 {
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.workflow-description {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    line-height: 1.6;
+    margin: 0 0 var(--space-lg) 0;
+}
+
+@media (max-width: 768px) {
+    .workflow-actions {
+        flex-direction: column;
+        width: 100%;
+        gap: var(--space-md);
+    }
+
+    .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-md);
+    }
+
+    .workflow-stats-grid {
+        grid-template-columns: 1fr;
+    }
 } 

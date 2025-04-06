@@ -4,14 +4,15 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@apollo/client';
 import Prism from 'prismjs';
-import 'prismjs/themes/prism-tomorrow.css';
 import PageLayout from '../components/PageLayout';
 import Button from '../components/Button';
 import Card from '../components/Card';
 import LoadingState from '../components/LoadingState';
 import WorkflowRunsList from '../components/WorkflowRunsList';
 import RefreshButton from '../components/RefreshButton';
+import Breadcrumb from '../components/Breadcrumb';
 import { GET_WORKFLOW, GET_WORKFLOW_RUNS } from '../services/graphql';
+import { FiPlay, FiList, FiEdit, FiCopy, FiCheck } from 'react-icons/fi';
 import './WorkflowDetailsPage.css';
 import { formatWorkflowConfig } from '../utils/formUtils';
 
@@ -90,6 +91,7 @@ const WorkflowDetailsPage = ({ workflowId }: { workflowId: string }) => {
                         variant="ghost"
                         size="small"
                         onClick={handleCopy}
+                        icon={copySuccess ? <FiCheck /> : <FiCopy />}
                     >
                         {copySuccess ? 'Copied!' : 'Copy JSON'}
                     </Button>
@@ -104,15 +106,20 @@ const WorkflowDetailsPage = ({ workflowId }: { workflowId: string }) => {
     };
 
     const calculateRunStats = () => {
-        if (!runsData || !runsData.workflowRuns) return null;
+        if (!runsData || !runsData.workflowRuns) {
+            return {
+                runCount: 0,
+                successCount: 0,
+                failureCount: 0,
+                successRate: null
+            };
+        }
 
         const runs = runsData.workflowRuns;
-        if (runs.length === 0) return null;
-
         const runCount = runs.length;
         const successCount = runs.filter((run: RunData) => run.status === 'COMPLETED').length;
         const failureCount = runs.filter((run: RunData) => run.status === 'FAILED').length;
-        const successRate = runCount > 0 ? Math.round((successCount / runCount) * 100) : 0;
+        const successRate = runCount > 0 ? Math.round((successCount / runCount) * 100) : null;
 
         return {
             runCount,
@@ -129,61 +136,91 @@ const WorkflowDetailsPage = ({ workflowId }: { workflowId: string }) => {
     const { workflow } = data;
     const runStats = calculateRunStats();
 
+    const breadcrumbItems = [
+        { label: 'Workflows', href: '/workflows' },
+        { label: workflow.name }
+    ];
+
     return (
-        <PageLayout
-            title={workflow.name}
-            subtitle={workflow.description}
-            actions={
-                <div className="workflow-actions">
-                    <Button variant="primary" size="medium" onClick={handleRun}>
-                        Run Workflow
-                    </Button>
-                    <Button variant="secondary" size="medium" onClick={handleViewRuns}>
-                        View Runs
-                    </Button>
-                    <Button variant="secondary" size="medium" onClick={handleEdit}>
-                        Edit
-                    </Button>
-                </div>
-            }
-        >
-            <div className="workflow-stats-grid">
-                <Card variant="metric" title="Task Count">
-                    <div className="metric-value">{workflow.workflowConfig?.tasks?.length || 0}</div>
-                </Card>
-                {runStats && (
-                    <>
-                        <Card variant="metric" title="Total Runs">
-                            <div className="metric-value">{runStats.runCount}</div>
-                        </Card>
-                        <Card variant="metric" title="Success Rate">
-                            <div className="metric-value">{runStats.successRate}%</div>
-                        </Card>
-                    </>
-                )}
-            </div>
+        <PageLayout>
+            <div className="workflow-details-page">
+                <Breadcrumb items={breadcrumbItems} />
 
-            {renderConfiguration()}
-
-            <div className="recent-runs-section">
-                <div className="section-header">
-                    <h3>Recent Runs</h3>
-                    <RefreshButton onRefresh={handleRefreshRuns} />
+                <div className="page-header">
+                    <h1>{workflow.name}</h1>
+                    <div className="workflow-actions">
+                        <Button 
+                            variant="primary" 
+                            size="medium" 
+                            onClick={handleRun}
+                            icon={<FiPlay />}
+                        >
+                            Run Workflow
+                        </Button>
+                        <Button 
+                            variant="secondary" 
+                            size="medium" 
+                            onClick={handleViewRuns}
+                            icon={<FiList />}
+                        >
+                            View Runs
+                        </Button>
+                        <Button 
+                            variant="secondary" 
+                            size="medium" 
+                            onClick={handleEdit}
+                            icon={<FiEdit />}
+                        >
+                            Edit
+                        </Button>
+                    </div>
                 </div>
-                {runsLoading ? (
-                    <LoadingState message="Loading runs..." />
-                ) : runsError ? (
-                    <div>Error loading runs</div>
-                ) : runsData?.workflowRuns?.length > 0 ? (
-                    <WorkflowRunsList 
-                        runs={[...runsData.workflowRuns]
-                            .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())
-                            .slice(0, 5)} 
-                        workflowId={workflowId} 
-                    />
-                ) : (
-                    <div className="empty-state">No runs found for this workflow.</div>
-                )}
+
+                <div className="workflow-stats-grid">
+                    <Card variant="default" title="Task Count">
+                        <div className="metric-value" data-has-value="true">
+                            {workflow.workflowConfig?.tasks?.length || 0}
+                        </div>
+                        <div className="metric-label">Tasks</div>
+                    </Card>
+                    <Card variant="default" title="Total Runs">
+                        <div className="metric-value" data-has-value="true">
+                            {runStats.runCount}
+                        </div>
+                        <div className="metric-label">Total Runs</div>
+                    </Card>
+                    <Card variant="default" title="Success Rate">
+                        <div className="metric-value" data-has-value={runStats.successRate !== null}>
+                            {runStats.successRate !== null ? `${runStats.successRate}%` : 'N/A'}
+                        </div>
+                        <div className="metric-label">Success Rate</div>
+                    </Card>
+                </div>
+
+                {renderConfiguration()}
+
+                <div className="recent-runs-section">
+                    <div className="section-header">
+                        <h3>Recent Runs</h3>
+                        <RefreshButton onRefresh={handleRefreshRuns} />
+                    </div>
+                    {runsLoading ? (
+                        <LoadingState message="Loading runs..." />
+                    ) : runsError ? (
+                        <div className="error-state">Error loading runs: {runsError.message}</div>
+                    ) : runsData?.workflowRuns?.length > 0 ? (
+                        <WorkflowRunsList 
+                            runs={[...runsData.workflowRuns]
+                                .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())
+                                .slice(0, 5)} 
+                            workflowId={workflowId} 
+                        />
+                    ) : (
+                        <div className="empty-state">
+                            No runs found for this workflow. Click &quot;Run Workflow&quot; to start your first run.
+                        </div>
+                    )}
+                </div>
             </div>
         </PageLayout>
     );
