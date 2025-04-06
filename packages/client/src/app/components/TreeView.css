@@ -1,0 +1,65 @@
+.tree-view {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    overflow: auto;
+    height: 100%;
+}
+
+.tree-node-container {
+    width: 100%;
+}
+
+.tree-node {
+    display: flex;
+    align-items: center;
+    padding: var(--space-sm) var(--space-md);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border-left: 2px solid transparent;
+}
+
+.tree-node:hover {
+    background: var(--bg-hover);
+}
+
+.tree-node.selected {
+    background: var(--bg-selected);
+    border-left-color: var(--accent-primary);
+}
+
+.expand-button {
+    background: none;
+    border: none;
+    padding: var(--space-xs);
+    margin-right: var(--space-xs);
+    cursor: pointer;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.expand-button:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+    border-radius: var(--border-radius-sm);
+}
+
+.node-content {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    flex: 1;
+}
+
+.node-label {
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.tree-node-children {
+    width: 100%;
+} 

@@ -1,17 +1,19 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@apollo/client';
 import { GET_WORKFLOW_RUN, GET_WORKFLOW } from '../services/graphql';
 import PageLayout from '../components/PageLayout';
 import Card from '../components/Card';
 import LoadingState from '../components/LoadingState';
-import Timeline from '../components/Timeline';
+import TreeView, { TreeNode } from '../components/TreeView';
 import Breadcrumb from '../components/Breadcrumb';
+import StatusBadge from '../components/StatusBadge';
 import { calculateDuration } from '../utils/formUtils';
 import { TaskStatus } from '../types';
 import Link from 'next/link';
 import './RunDetailsPage.css';
+import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 
 interface TaskRun {
     id: string;
@@ -21,6 +23,7 @@ interface TaskRun {
     completedAt?: string;
     output?: any;
     error?: string;
+    children?: TaskRun[];
 }
 
 interface WorkflowRun {
@@ -42,6 +45,8 @@ type RunDetailsParams = {
 
 const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
     const { workflowId, runId } = params;
+    const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+    const [isPanelExpanded, setIsPanelExpanded] = useState(true);
     
     const { data: workflowData } = useQuery(GET_WORKFLOW, {
         variables: { id: workflowId }
@@ -89,6 +94,63 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
         { label: `Run #${runId}` }
     ];
 
+    const getStatusType = (status: string): 'running' | 'completed' | 'failed' => {
+        return status.toLowerCase() as 'running' | 'completed' | 'failed';
+    };
+
+    const formatTime = (timestamp: string | undefined): string => {
+        if (!timestamp) return '';
+        const date = new Date(timestamp);
+        const time = date.toLocaleTimeString('en-US', { 
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        });
+        const ms = date.getMilliseconds().toString().padStart(3, '0');
+        return `${time}.${ms}`;
+    };
+
+    // Convert tasks to tree structure
+    const buildTaskTree = (tasks: TaskRun[]): TreeNode[] => {
+        const taskMap = new Map<string, TaskRun>();
+        const rootTasks: TreeNode[] = [];
+
+        // First pass: create map of all tasks
+        tasks.forEach(task => {
+            taskMap.set(task.id, task);
+        });
+
+        // Second pass: build tree structure
+        tasks.forEach(task => {
+            const duration = calculateDuration(
+                task.startedAt || '',
+                task.completedAt || undefined
+            );
+            const treeNode: TreeNode = {
+                id: task.id,
+                label: `Task ${task.taskId}`,
+                status: getStatusType(task.status),
+                duration: duration,
+                children: []
+            };
+
+            if (task.children?.length) {
+                treeNode.children = buildTaskTree(task.children);
+            }
+
+            rootTasks.push(treeNode);
+        });
+
+        return rootTasks;
+    };
+
+    const taskTree = workflowRun.tasks ? buildTaskTree(workflowRun.tasks) : [];
+
+    // Find selected task details
+    const selectedTask = workflowRun.tasks?.find(task => task.id === selectedTaskId) ||
+                        workflowRun.children?.find(task => task.id === selectedTaskId);
+
     // Format JSON output for better display
     const formatOutput = (output: any) => {
         try {
@@ -110,9 +172,7 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
                     <div className="run-header">
                         <div className="run-title">
                             <h1>Run #{runId}</h1>
-                            <div className={`status-badge status-${workflowRun.status.toLowerCase()}`}>
-                                {workflowRun.status}
-                            </div>
+                            <StatusBadge status={getStatusType(workflowRun.status)} />
                         </div>
                         <Link href={`/workflows/${workflowId}/runs`} className="back-button">
                             ← Back to Runs
@@ -137,54 +197,74 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
                     </div>
                 </Card>
 
-                <Card variant="default" className="timeline-card">
-                    <h2 className="section-title">Execution Timeline</h2>
-                    <div className="timeline-events">
-                        {workflowRun.tasks && workflowRun.tasks.length > 0 ? (
-                            <Timeline events={workflowRun.tasks.map(task => ({
-                                id: task.id,
-                                title: `Task ${task.taskId}`,
-                                status: task.status,
-                                timestamp: task.startedAt ? new Date(task.startedAt).toLocaleString() : 'Pending',
-                                description: task.error ? (
-                                    <div className="task-error">
-                                        <h4>Error</h4>
-                                        <div className="error-content">{task.error}</div>
+                <Card variant="default" className="tasks-card">
+                    <div className={`tasks-layout ${isPanelExpanded ? 'expanded' : 'collapsed'}`}>
+                        <div className="tasks-sidebar">
+                            <div className="trace-header">
+                                <h2 className="section-title">TRACE</h2>
+                                <button 
+                                    className="toggle-panel-button"
+                                    onClick={() => setIsPanelExpanded(!isPanelExpanded)}
+                                    aria-label={isPanelExpanded ? "Collapse panel" : "Expand panel"}
+                                >
+                                    {isPanelExpanded ? <FiChevronLeft /> : <FiChevronRight />}
+                                </button>
+                            </div>
+                            <TreeView
+                                nodes={taskTree}
+                                onNodeSelect={setSelectedTaskId}
+                                selectedNodeId={selectedTaskId || undefined}
+                            />
+                        </div>
+
+                        <div className="tasks-content">
+                            {selectedTask ? (
+                                <div className="task-details">
+                                    <div className="task-header">
+                                        <h3>Task {selectedTask.taskId}</h3>
+                                        <StatusBadge status={getStatusType(selectedTask.status)} />
                                     </div>
-                                ) : null,
-                                details: task.output ? (
-                                    <div className="task-output">
-                                        <h4>Output</h4>
-                                        <pre className="output-preview">
-                                            {formatOutput(task.output)}
-                                        </pre>
+                                    
+                                    <div className="task-timing">
+                                        <div className="timing-row">
+                                            <div className="timing-item">
+                                                <label>Start Time</label>
+                                                <span>{formatTime(selectedTask.startedAt)}</span>
+                                            </div>
+                                            <div className="timing-item">
+                                                <label>End Time</label>
+                                                <span>{formatTime(selectedTask.completedAt)}</span>
+                                            </div>
+                                            <div className="timing-item">
+                                                <label>Duration</label>
+                                                <span>{calculateDuration(
+                                                    selectedTask.startedAt || '',
+                                                    selectedTask.completedAt || undefined
+                                                )}</span>
+                                            </div>
+                                        </div>
                                     </div>
-                                ) : null
-                            }))} />
-                        ) : workflowRun.children && workflowRun.children.length > 0 ? (
-                            <Timeline events={workflowRun.children.map(task => ({
-                                id: task.id,
-                                title: `Task ${task.taskId}`,
-                                status: task.status,
-                                timestamp: task.startedAt ? new Date(task.startedAt).toLocaleString() : 'Pending',
-                                description: task.error ? (
-                                    <div className="task-error">
-                                        <h4>Error</h4>
-                                        <div className="error-content">{task.error}</div>
-                                    </div>
-                                ) : null,
-                                details: task.output ? (
-                                    <div className="task-output">
-                                        <h4>Output</h4>
-                                        <pre className="output-preview">
-                                            {formatOutput(task.output)}
-                                        </pre>
-                                    </div>
-                                ) : null
-                            }))} />
-                        ) : (
-                            <div className="empty-state">No tasks executed yet</div>
-                        )}
+
+                                    {selectedTask.error && (
+                                        <div className="task-error">
+                                            <h4>Error</h4>
+                                            <div className="error-content">{selectedTask.error}</div>
+                                        </div>
+                                    )}
+
+                                    {selectedTask.output && (
+                                        <div className="task-output">
+                                            <h4>Output</h4>
+                                            <pre className="output-preview">
+                                                {formatOutput(selectedTask.output)}
+                                            </pre>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="empty-state">Select a task to view its details</div>
+                            )}
+                        </div>
                     </div>
                 </Card>
             </div>
