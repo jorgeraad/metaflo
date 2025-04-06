@@ -144,13 +144,6 @@ const Sidebar: React.FC = () => {
             collapsed={collapsed}
           />
           <NavItem 
-            href="/account" 
-            icon={<FiUser />} 
-            label="Account" 
-            active={pathname === '/account'} 
-            collapsed={collapsed}
-          />
-          <NavItem 
             href="/settings" 
             icon={<FiSettings />} 
             label="Settings" 
@@ -162,11 +155,11 @@ const Sidebar: React.FC = () => {
         <div className="sidebar-footer">
           {!collapsed && (
             <div className={`theme-toggle ${theme === 'dark' ? 'active' : ''}`} onClick={toggleTheme}>
-              <span className="theme-icon"><FiMoon /></span>
+              <span className="theme-icon"><FiSun /></span>
               <div className="theme-toggle-track">
                 <div className="theme-toggle-thumb"></div>
               </div>
-              <span className="theme-icon"><FiSun /></span>
+              <span className="theme-icon"><FiMoon /></span>
             </div>
           )}
           <button 

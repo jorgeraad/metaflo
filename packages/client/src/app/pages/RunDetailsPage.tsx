@@ -19,23 +19,17 @@ interface TaskRun {
     id: string;
     taskId: string;
     status: TaskStatus;
-    startedAt?: string;
-    completedAt?: string;
-    output?: any;
-    error?: string;
-    children?: TaskRun[];
-}
-
-interface WorkflowRun {
-    id: string;
-    workflowId: string;
-    status: 'RUNNING' | 'COMPLETED' | 'FAILED';
     startedAt: string;
     completedAt?: string;
     output?: any;
     error?: string;
     tasks?: TaskRun[];
-    children?: TaskRun[];
+    parentTaskRunId?: string;
+    rootTaskRunId: string;
+}
+
+interface WorkflowRun extends TaskRun {
+    workflowId?: string;
 }
 
 type RunDetailsParams = {
@@ -45,16 +39,23 @@ type RunDetailsParams = {
 
 const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
     const { workflowId, runId } = params;
-    const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
     const [isPanelExpanded, setIsPanelExpanded] = useState(true);
     
     const { data: workflowData } = useQuery(GET_WORKFLOW, {
         variables: { id: workflowId }
     });
 
-    const { loading, error, data } = useQuery<{ workflowRun: WorkflowRun }>(GET_WORKFLOW_RUN, {
+    const { loading, error, data } = useQuery<{ workflowRun: TaskRun }>(GET_WORKFLOW_RUN, {
         variables: { workflowId, runId }
     });
+
+    // Initialize selectedTaskId with the workflow run ID once data is loaded
+    const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+    React.useEffect(() => {
+        if (data?.workflowRun) {
+            setSelectedTaskId(data.workflowRun.id);
+        }
+    }, [data?.workflowRun]);
 
     if (loading) return <LoadingState message="Loading run details..." />;
     if (error) {
@@ -113,43 +114,57 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
 
     // Convert tasks to tree structure
     const buildTaskTree = (tasks: TaskRun[]): TreeNode[] => {
-        const taskMap = new Map<string, TaskRun>();
+        const taskMap = new Map<string, TreeNode>();
         const rootTasks: TreeNode[] = [];
 
-        // First pass: create map of all tasks
-        tasks.forEach(task => {
-            taskMap.set(task.id, task);
-        });
+        // Create root node from the workflow run itself
+        const rootNode: TreeNode = {
+            id: workflowRun.id,
+            label: 'root',
+            status: getStatusType(workflowRun.status),
+            duration: calculateDuration(workflowRun.startedAt, workflowRun.completedAt),
+            children: []
+        };
+        taskMap.set(workflowRun.id, rootNode);
+        rootTasks.push(rootNode);
 
-        // Second pass: build tree structure
+        // First pass: create all nodes
         tasks.forEach(task => {
             const duration = calculateDuration(
-                task.startedAt || '',
-                task.completedAt || undefined
+                task.startedAt,
+                task.completedAt
             );
             const treeNode: TreeNode = {
                 id: task.id,
-                label: `Task ${task.taskId}`,
+                label: task.taskId,
                 status: getStatusType(task.status),
                 duration: duration,
                 children: []
             };
+            taskMap.set(task.id, treeNode);
+        });
 
-            if (task.children?.length) {
-                treeNode.children = buildTaskTree(task.children);
+        // Second pass: build hierarchy using parentTaskRunId
+        tasks.forEach(task => {
+            const node = taskMap.get(task.id);
+            if (!node) return;
+
+            if (task.parentTaskRunId) {
+                const parentNode = taskMap.get(task.parentTaskRunId);
+                if (parentNode && parentNode.children) {
+                    parentNode.children.push(node);
+                }
             }
-
-            rootTasks.push(treeNode);
         });
 
         return rootTasks;
     };
 
+    console.log('Workflow run data:', workflowRun);
     const taskTree = workflowRun.tasks ? buildTaskTree(workflowRun.tasks) : [];
 
     // Find selected task details
-    const selectedTask = workflowRun.tasks?.find(task => task.id === selectedTaskId) ||
-                        workflowRun.children?.find(task => task.id === selectedTaskId);
+    const selectedTask = selectedTaskId === workflowRun.id ? workflowRun : workflowRun.tasks?.find(task => task.id === selectedTaskId);
 
     // Format JSON output for better display
     const formatOutput = (output: any) => {
@@ -218,52 +233,48 @@ const RunDetailsPage = ({ params }: { params: RunDetailsParams }) => {
                         </div>
 
                         <div className="tasks-content">
-                            {selectedTask ? (
-                                <div className="task-details">
-                                    <div className="task-header">
-                                        <h3>Task {selectedTask.taskId}</h3>
-                                        <StatusBadge status={getStatusType(selectedTask.status)} />
-                                    </div>
-                                    
-                                    <div className="task-timing">
-                                        <div className="timing-row">
-                                            <div className="timing-item">
-                                                <label>Start Time</label>
-                                                <span>{formatTime(selectedTask.startedAt)}</span>
-                                            </div>
-                                            <div className="timing-item">
-                                                <label>End Time</label>
-                                                <span>{formatTime(selectedTask.completedAt)}</span>
-                                            </div>
-                                            <div className="timing-item">
-                                                <label>Duration</label>
-                                                <span>{calculateDuration(
-                                                    selectedTask.startedAt || '',
-                                                    selectedTask.completedAt || undefined
-                                                )}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {selectedTask.error && (
-                                        <div className="task-error">
-                                            <h4>Error</h4>
-                                            <div className="error-content">{selectedTask.error}</div>
-                                        </div>
-                                    )}
-
-                                    {selectedTask.output && (
-                                        <div className="task-output">
-                                            <h4>Output</h4>
-                                            <pre className="output-preview">
-                                                {formatOutput(selectedTask.output)}
-                                            </pre>
-                                        </div>
-                                    )}
+                            <div className="task-details">
+                                <div className="task-header">
+                                    <h3>{selectedTask === workflowRun ? 'Workflow Run' : `Task ${selectedTask?.taskId}`}</h3>
+                                    <StatusBadge status={getStatusType(selectedTask?.status || workflowRun.status)} />
                                 </div>
-                            ) : (
-                                <div className="empty-state">Select a task to view its details</div>
-                            )}
+                                
+                                <div className="task-timing">
+                                    <div className="timing-row">
+                                        <div className="timing-item">
+                                            <label>Start Time</label>
+                                            <span>{formatTime(selectedTask?.startedAt)}</span>
+                                        </div>
+                                        <div className="timing-item">
+                                            <label>End Time</label>
+                                            <span>{formatTime(selectedTask?.completedAt)}</span>
+                                        </div>
+                                        <div className="timing-item">
+                                            <label>Duration</label>
+                                            <span>{calculateDuration(
+                                                selectedTask?.startedAt || '',
+                                                selectedTask?.completedAt || undefined
+                                            )}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {selectedTask?.error && (
+                                    <div className="task-error">
+                                        <h4>Error</h4>
+                                        <div className="error-content">{selectedTask.error}</div>
+                                    </div>
+                                )}
+
+                                {selectedTask?.output && (
+                                    <div className="task-output">
+                                        <h4>Output</h4>
+                                        <pre className="output-preview">
+                                            {formatOutput(selectedTask.output)}
+                                        </pre>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </Card>

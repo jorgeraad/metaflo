@@ -70,23 +70,19 @@ export const GET_WORKFLOW_RUN = gql`
       completedAt
       output
       error
-      children {
-        id
-        taskId
-        status
-        startedAt
-        completedAt
-        output
-        error
-      }
+      parentTaskRunId
+      rootTaskRunId
       tasks {
         id
         taskId
+        taskType
         status
         startedAt
         completedAt
         output
         error
+        parentTaskRunId
+        rootTaskRunId
       }
     }
   }

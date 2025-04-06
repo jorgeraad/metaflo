@@ -1,0 +1,61 @@
+.settings-container {
+  padding: var(--space-lg);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.settings-header {
+  margin-bottom: var(--space-xl);
+}
+
+.settings-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-sm);
+}
+
+.settings-title h1 {
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.settings-title svg {
+  width: 28px;
+  height: 28px;
+  color: var(--accent-primary);
+}
+
+.settings-description {
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.settings-content {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.settings-card {
+  background: var(--surface-card);
+  border-radius: var(--card-border-radius);
+  padding: var(--space-lg);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--card-shadow);
+}
+
+.settings-card h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 var(--space-md) 0;
+}
+
+.settings-card p {
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.5;
+} 

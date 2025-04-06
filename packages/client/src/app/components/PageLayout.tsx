@@ -10,23 +10,23 @@ interface PageLayoutProps {
 }
 
 const pageVariants = {
-    initial: {
-        opacity: 0,
-        y: 10
+    initial: { 
+        opacity: 0, 
+        y: 20 
     },
-    animate: {
-        opacity: 1,
+    animate: { 
+        opacity: 1, 
         y: 0,
-        transition: {
-            duration: 0.3,
-            ease: 'easeOut'
+        transition: { 
+            duration: 0.5, 
+            ease: [0.25, 0.1, 0.25, 1.0] 
         }
     },
-    exit: {
-        opacity: 0,
-        y: -10,
-        transition: {
-            duration: 0.2
+    exit: { 
+        opacity: 0, 
+        y: -20,
+        transition: { 
+            duration: 0.3 
         }
     }
 };
@@ -34,19 +34,20 @@ const pageVariants = {
 const contentVariants = {
     animate: {
         transition: {
-            staggerChildren: 0.08
+            staggerChildren: 0.08,
+            delayChildren: 0.1
         }
     }
 };
 
 const itemVariants = {
-    initial: { opacity: 0, y: 10 },
+    initial: { opacity: 0, y: 20 },
     animate: {
         opacity: 1,
         y: 0,
         transition: {
-            duration: 0.3,
-            ease: 'easeOut'
+            duration: 0.5,
+            ease: [0.25, 0.1, 0.25, 1.0]
         }
     }
 };
