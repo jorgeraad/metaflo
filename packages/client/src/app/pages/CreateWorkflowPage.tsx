@@ -4,9 +4,10 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import PageLayout from '../components/PageLayout';
 import { workflowService } from '../services/workflowService';
-import { FiSave, FiX, FiCopy, FiCheck } from 'react-icons/fi';
+import { FiSave, FiX } from 'react-icons/fi';
 import Button from '../components/Button';
 import Card from '../components/Card';
+import WorkflowConfigEditor from '../components/WorkflowConfigEditor';
 import './CreateWorkflowPage.css';
 
 const CreateWorkflowPage = () => {
@@ -21,16 +22,6 @@ const CreateWorkflowPage = () => {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [saving, setSaving] = useState(false);
-    const [copySuccess, setCopySuccess] = useState(false);
-
-    useEffect(() => {
-        if (copySuccess) {
-            const timer = setTimeout(() => {
-                setCopySuccess(false);
-            }, 2000);
-            return () => clearTimeout(timer);
-        }
-    }, [copySuccess]);
 
     const handleSave = async () => {
         if (!name) {
@@ -88,15 +79,6 @@ const CreateWorkflowPage = () => {
         router.push('/workflows');
     };
 
-    const handleCopyConfig = async () => {
-        try {
-            await navigator.clipboard.writeText(jsonConfig);
-            setCopySuccess(true);
-        } catch (err) {
-            console.error('Failed to copy text: ', err);
-        }
-    };
-
     return (
         <PageLayout>
             <div className="create-workflow-page">
@@ -150,28 +132,11 @@ const CreateWorkflowPage = () => {
                     </div>
                 </Card>
 
-                <Card variant="default" className="workflow-config-card">
-                    <div className="card-header">
-                        <h3>Workflow Configuration</h3>
-                        <Button
-                            variant="ghost"
-                            size="small"
-                            onClick={handleCopyConfig}
-                            icon={copySuccess ? <FiCheck /> : <FiCopy />}
-                        >
-                            {copySuccess ? 'Copied!' : 'Copy JSON'}
-                        </Button>
-                    </div>
-                    <div className="code-container">
-                        <textarea
-                            className="json-editor"
-                            value={jsonConfig}
-                            onChange={(e) => setJsonConfig(e.target.value)}
-                            spellCheck={false}
-                            rows={15}
-                        />
-                    </div>
-                </Card>
+                <WorkflowConfigEditor
+                    jsonConfig={jsonConfig}
+                    onChange={setJsonConfig}
+                    editorMode={editorMode}
+                />
             </div>
         </PageLayout>
     );

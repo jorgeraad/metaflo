@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@apollo/client';
 import PageLayout from '../components/PageLayout';
 import { workflowService } from '../services/workflowService';
-import { FiSave, FiX, FiCopy, FiCheck } from 'react-icons/fi';
+import { FiSave, FiX } from 'react-icons/fi';
 import Button from '../components/Button';
 import Card from '../components/Card';
+import WorkflowConfigEditor from '../components/WorkflowConfigEditor';
 import LoadingState from '../components/LoadingState';
 import { formatWorkflowConfig } from '../utils/formUtils';
 import { GET_WORKFLOW } from '../services/graphql';
@@ -20,7 +21,6 @@ const EditWorkflowPage = ({ workflowId }: { workflowId: string }) => {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [saving, setSaving] = useState(false);
-    const [copySuccess, setCopySuccess] = useState(false);
 
     const { loading, error, data } = useQuery(GET_WORKFLOW, {
         variables: { id: workflowId }
@@ -33,15 +33,6 @@ const EditWorkflowPage = ({ workflowId }: { workflowId: string }) => {
             setJsonConfig(formatWorkflowConfig(data.workflow.workflowConfig));
         }
     }, [data]);
-
-    useEffect(() => {
-        if (copySuccess) {
-            const timer = setTimeout(() => {
-                setCopySuccess(false);
-            }, 2000);
-            return () => clearTimeout(timer);
-        }
-    }, [copySuccess]);
 
     const handleSave = async () => {
         if (!name) {
@@ -91,15 +82,6 @@ const EditWorkflowPage = ({ workflowId }: { workflowId: string }) => {
 
     const handleCancel = () => {
         router.push(`/workflows/${workflowId}`);
-    };
-
-    const handleCopyConfig = async () => {
-        try {
-            await navigator.clipboard.writeText(jsonConfig);
-            setCopySuccess(true);
-        } catch (err) {
-            console.error('Failed to copy text: ', err);
-        }
     };
 
     if (loading) return <LoadingState message="Loading workflow..." />;
@@ -159,28 +141,11 @@ const EditWorkflowPage = ({ workflowId }: { workflowId: string }) => {
                     </div>
                 </Card>
 
-                <Card variant="default" className="workflow-config-card">
-                    <div className="card-header">
-                        <h3>Workflow Configuration</h3>
-                        <Button
-                            variant="ghost"
-                            size="small"
-                            onClick={handleCopyConfig}
-                            icon={copySuccess ? <FiCheck /> : <FiCopy />}
-                        >
-                            {copySuccess ? 'Copied!' : 'Copy JSON'}
-                        </Button>
-                    </div>
-                    <div className="code-container">
-                        <textarea
-                            className="json-editor"
-                            value={jsonConfig}
-                            onChange={(e) => setJsonConfig(e.target.value)}
-                            spellCheck={false}
-                            rows={15}
-                        />
-                    </div>
-                </Card>
+                <WorkflowConfigEditor
+                    jsonConfig={jsonConfig}
+                    onChange={setJsonConfig}
+                    editorMode={editorMode}
+                />
             </div>
         </PageLayout>
     );
