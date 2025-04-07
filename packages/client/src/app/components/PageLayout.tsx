@@ -3,30 +3,30 @@ import './PageLayout.css';
 import { motion } from 'framer-motion';
 
 interface PageLayoutProps {
-    title: string;
+    title?: string;
     subtitle?: string;
     actions?: ReactNode;
     children: ReactNode;
 }
 
 const pageVariants = {
-    initial: {
-        opacity: 0,
-        y: 20
+    initial: { 
+        opacity: 0, 
+        y: 20 
     },
-    animate: {
-        opacity: 1,
+    animate: { 
+        opacity: 1, 
         y: 0,
-        transition: {
-            duration: 0.4,
-            ease: 'easeOut'
+        transition: { 
+            duration: 0.5, 
+            ease: [0.25, 0.1, 0.25, 1.0] 
         }
     },
-    exit: {
-        opacity: 0,
+    exit: { 
+        opacity: 0, 
         y: -20,
-        transition: {
-            duration: 0.3
+        transition: { 
+            duration: 0.3 
         }
     }
 };
@@ -34,7 +34,8 @@ const pageVariants = {
 const contentVariants = {
     animate: {
         transition: {
-            staggerChildren: 0.1
+            staggerChildren: 0.08,
+            delayChildren: 0.1
         }
     }
 };
@@ -45,8 +46,8 @@ const itemVariants = {
         opacity: 1,
         y: 0,
         transition: {
-            duration: 0.4,
-            ease: 'easeOut'
+            duration: 0.5,
+            ease: [0.25, 0.1, 0.25, 1.0]
         }
     }
 };
@@ -57,31 +58,27 @@ const PageLayout: FC<PageLayoutProps> = ({
     actions,
     children
 }) => {
+    const showHeader = title || subtitle || actions;
+    
     return (
-        <>
-            {/* Add animated gradient background and noise texture */}
-            <div className="app-background"></div>
-            <div className="noise-overlay"></div>
-            
-            <motion.div
-                className="page-layout"
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                variants={pageVariants}
-            >
-                {/* Background blobs for modern look */}
-                <div className="bg-blob bg-blob-1"></div>
-                <div className="bg-blob bg-blob-2"></div>
-                
+        <motion.div
+            className="page-layout"
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            variants={pageVariants}
+        >
+            {showHeader && (
                 <motion.header className="page-header" variants={itemVariants}>
                     <div className="header-content">
-                        <motion.h1
-                            className="page-title"
-                            variants={itemVariants}
-                        >
-                            {title}
-                        </motion.h1>
+                        {title && (
+                            <motion.h1
+                                className="page-title"
+                                variants={itemVariants}
+                            >
+                                {title}
+                            </motion.h1>
+                        )}
                         {subtitle && (
                             <motion.p
                                 className="page-subtitle"
@@ -100,14 +97,14 @@ const PageLayout: FC<PageLayoutProps> = ({
                         </motion.div>
                     )}
                 </motion.header>
-                <motion.main
-                    className="page-content"
-                    variants={contentVariants}
-                >
-                    {children}
-                </motion.main>
-            </motion.div>
-        </>
+            )}
+            <motion.main
+                className="page-content"
+                variants={contentVariants}
+            >
+                {children}
+            </motion.main>
+        </motion.div>
     );
 };
 

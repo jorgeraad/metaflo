@@ -1,36 +1,225 @@
 .create-workflow-page {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
-    padding-top: 80px; /* Height of the navigation bar plus some extra space */
+    gap: var(--space-md);
+    padding: var(--space-xl) var(--space-lg);
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
 }
 
-.workflow-form-container {
+.page-header {
     display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-lg);
+    padding-bottom: var(--space-md);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.page-header h1 {
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.workflow-actions {
+    display: flex;
+    gap: var(--space-sm);
+    align-items: center;
+}
+
+.workflow-description {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    line-height: 1.6;
+    margin: 0 0 var(--space-lg) 0;
 }
 
 .form-section {
-    margin-bottom: 2rem;
+    padding: var(--space-lg);
 }
 
-.form-section-title {
+.form-section h2 {
     font-size: 1.25rem;
     font-weight: 600;
-    margin-bottom: 1rem;
+    color: var(--text-primary);
+    margin: 0 0 var(--space-lg) 0;
 }
 
-.workflow-form-actions {
+.form-field {
+    margin-bottom: var(--space-lg);
+}
+
+.form-field:last-child {
+    margin-bottom: 0;
+}
+
+.form-field label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: var(--space-xs);
+}
+
+.form-field input,
+.form-field textarea {
+    width: 100%;
+    padding: var(--space-sm);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    transition: all 0.2s ease;
+}
+
+.form-field input:focus,
+.form-field textarea:focus {
+    border-color: var(--accent-primary);
+    outline: none;
+    box-shadow: 0 0 0 2px var(--accent-primary-alpha);
+}
+
+.form-field textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.workflow-config-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    transition: all 0.2s ease;
+    overflow: hidden;
+}
+
+.workflow-config-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.card-header {
     display: flex;
-    justify-content: flex-end;
-    gap: 1rem;
-    margin-top: 1.5rem;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-lg) var(--space-lg) var(--space-md);
+    border-bottom: 1px solid var(--border-color);
 }
 
+.card-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.code-container {
+    margin: var(--space-md);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    overflow: hidden;
+}
+
+.code-container pre {
+    margin: 0;
+    padding: 0;
+}
+
+.code-container code {
+    display: block;
+}
+
+.json-editor {
+    width: 100%;
+    min-height: 300px;
+    padding: var(--space-lg);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    border: none;
+    resize: vertical;
+}
+
+.json-editor:focus {
+    outline: none;
+}
+
+/* Token colors for JSON syntax highlighting */
+.token.property { color: var(--accent-teal); }
+.token.string { color: var(--accent-teal); }
+.token.number { color: var(--accent-purple); }
+.token.boolean { color: var(--accent-purple); }
+.token.null { color: var(--accent-purple); }
+.token.punctuation { color: var(--text-secondary); }
+
+/* Button styling */
+:global(.button) {
+    border-radius: var(--border-radius-md);
+    font-weight: 500;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    height: 38px;
+    padding: 0 var(--space-md);
+    font-size: 0.9rem;
+    border: 1px solid transparent;
+}
+
+:global(.button-primary) {
+    background: var(--accent-primary);
+    color: white;
+}
+
+:global(.button-primary:hover) {
+    background: var(--accent-primary-dark);
+}
+
+:global(.button-secondary) {
+    background: var(--bg-secondary);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+:global(.button-secondary:hover) {
+    background: var(--bg-hover);
+    border-color: var(--border-hover);
+}
+
+:global(.button-ghost) {
+    background: transparent;
+    color: var(--text-primary);
+}
+
+:global(.button-ghost:hover) {
+    background: var(--bg-hover);
+}
+
+:global(.button:disabled) {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Responsive adjustments */
 @media (max-width: 768px) {
-    .workflow-form-actions {
+    .create-workflow-page {
+        padding: var(--space-md);
+    }
+
+    .page-header {
         flex-direction: column;
-        align-items: stretch;
+        align-items: flex-start;
+        gap: var(--space-md);
+    }
+
+    .workflow-actions {
+        width: 100%;
+        justify-content: flex-start;
     }
 } 

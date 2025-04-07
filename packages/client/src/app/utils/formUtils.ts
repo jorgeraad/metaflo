@@ -122,15 +122,16 @@ export function calculateDuration(
   if (durationMs < 0) return "Invalid duration";
 
   const seconds = Math.floor(durationMs / 1000);
+  const milliseconds = durationMs % 1000;
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
 
   if (hours > 0) {
-    return `${hours}h ${minutes % 60}m ${seconds % 60}s`;
+    return `${hours}h ${minutes % 60}m ${seconds % 60}.${milliseconds.toString().padStart(3, "0")}s`;
   } else if (minutes > 0) {
-    return `${minutes}m ${seconds % 60}s`;
+    return `${minutes}m ${seconds % 60}.${milliseconds.toString().padStart(3, "0")}s`;
   } else {
-    return `${seconds}s`;
+    return `${seconds}.${milliseconds.toString().padStart(3, "0")}s`;
   }
 }
 

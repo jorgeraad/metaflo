@@ -1,0 +1,128 @@
+.workflow-config-editor {
+    position: relative;
+    width: 100%;
+}
+
+.workflow-config-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    transition: all 0.2s ease;
+    overflow: hidden;
+}
+
+.workflow-config-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-lg) var(--space-lg) var(--space-md);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.card-header-left {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+.card-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.code-container {
+    margin: var(--space-md);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    overflow: hidden;
+}
+
+.json-editor {
+    width: 100%;
+    min-height: 300px;
+    padding: var(--space-lg);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    border: none;
+    resize: vertical;
+}
+
+.json-editor:focus {
+    outline: none;
+}
+
+.ai-help-button {
+    background: var(--accent-primary);
+    background-size: 200% 200%;
+    background-position: 0% 0%;
+    background-image: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-primary) 50%, #8b5cf6 100%);
+    color: white;
+    border: none;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--border-radius-md);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-weight: 500;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 4px rgba(99, 102, 241, 0.1);
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+}
+
+.ai-help-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, var(--accent-primary) 0%, #6366f1 50%, #8b5cf6 100%);
+    z-index: -1;
+    transition: opacity 0.3s ease;
+    opacity: 0;
+}
+
+.ai-help-button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(99, 102, 241, 0.2);
+}
+
+.ai-help-button:hover::before {
+    opacity: 1;
+}
+
+.ai-help-button svg {
+    width: 18px;
+    height: 18px;
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.4));
+}
+
+/* Token colors for JSON syntax highlighting */
+.token.property { color: var(--accent-teal); }
+.token.string { color: var(--accent-teal); }
+.token.number { color: var(--accent-purple); }
+.token.boolean { color: var(--accent-purple); }
+.token.null { color: var(--accent-purple); }
+.token.punctuation { color: var(--text-secondary); }
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .card-header-left {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-sm);
+    }
+} 

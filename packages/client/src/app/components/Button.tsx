@@ -3,8 +3,9 @@ import React from 'react';
 import './Button.css';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-    variant?: 'primary' | 'secondary' | 'ghost';
+    variant?: 'primary' | 'secondary' | 'ghost' | 'outline' | 'danger';
     size?: 'small' | 'medium' | 'large';
+    icon?: React.ReactNode;
 }
 
 const Button: FC<ButtonProps> = ({
@@ -12,17 +13,20 @@ const Button: FC<ButtonProps> = ({
     size = 'medium',
     className = '',
     children,
+    icon,
     ...props
 }) => {
     const baseClass = 'button';
     const variantClass = `button-${variant}`;
     const sizeClass = `button-${size}`;
+    const iconClass = icon ? 'button-with-icon' : '';
 
     return (
         <button
-            className={`${baseClass} ${variantClass} ${sizeClass} ${className}`}
+            className={`${baseClass} ${variantClass} ${sizeClass} ${iconClass} ${className}`}
             {...props}
         >
+            {icon && <span className="button-icon">{icon}</span>}
             {children}
         </button>
     );

@@ -1,0 +1,442 @@
+.sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+    position: fixed;
+    left: 0;
+    top: 0;
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s ease;
+    border-right: 1px solid var(--border-color);
+    overflow-x: hidden;
+    overflow-y: auto;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+}
+
+.sidebar.collapsed {
+    width: 64px;
+    overflow-x: hidden;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+    height: var(--header-height);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.sidebar.collapsed .sidebar-header {
+    padding: var(--space-md);
+    justify-content: center;
+}
+
+.sidebar.collapsed .mobile-close-btn {
+    display: none;
+}
+
+.brand-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 1.1rem;
+    transition: all 0.2s ease;
+}
+
+.brand-link:hover {
+    color: var(--accent-primary);
+}
+
+.brand-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    color: var(--accent-primary);
+}
+
+.brand-text {
+    white-space: nowrap;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.sidebar.collapsed .brand-text {
+    opacity: 0;
+    transform: translateX(10px);
+    width: 0;
+    overflow: hidden;
+}
+
+.sidebar-user {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-color);
+    transition: all 0.3s ease;
+}
+
+.sidebar.collapsed .sidebar-user {
+    padding: 16px 0;
+    display: flex;
+    justify-content: center;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(45deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+    font-size: 1rem;
+    letter-spacing: -0.5px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.user-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.user-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 2px;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.user-email {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.login-link {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    background-color: var(--accent-primary);
+    color: white;
+    border-radius: var(--card-border-radius);
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: background-color 0.2s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.login-link.collapsed {
+    padding: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.login-link:hover {
+    background-color: var(--accent-secondary);
+}
+
+.sidebar-nav {
+    flex: 1;
+    padding: 16px 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+.sidebar.collapsed .sidebar-nav {
+    padding: var(--space-md) 0;
+}
+
+.nav-section {
+    margin-bottom: var(--space-md);
+}
+
+.nav-section-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-tertiary);
+    padding: 0 var(--space-md);
+    margin-bottom: var(--space-xs);
+    font-weight: 600;
+}
+
+.nav-item-container {
+    width: 100%;
+    margin-bottom: 2px;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 20px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: all 0.2s ease;
+    position: relative;
+    font-weight: 500;
+    font-size: 0.9rem;
+    border-radius: 6px;
+    margin: 0 8px;
+}
+
+.nav-item:hover {
+    color: var(--text-primary);
+    background-color: rgba(var(--bg-tertiary-rgb), 0.6);
+}
+
+.nav-item.active {
+    color: var(--accent-primary);
+    background-color: rgba(var(--accent-primary-rgb), 0.1);
+}
+
+.nav-icon {
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    transition: all 0.2s ease;
+}
+
+.nav-item.active .nav-icon {
+    color: var(--accent-primary);
+}
+
+.nav-label {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.sidebar.collapsed .nav-label {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+}
+
+.nav-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease;
+}
+
+.nav-arrow.expanded {
+    transform: rotate(180deg);
+}
+
+.nav-children {
+    margin-left: 36px;
+    margin-top: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sidebar.collapsed .sidebar-footer {
+    padding: var(--space-sm);
+    justify-content: center;
+}
+
+.sidebar.collapsed .collapse-toggle {
+    margin: 0 auto;
+}
+
+.collapse-toggle {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.collapse-toggle:hover {
+    background-color: rgba(var(--bg-tertiary-rgb), 0.6);
+    color: var(--text-primary);
+}
+
+/* Mobile menu button */
+.mobile-menu-btn {
+    display: none;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.mobile-menu-btn:hover {
+    background-color: rgba(var(--bg-tertiary-rgb), 0.6);
+}
+
+.mobile-close-btn {
+    display: none;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.mobile-close-btn:hover {
+    background-color: rgba(var(--bg-tertiary-rgb), 0.6);
+}
+
+/* Theme toggle styling */
+.theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.theme-icon {
+    color: var(--text-secondary);
+    display: flex;
+    font-size: 0.9rem;
+}
+
+.theme-toggle-track {
+    width: 40px;
+    height: 20px;
+    background-color: var(--bg-tertiary);
+    border-radius: 10px;
+    position: relative;
+    transition: background-color 0.3s ease;
+}
+
+.theme-toggle-thumb {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: var(--accent-primary);
+    top: 2px;
+    left: 2px;
+    transition: transform 0.3s ease;
+}
+
+.dark-theme .theme-toggle-thumb {
+    transform: translateX(20px);
+}
+
+/* Main content adjustment for collapsed sidebar */
+.main-content-with-sidebar {
+    margin-left: var(--sidebar-width);
+    width: calc(100% - var(--sidebar-width));
+    transition: margin-left 0.3s ease, width 0.3s ease;
+}
+
+.sidebar.collapsed ~ .main-content-with-sidebar {
+    margin-left: 64px;
+    width: calc(100% - 64px);
+}
+
+/* Add specific styles for nav items when sidebar is collapsed */
+.sidebar.collapsed .nav-item {
+    padding: 10px 0;
+    justify-content: center;
+    margin: 0 auto;
+    width: 40px;
+}
+
+.sidebar.collapsed .nav-icon {
+    min-width: auto;
+    margin: 0;
+}
+
+/* Adjust the padding of the sidebar header when collapsed */
+.sidebar.collapsed .sidebar-header {
+    padding: var(--space-md);
+    justify-content: center;
+}
+
+/* Center brand icon when collapsed */
+.sidebar.collapsed .brand-link {
+    justify-content: center;
+    margin: 0 auto;
+}
+
+.sidebar.collapsed .user-avatar {
+    margin: 0 auto;
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+        width: 280px;
+        z-index: 9999;
+    }
+    
+    .sidebar.open {
+        transform: translateX(0);
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+    }
+    
+    .mobile-menu-btn {
+        display: flex;
+        position: fixed;
+        left: 20px;
+        top: 20px;
+        z-index: 100;
+        background-color: var(--bg-secondary);
+        border-radius: 50%;
+        padding: 10px;
+        box-shadow: var(--subtle-shadow);
+    }
+    
+    .mobile-close-btn {
+        display: flex;
+    }
+    
+    .sidebar.collapsed {
+        width: 0;
+    }
+    
+    .sidebar.collapsed ~ .main-content-with-sidebar,
+    .main-content-with-sidebar {
+        margin-left: 0;
+    }
+} 
