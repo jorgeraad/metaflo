@@ -2,6 +2,10 @@
 
 A powerful TypeScript-based workflow engine for orchestrating AI tasks, with a modern React frontend, GraphQL backend, and cloud-ready infrastructure.
 
+## Demo
+
+[![Metaflo Demo](https://img.youtube.com/vi/1N8MSzA2V_Y/0.jpg)](https://www.youtube.com/watch?v=1N8MSzA2V_Y)
+
 ## Features
 
 - 🔒 **Type-Safe Workflows**: Built with TypeScript for robust type checking and IDE support
